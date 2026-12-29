@@ -1,0 +1,44 @@
+{
+  "about": "Money rules every client must agree on. Amounts are whole minor units. The web tests run these; the Android tests must too.",
+  "allocate": [
+    { "name": "even", "total": 900, "weights": { "a": 1, "b": 1, "c": 1 }, "want": { "a": 300, "b": 300, "c": 300 } },
+    { "name": "one left over goes to the first id", "total": 1000, "weights": { "c": 1, "b": 1, "a": 1 }, "want": { "a": 334, "b": 333, "c": 333 } },
+    { "name": "largest remainder first", "total": 100, "weights": { "a": 1, "b": 2 }, "want": { "a": 33, "b": 67 } },
+    { "name": "percent in basis points", "total": 9999, "weights": { "a": 3333, "b": 6667 }, "want": { "a": 3333, "b": 6666 } },
+    { "name": "zero weight gets nothing", "total": 101, "weights": { "a": 0, "b": 1, "c": 1 }, "want": { "a": 0, "b": 51, "c": 50 } },
+    { "name": "beyond double precision", "total": 900000000001, "weights": { "a": 900000000000, "b": 900000000000 }, "want": { "a": 450000000001, "b": 450000000000 } }
+  ],
+  "items": [
+    {
+      "name": "tax and tip follow what people ate",
+      "total": 1320,
+      "items": [{ "amount": 800, "members": ["a"] }, { "amount": 400, "members": ["a", "b"] }],
+      "want": { "a": 1100, "b": 220 }
+    },
+    {
+      "name": "a discount shrinks everyone",
+      "total": 900,
+      "items": [{ "amount": 600, "members": ["a"] }, { "amount": 400, "members": ["b"] }],
+      "want": { "a": 540, "b": 360 }
+    }
+  ],
+  "convert": [
+    { "name": "same digits", "amount": 1000, "rate": "92.25", "from": 2, "to": 2, "want": 92250 },
+    { "name": "yen to rupees", "amount": 1000, "rate": "0.5512", "from": 0, "to": 2, "want": 55120 },
+    { "name": "rupees to dinar", "amount": 100000, "rate": "0.00337", "from": 2, "to": 3, "want": 3370 },
+    { "name": "half rounds up", "amount": 1, "rate": "0.5", "from": 2, "to": 2, "want": 1 }
+  ],
+  "simplify": [
+    { "name": "settled", "balances": { "a": 0, "b": 0 }, "want": [] },
+    { "name": "chain collapses", "balances": { "a": -500, "b": 0, "c": 500 }, "want": [{ "from": "a", "to": "c", "amount": 500 }] },
+    {
+      "name": "largest first, ties by id",
+      "balances": { "a": -300, "b": -300, "c": 400, "d": 200 },
+      "want": [
+        { "from": "a", "to": "c", "amount": 300 },
+        { "from": "b", "to": "d", "amount": 200 },
+        { "from": "b", "to": "c", "amount": 100 }
+      ]
+    }
+  ]
+}
