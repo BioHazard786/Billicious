@@ -23,7 +23,7 @@ export const historyOf = async (id: string, userId: string) => {
     db.select().from(revision).where(eq(revision.expenseId, id)).orderBy(asc(revision.seq)),
   ]);
   if (!found || !current) throw new ApiError("not_found");
-  const { comments: _, ...latest } = current;
+  const { comments: _, photo: __, ...latest } = current;
   const versions: Version[] = [...before.map(({ data }) => data), latest];
   return { versions };
 };

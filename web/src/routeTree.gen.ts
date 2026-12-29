@@ -27,6 +27,7 @@ import { Route as AppTabsGroupsGroupIdRouteImport } from './routes/_app/_tabs/gr
 import { Route as ApiV1AiParseRouteImport } from './routes/api/v1/ai/parse'
 import { Route as ApiV1InvitationsMemberIdRouteImport } from './routes/api/v1/invitations.$memberId'
 import { Route as ApiV1InvitesTokenRouteImport } from './routes/api/v1/invites.$token'
+import { Route as ApiV1MePhotoRouteImport } from './routes/api/v1/me/photo'
 import { Route as ApiV1RatesDateRouteImport } from './routes/api/v1/rates.$date'
 import { Route as ApiV1UsersUsernameRouteImport } from './routes/api/v1/users.$username'
 import { Route as AppTabsGroupsGroupIdAddRouteImport } from './routes/_app/_tabs/groups.$groupId.add'
@@ -37,7 +38,9 @@ import { Route as AppTabsGroupsGroupIdStatsRouteImport } from './routes/_app/_ta
 import { Route as ApiV1ExpensesExpenseIdHistoryRouteImport } from './routes/api/v1/expenses.$expenseId.history'
 import { Route as ApiV1GroupsGroupIdDeletedRouteImport } from './routes/api/v1/groups.$groupId.deleted'
 import { Route as ApiV1GroupsGroupIdRemindRouteImport } from './routes/api/v1/groups.$groupId.remind'
+import { Route as ApiV1PhotosUserIdPhotoIdRouteImport } from './routes/api/v1/photos.$userId.$photoId'
 import { Route as AppTabsGroupsGroupIdRepeatingRuleIdRouteImport } from './routes/_app/_tabs/groups.$groupId.repeating.$ruleId'
+import { Route as ApiV1GroupsGroupIdPhotosPhotoIdRouteImport } from './routes/api/v1/groups.$groupId.photos.$photoId'
 import { Route as AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport } from './routes/_app/_tabs/groups.$groupId.expenses.$expenseId.index'
 import { Route as AppTabsGroupsGroupIdExpensesExpenseIdEditRouteImport } from './routes/_app/_tabs/groups.$groupId.expenses.$expenseId.edit'
 
@@ -130,6 +133,11 @@ const ApiV1InvitesTokenRoute = ApiV1InvitesTokenRouteImport.update({
   path: '/api/v1/invites/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1MePhotoRoute = ApiV1MePhotoRouteImport.update({
+  id: '/api/v1/me/photo',
+  path: '/api/v1/me/photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1RatesDateRoute = ApiV1RatesDateRouteImport.update({
   id: '/api/v1/rates/$date',
   path: '/api/v1/rates/$date',
@@ -187,11 +195,23 @@ const ApiV1GroupsGroupIdRemindRoute =
     path: '/api/v1/groups/$groupId/remind',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiV1PhotosUserIdPhotoIdRoute =
+  ApiV1PhotosUserIdPhotoIdRouteImport.update({
+    id: '/api/v1/photos/$userId/$photoId',
+    path: '/api/v1/photos/$userId/$photoId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppTabsGroupsGroupIdRepeatingRuleIdRoute =
   AppTabsGroupsGroupIdRepeatingRuleIdRouteImport.update({
     id: '/repeating/$ruleId',
     path: '/repeating/$ruleId',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
+  } as any)
+const ApiV1GroupsGroupIdPhotosPhotoIdRoute =
+  ApiV1GroupsGroupIdPhotosPhotoIdRouteImport.update({
+    id: '/api/v1/groups/$groupId/photos/$photoId',
+    path: '/api/v1/groups/$groupId/photos/$photoId',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute =
   AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport.update({
@@ -223,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
@@ -233,7 +254,9 @@ export interface FileRoutesByFullPath {
   '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
   '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
+  '/api/v1/photos/$userId/$photoId': typeof ApiV1PhotosUserIdPhotoIdRoute
   '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/api/v1/groups/$groupId/photos/$photoId': typeof ApiV1GroupsGroupIdPhotosPhotoIdRoute
   '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/groups/$groupId/expenses/$expenseId/': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
@@ -254,6 +277,7 @@ export interface FileRoutesByTo {
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
@@ -264,7 +288,9 @@ export interface FileRoutesByTo {
   '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
   '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
+  '/api/v1/photos/$userId/$photoId': typeof ApiV1PhotosUserIdPhotoIdRoute
   '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/api/v1/groups/$groupId/photos/$photoId': typeof ApiV1GroupsGroupIdPhotosPhotoIdRoute
   '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/groups/$groupId/expenses/$expenseId': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
@@ -288,6 +314,7 @@ export interface FileRoutesById {
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/_app/_tabs/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
@@ -298,7 +325,9 @@ export interface FileRoutesById {
   '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
   '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
+  '/api/v1/photos/$userId/$photoId': typeof ApiV1PhotosUserIdPhotoIdRoute
   '/_app/_tabs/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/api/v1/groups/$groupId/photos/$photoId': typeof ApiV1GroupsGroupIdPhotosPhotoIdRoute
   '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/_app/_tabs/groups/$groupId/expenses/$expenseId/': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
@@ -321,6 +350,7 @@ export interface FileRouteTypes {
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
+    | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
     | '/groups/$groupId/add'
@@ -331,7 +361,9 @@ export interface FileRouteTypes {
     | '/api/v1/expenses/$expenseId/history'
     | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
+    | '/api/v1/photos/$userId/$photoId'
     | '/groups/$groupId/repeating/$ruleId'
+    | '/api/v1/groups/$groupId/photos/$photoId'
     | '/groups/$groupId/expenses/$expenseId/edit'
     | '/groups/$groupId/expenses/$expenseId/'
   fileRoutesByTo: FileRoutesByTo
@@ -352,6 +384,7 @@ export interface FileRouteTypes {
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
+    | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
     | '/groups/$groupId/add'
@@ -362,7 +395,9 @@ export interface FileRouteTypes {
     | '/api/v1/expenses/$expenseId/history'
     | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
+    | '/api/v1/photos/$userId/$photoId'
     | '/groups/$groupId/repeating/$ruleId'
+    | '/api/v1/groups/$groupId/photos/$photoId'
     | '/groups/$groupId/expenses/$expenseId/edit'
     | '/groups/$groupId/expenses/$expenseId'
   id:
@@ -385,6 +420,7 @@ export interface FileRouteTypes {
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
+    | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
     | '/_app/_tabs/groups/$groupId/add'
@@ -395,7 +431,9 @@ export interface FileRouteTypes {
     | '/api/v1/expenses/$expenseId/history'
     | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
+    | '/api/v1/photos/$userId/$photoId'
     | '/_app/_tabs/groups/$groupId/repeating/$ruleId'
+    | '/api/v1/groups/$groupId/photos/$photoId'
     | '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit'
     | '/_app/_tabs/groups/$groupId/expenses/$expenseId/'
   fileRoutesById: FileRoutesById
@@ -411,11 +449,14 @@ export interface RootRouteChildren {
   ApiV1AiParseRoute: typeof ApiV1AiParseRoute
   ApiV1InvitationsMemberIdRoute: typeof ApiV1InvitationsMemberIdRoute
   ApiV1InvitesTokenRoute: typeof ApiV1InvitesTokenRoute
+  ApiV1MePhotoRoute: typeof ApiV1MePhotoRoute
   ApiV1RatesDateRoute: typeof ApiV1RatesDateRoute
   ApiV1UsersUsernameRoute: typeof ApiV1UsersUsernameRoute
   ApiV1ExpensesExpenseIdHistoryRoute: typeof ApiV1ExpensesExpenseIdHistoryRoute
   ApiV1GroupsGroupIdDeletedRoute: typeof ApiV1GroupsGroupIdDeletedRoute
   ApiV1GroupsGroupIdRemindRoute: typeof ApiV1GroupsGroupIdRemindRoute
+  ApiV1PhotosUserIdPhotoIdRoute: typeof ApiV1PhotosUserIdPhotoIdRoute
+  ApiV1GroupsGroupIdPhotosPhotoIdRoute: typeof ApiV1GroupsGroupIdPhotosPhotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -546,6 +587,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1InvitesTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/me/photo': {
+      id: '/api/v1/me/photo'
+      path: '/api/v1/me/photo'
+      fullPath: '/api/v1/me/photo'
+      preLoaderRoute: typeof ApiV1MePhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/rates/$date': {
       id: '/api/v1/rates/$date'
       path: '/api/v1/rates/$date'
@@ -616,12 +664,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1GroupsGroupIdRemindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/photos/$userId/$photoId': {
+      id: '/api/v1/photos/$userId/$photoId'
+      path: '/api/v1/photos/$userId/$photoId'
+      fullPath: '/api/v1/photos/$userId/$photoId'
+      preLoaderRoute: typeof ApiV1PhotosUserIdPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/_tabs/groups/$groupId/repeating/$ruleId': {
       id: '/_app/_tabs/groups/$groupId/repeating/$ruleId'
       path: '/repeating/$ruleId'
       fullPath: '/groups/$groupId/repeating/$ruleId'
       preLoaderRoute: typeof AppTabsGroupsGroupIdRepeatingRuleIdRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
+    }
+    '/api/v1/groups/$groupId/photos/$photoId': {
+      id: '/api/v1/groups/$groupId/photos/$photoId'
+      path: '/api/v1/groups/$groupId/photos/$photoId'
+      fullPath: '/api/v1/groups/$groupId/photos/$photoId'
+      preLoaderRoute: typeof ApiV1GroupsGroupIdPhotosPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs/groups/$groupId/expenses/$expenseId/': {
       id: '/_app/_tabs/groups/$groupId/expenses/$expenseId/'
@@ -712,11 +774,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AiParseRoute: ApiV1AiParseRoute,
   ApiV1InvitationsMemberIdRoute: ApiV1InvitationsMemberIdRoute,
   ApiV1InvitesTokenRoute: ApiV1InvitesTokenRoute,
+  ApiV1MePhotoRoute: ApiV1MePhotoRoute,
   ApiV1RatesDateRoute: ApiV1RatesDateRoute,
   ApiV1UsersUsernameRoute: ApiV1UsersUsernameRoute,
   ApiV1ExpensesExpenseIdHistoryRoute: ApiV1ExpensesExpenseIdHistoryRoute,
   ApiV1GroupsGroupIdDeletedRoute: ApiV1GroupsGroupIdDeletedRoute,
   ApiV1GroupsGroupIdRemindRoute: ApiV1GroupsGroupIdRemindRoute,
+  ApiV1PhotosUserIdPhotoIdRoute: ApiV1PhotosUserIdPhotoIdRoute,
+  ApiV1GroupsGroupIdPhotosPhotoIdRoute: ApiV1GroupsGroupIdPhotosPhotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,9 +3,10 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
 import Thinking from "@/components/cats/thinking";
+import { PhotoButton } from "@/components/photo-button";
 import { SHORTCUTS } from "@/components/shortcut";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { readReceipt, readSentence, type Result, type Step } from "@/lib/ai";
 import { fillFrom } from "@/lib/ai/reading";
@@ -13,7 +14,6 @@ import { startListening, speechSupport } from "@/lib/ai/speech";
 import { today } from "@/lib/dates";
 import type { Draft } from "@/lib/draft";
 import type { Member } from "@/lib/store/store";
-import { cn } from "@/lib/utils";
 
 const WORKING: Record<Step, string> = {
   photo: "Reading the photo on this device. The first time takes longer.",
@@ -30,7 +30,8 @@ export const SmartFill = ({
   currency: string;
   meId: string;
   members: Member[];
-  onFill: (part: Partial<Draft>) => void;
+  /** With the photo it came from, if any. */
+  onFill: (part: Partial<Draft>, photo: File | null) => void;
 }) => {
   const [step, setStep] = useState<Step | null>(null);
   const [isDescribing, setIsDescribing] = useState(false);
@@ -51,7 +52,7 @@ export const SmartFill = ({
   // Leaving the page must turn the microphone off.
   useEffect(() => () => stop?.(), [stop]);
 
-  const run = async (from: "photo" | "text", read: () => Promise<Result>) => {
+  const run = async (photo: File | null, read: () => Promise<Result>) => {
     setMessage(null);
     try {
       const { note, reading } = await read();
@@ -60,14 +61,13 @@ export const SmartFill = ({
       if (!part.amount) {
         setMessage({
           isBad: true,
-          text:
-            from === "photo"
-              ? "No amounts found in that photo. Try again with more light, straight from above."
-              : "Say how much it was, such as “Dinner 2400 paid by me”.",
+          text: photo
+            ? "No amounts found in that photo. Try again with more light, straight from above."
+            : "Say how much it was, such as “Dinner 2400 paid by me”.",
         });
         return;
       }
-      onFill(part);
+      onFill(part, photo);
       setIsDescribing(false);
       setText("");
       setMessage({
@@ -107,7 +107,7 @@ export const SmartFill = ({
   const canFillIn = isDescribing && !step && text.trim() !== "" && stop === null;
   const fillIn = () => {
     setStep("thinking");
-    void run("text", () => readSentence(text.trim(), context));
+    void run(null, () => readSentence(text.trim(), context));
   };
   // On the box itself, so that the form around it is not saved.
   useHotkey(SHORTCUTS.save, () => canFillIn && fillIn(), {
@@ -128,26 +128,13 @@ export const SmartFill = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
-        <label
-          className={cn(
-            buttonVariants({ size: "lg", variant: "secondary" }),
-            "cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-          )}
+        <PhotoButton
+          onPick={(file) => void run(file, () => readReceipt(file, context, setStep))}
+          size="lg"
         >
           <CameraIcon data-icon="inline-start" weight="bold" />
           Scan receipt
-          <input
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              // Lets the same photo be picked again.
-              event.currentTarget.value = "";
-              if (file) void run("photo", () => readReceipt(file, context, setStep));
-            }}
-            type="file"
-          />
-        </label>
+        </PhotoButton>
         <Button
           aria-expanded={isDescribing}
           onClick={() => {

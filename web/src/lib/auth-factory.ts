@@ -10,6 +10,7 @@ import type { Db } from "@/db/client";
 
 import { isUpiId } from "./upi";
 import { USERNAME_MAX } from "./username";
+import { googleUserInfo } from "./google-photo";
 import { hashPassword, verifyPassword } from "./password-hash";
 
 interface AuthConfig {
@@ -51,9 +52,20 @@ export const createAuth = (config: AuthConfig) =>
     secret: config.secret,
     // 400 days is the longest browsers keep a cookie; each day of use renews it.
     session: { expiresIn: DAY * 400, updateAge: DAY },
-    socialProviders: config.google ? { google: config.google } : {},
+    socialProviders: config.google
+      ? {
+          google: {
+            ...config.google,
+            getUserInfo: googleUserInfo(config.google),
+            // A new name or picture at Google arrives with the next sign-in.
+            overrideUserInfoOnSignIn: true,
+          },
+        }
+      : {},
     user: {
       additionalFields: {
+        /** The picture they put here themselves. Its own field, because Google rewrites `image`. */
+        photo: { input: false, required: false, type: "string" },
         /** Where friends in India can pay this person. Null when they haven't said. */
         upiId: {
           required: false,

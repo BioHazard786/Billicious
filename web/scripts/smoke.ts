@@ -8,7 +8,7 @@ import type { SyncResponse } from "../src/api/sync";
 import { addDays, today } from "../src/lib/dates";
 import type { ExpenseData, Op, RecurringData } from "../src/lib/ops";
 
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE ?? "http://localhost:3000";
 // The server counts days in UTC. Without this, the check on repeating expenses fails after midnight in India.
 process.env.TZ = "UTC";
 const run = Date.now();
@@ -543,6 +543,86 @@ await check("a deleted expense comes back as it was, unless someone in it has le
   assert.equal((await remove(after.lastOpId)).status, 200);
   assert.equal((await ali.ops(id, [{ id: place, type: "member.remove" }])).status, 200);
   assert.equal((await restore(await lastDeleted())).body.error, "someone_left");
+});
+
+await check("nobody can show others a picture from any website", async () => {
+  await groupWith("Sara");
+  const response = await fetch(`${BASE}/api/auth/update-user`, {
+    body: JSON.stringify({ image: "https://example.com/track.png", photo: "../x" }),
+    headers: { ...ali.headers, "Content-Type": "application/json", Origin: BASE },
+    method: "POST",
+  });
+  // Better Auth refuses the whole change because of `photo`, or takes only the image.
+  assert.ok([200, 400].includes(response.status));
+  const seen = [
+    await sara.sync(),
+    await ali.sync(),
+    (await sara.call("GET", `users/${usernameOf("Ali")}`)).body,
+  ];
+  assert.ok(!JSON.stringify(seen).includes("example.com/track"));
+});
+
+const jpeg = (size = 2000) => {
+  const bytes = new Uint8Array(size);
+  bytes.set([0xff, 0xd8, 0xff]);
+  return bytes;
+};
+const send = async (
+  who: typeof ali,
+  method: string,
+  path: string,
+  body?: Uint8Array<ArrayBuffer>,
+) => {
+  const { headers, status } = await fetch(`${BASE}${path}`, { body, headers: who.headers, method });
+  return { status, type: headers.get("Content-Type") };
+};
+
+await check("your own photo shows up for others, and the old one goes away", async () => {
+  if (!(await ali.call("GET", "config")).body.photos) return;
+  await groupWith("Sara");
+  const imageOf = async (): Promise<string | null> =>
+    (await sara.call("GET", `users/${usernameOf("Ali")}`)).body.image;
+  const mine = "/api/v1/me/photo";
+  assert.equal((await send(ali, "PUT", mine, new Uint8Array(2000))).status, 422);
+  assert.equal((await send(ali, "PUT", mine, jpeg(1024 * 1024 + 1))).status, 422);
+  assert.equal((await send(ali, "PUT", mine, jpeg())).status, 200);
+  const first = (await imageOf())!;
+  assert.deepEqual(await send(sara, "GET", first), { status: 200, type: "image/jpeg" });
+  assert.equal((await fetch(`${BASE}${first}`)).status, 401);
+  assert.equal((await send(ali, "PUT", mine, jpeg())).status, 200);
+  const second = (await imageOf())!;
+  assert.notEqual(second, first);
+  // Deleting the old file happens after the answer.
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal((await send(sara, "GET", first)).status, 404);
+  assert.equal((await send(ali, "DELETE", mine)).status, 200);
+  assert.equal(await imageOf(), null);
+});
+
+await check("a receipt's photo stays inside its group", async () => {
+  if (!(await ali.call("GET", "config")).body.photos) return;
+  const { bill, find, id } = await shared();
+  const expenseId = crypto.randomUUID();
+  const photo = crypto.randomUUID();
+  const path = `/api/v1/groups/${id}/photos/${photo}`;
+  const add: Op = { base: null, data: bill("Hotel"), id: expenseId, type: "expense.put" };
+  const name = (to: string | null): Op => ({ id: expenseId, photo: to, type: "expense.photo" });
+  assert.equal((await ali.ops(id, [add])).status, 200);
+  assert.equal((await send(ali, "PUT", path, jpeg())).status, 404);
+  assert.equal((await ali.ops(id, [name(photo)])).status, 200);
+  assert.equal((await send(outsider, "PUT", path, jpeg())).status, 404);
+  assert.equal((await send(ali, "PUT", path, jpeg())).status, 200);
+  assert.equal((await send(sara, "GET", path)).status, 200);
+  assert.equal((await send(outsider, "GET", path)).status, 404);
+  const before = (await find(expenseId))!;
+  assert.equal(before.photo, photo);
+  // Editing the expense keeps it, also when the edit began before the photo.
+  const edit: Op = { ...add, base: before.lastOpId, data: bill("Hostel") };
+  assert.equal((await sara.ops(id, [edit])).status, 200);
+  assert.equal((await find(expenseId))?.photo, photo);
+  assert.equal((await sara.ops(id, [name(null)])).status, 200);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal((await send(ali, "GET", path)).status, 404);
 });
 
 await check("exchange rates arrive and are kept", async () => {

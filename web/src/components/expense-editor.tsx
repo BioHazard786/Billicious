@@ -14,13 +14,24 @@ import { SmartFill } from "@/components/smart-fill";
 import { SplitEditor } from "@/components/split-editor";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { TO_KEEP, preparePhoto } from "@/lib/ai/photo";
 import { describeError } from "@/lib/api";
 import { CATEGORIES, type Category } from "@/lib/categories";
+import { useConfig } from "@/lib/config";
 import { guessCategory } from "@/lib/csv";
 import { nextOccurrence, today } from "@/lib/dates";
 import { crossRate, draftOf, finishDraft, newDraft, type Draft } from "@/lib/draft";
@@ -67,6 +78,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const { photos } = useConfig();
+  const [scan, setScan] = useState<File | null>(null);
+  const [keepsScan, setKeepsScan] = useState(false);
 
   const form = useRef<HTMLFormElement>(null);
   useHotkey(SHORTCUTS.save, () => form.current?.requestSubmit(), {
@@ -129,6 +143,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
           { ...money, date: draft.date },
           {
             before: original as Expense | undefined,
+            photo: scan && keepsScan ? await preparePhoto(scan, TO_KEEP) : undefined,
             repeat:
               draft.repeat === "never"
                 ? undefined
@@ -159,13 +174,32 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               currency={draft.currency}
               meId={me.id}
               members={people}
-              onFill={(part) => {
+              onFill={(part, photo) => {
+                setScan(photo);
                 setRateIsMine(false);
                 setIsCategoryMine(false);
                 change({ ...part, rate: "" });
               }}
             />
           )}
+          {scan && photos ? (
+            <Field className="rounded-3xl bg-card p-4" orientation="horizontal">
+              <FieldContent>
+                <FieldLabel className="text-base font-semibold" htmlFor="keep-photo">
+                  Keep the photo
+                </FieldLabel>
+                <FieldDescription id="keep-photo-hint">
+                  Everyone in the group can then see it. Otherwise it isn’t saved anywhere.
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                aria-describedby="keep-photo-hint"
+                checked={keepsScan}
+                id="keep-photo"
+                onCheckedChange={setKeepsScan}
+              />
+            </Field>
+          ) : null}
           <Receipt className="@container">
             <div className="flex items-center justify-between gap-3">
               <label className="font-semibold" htmlFor="amount">

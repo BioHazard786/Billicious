@@ -12,20 +12,19 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ActionRow, actionRow } from "@/components/action-row";
 import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
-import { EntityAvatar } from "@/components/entity-avatar";
 import { NotificationSwitch } from "@/components/notification-switch";
+import { OwnPhoto } from "@/components/own-photo";
 import { Page, SearchButton } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { useConfig } from "@/lib/config";
 import { toggleTheme } from "@/lib/display";
+import { countWaiting } from "@/lib/photos";
 import { leaveApp } from "@/lib/session";
 import { useMe, useStore, useStoreStatus, useSummaries } from "@/lib/store/hooks";
 import { describeDevice } from "@/lib/user-agent";
-
-import type { Config } from "../../api/v1/config";
 
 export const Route = createFileRoute("/_app/_tabs/account")({ component: Account });
 
@@ -44,17 +43,21 @@ function Account() {
   const { user } = store;
   const me = useMe();
   const usesRupees = useSummaries().some(({ group }) => group.currency === "INR");
-  const [config, setConfig] = useState<Config | null>(null);
+  const config = useConfig();
+  const [photos, setPhotos] = useState(0);
 
   useEffect(() => {
-    // The rest of the page works without it.
-    if (online) api<Config>("GET", "config").then(setConfig, console.warn);
-  }, [online]);
+    void countWaiting().then(setPhotos);
+  }, [pending]);
+  const unsent = [
+    pending > 0 && (pending === 1 ? "1 change" : `${pending} changes`),
+    photos > 0 && (photos === 1 ? "1 photo" : `${photos} photos`),
+  ].filter(Boolean);
 
   return (
     <Page narrow>
       <div className="flex items-start justify-between">
-        <EntityAvatar className="size-20" id={user.id} image={user.image} />
+        <OwnPhoto />
         <SearchButton />
       </div>
       <h1 className="mt-5 type-display text-[min(3.25rem,13vw)] break-words md:text-7xl">
@@ -83,9 +86,9 @@ function Account() {
         </div>
       ) : null}
 
-      {online ? <WaysToSignIn hasGoogle={config?.google ?? false} /> : null}
+      {online ? <WaysToSignIn hasGoogle={config.google} /> : null}
 
-      {config?.push ? (
+      {online && config.push ? (
         <Section title="Notifications">
           <NotificationSwitch pushKey={config.push} userId={user.id} />
         </Section>
@@ -112,13 +115,13 @@ function Account() {
         <ConfirmButton
           action="Sign out"
           description={
-            pending > 0
-              ? `${pending === 1 ? "1 change hasn’t" : `${pending} changes haven’t`} been sent yet and will be lost for good. Everything saved on this device is removed.`
+            unsent.length > 0
+              ? `Not sent yet, and lost for good: ${unsent.join(" and ")}. Everything saved on this device is removed.`
               : "Everything saved on this device is removed. It comes back when you sign in again."
           }
           disabled={!online}
           onConfirm={() => leaveApp(store)}
-          title={pending > 0 ? "Sign out and lose changes?" : "Sign out?"}
+          title={unsent.length > 0 ? "Sign out and lose changes?" : "Sign out?"}
           variant="outline"
         >
           <SignOutIcon data-icon="inline-start" weight="bold" />

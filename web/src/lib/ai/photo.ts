@@ -1,19 +1,51 @@
-const LONGEST_SIDE = 2000;
+interface Size {
+  /** Cuts out the middle. */
+  isSquare?: boolean;
+  longestSide: number;
+  quality: number;
+}
+
+/** Sharp enough to read small print. */
+const TO_READ: Size = { longestSide: 2000, quality: 0.9 };
+/** About 300 kB. The server takes at most 1 MB. */
+export const TO_KEEP: Size = { longestSide: 1400, quality: 0.65 };
+export const FACE: Size = { isSquare: true, longestSide: 512, quality: 0.85 };
 
 /** Turns the photo upright and makes it smaller. Also drops what it says about where it was taken. */
-export const preparePhoto = async (file: Blob) => {
+export const preparePhoto = async (
+  file: Blob,
+  { isSquare, longestSide, quality }: Size = TO_READ,
+) => {
   const image = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(image.width, image.height));
+  const side = Math.min(image.width, image.height);
+  const [width, height] = isSquare ? [side, side] : [image.width, image.height];
+  const scale = Math.min(1, longestSide / Math.max(width, height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const paper = canvas.getContext("2d");
+  if (paper) {
+    // A JPEG has no transparency, which would turn black.
+    paper.fillStyle = "white";
+    paper.fillRect(0, 0, canvas.width, canvas.height);
+    paper.drawImage(
+      image,
+      (image.width - width) / 2,
+      (image.height - height) / 2,
+      width,
+      height,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  }
   image.close();
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("The photo could not be read"))),
       "image/jpeg",
-      0.9,
+      quality,
     ),
   );
 };

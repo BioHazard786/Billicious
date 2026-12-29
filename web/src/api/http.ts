@@ -56,7 +56,7 @@ interface Context<P> {
   user: SessionUser;
 }
 
-/** A JSON route for signed-in people only. */
+/** A route for signed-in people only. It answers with JSON, unless `run` made its own response. */
 export const signedIn =
   <P>(run: (context: Context<P>) => Promise<unknown>) =>
   async ({ params, request }: { params: P; request: Request }) => {
@@ -64,6 +64,7 @@ export const signedIn =
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) throw new ApiError("signed_out");
       const result = await run({ params, request, user: session.user });
+      if (result instanceof Response) return result;
       return Response.json(result, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;

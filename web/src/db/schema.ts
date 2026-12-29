@@ -102,6 +102,8 @@ export const expense = sqliteTable(
     /** The group's `seq` when this was last written, so a device can ask for what is newer. */
     seq: integer("seq").notNull(),
     /** Oldest first. Writing one leaves `lastOpId` alone, so it never gets in the way of an edit. */
+    /** The receipt, by the ID its file has. Like a comment, it leaves `lastOpId` alone. */
+    photo: text("photo"),
     comments: text("comments", { mode: "json" }).$type<Comment[]>().notNull().default([]),
     ...moneyColumns,
     ...historyColumns,
@@ -164,6 +166,6 @@ export const aiUsage = sqliteTable(
 export type GroupRow = typeof group.$inferSelect;
 export type MemberRow = typeof member.$inferSelect;
 export type ExpenseRow = typeof expense.$inferSelect;
-/** An expense as it was at some point. Comments aren’t part of that. */
-export type Version = Omit<ExpenseRow, "comments">;
+/** An expense as it was at some point. Comments and its photo aren’t part of that. */
+export type Version = Omit<ExpenseRow, "comments" | "photo">;
 export type RecurringRow = typeof recurring.$inferSelect;

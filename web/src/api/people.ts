@@ -7,13 +7,14 @@ import { member } from "@/db/schema";
 import { ApiError } from "./http";
 
 /**
- * Better Auth lets people put any address in `image`, and that site would then see everyone who
- * looks at them. So only pictures from Google are shown.
+ * The picture they put here themselves, or else the one from Google. Better Auth lets people put
+ * any address in `image`, and that site would then see everyone who looks at them.
  */
-export const pictureOf = (person: { image: SQLWrapper }) =>
-  sql<
-    string | null
-  >`CASE WHEN ${person.image} LIKE 'https://lh3.googleusercontent.com/%' THEN ${person.image} END`;
+export const pictureOf = (person: Record<"id" | "image" | "photo", SQLWrapper>) =>
+  sql<string | null>`CASE
+    WHEN ${person.photo} IS NOT NULL THEN '/api/v1/photos/' || ${person.id} || '/' || ${person.photo}
+    WHEN ${person.image} LIKE 'https://lh3.googleusercontent.com/%' THEN ${person.image}
+  END`;
 
 /** A place someone has been asked to take and hasn't answered. They may have been in it before. */
 export const isOpenInvite = sql`${member.invitedUserId} IS NOT NULL AND ${member.declinedAt} IS NULL

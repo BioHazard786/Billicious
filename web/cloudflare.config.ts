@@ -30,6 +30,13 @@ export default defineConfig({
       // Leave both empty to go without notifications. `bun run push:keys` makes a pair.
       VAPID_PUBLIC_KEY: bindings.secret(),
       VAPID_PRIVATE_KEY: bindings.secret(),
+      // Photos go to R2, or else to any bucket that speaks S3. Leave out both to go without them.
+      ...(pkg.config.r2 ? { PHOTOS: bindings.r2({ name: pkg.config.r2 }) } : {}),
+      S3_ENDPOINT: bindings.secret(),
+      S3_REGION: bindings.secret(),
+      S3_BUCKET: bindings.secret(),
+      S3_KEY_ID: bindings.secret(),
+      S3_SECRET: bindings.secret(),
     },
   },
 });

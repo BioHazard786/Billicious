@@ -71,6 +71,8 @@ const op = z.discriminatedUnion("type", [
   z.object({ base, id: expenseId, type: z.literal("expense.delete") }),
   /** Brings back one that was deleted, as it was. */
   z.object({ base, id: expenseId, type: z.literal("expense.restore") }),
+  /** Names the photo of its receipt, which is then sent on its own. Null takes it away for good. */
+  z.object({ id: expenseId, photo: id.nullable(), type: z.literal("expense.photo") }),
   z.object({
     expenseId,
     id,

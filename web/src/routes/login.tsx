@@ -24,6 +24,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { UsernameBox } from "@/components/username-box";
 import { authClient } from "@/lib/auth-client";
+import { useConfig } from "@/lib/config";
 import { safePath } from "@/lib/safe-path";
 import { rememberUser } from "@/lib/session";
 
@@ -49,18 +50,10 @@ function Login() {
   const [isNew, setIsNew] = useState(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [google, setGoogle] = useState(false);
+  const { google } = useConfig();
   const [failure, setFailure] = useState(
     search.error ? (GOOGLE_ERRORS[search.error] ?? "Google sign-in didn’t finish. Try again.") : "",
   );
-
-  useEffect(() => {
-    fetch("/api/v1/config")
-      .then((response) => response.json<{ google: boolean }>())
-      .then((config) => setGoogle(config.google))
-      // Without an answer the other ways to sign in still work.
-      .catch(() => {});
-  }, []);
 
   // A full load, because the target may be a server address or need fresh data.
   useEffect(() => {

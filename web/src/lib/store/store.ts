@@ -15,6 +15,7 @@ import type { SyncResponse } from "@/api/sync";
 import type { ExpenseRow, GroupRow, RecurringRow } from "@/db/schema";
 import { ApiFailure, SecondTabOffline, api } from "@/lib/api";
 import type { Op, OpsRequest } from "@/lib/ops";
+import { sendWaiting } from "@/lib/photos";
 
 import { createRejectedList } from "./rejected";
 import { createTabLock } from "./tab-lock";
@@ -192,6 +193,7 @@ export const openStore = async (user: CachedUser) => {
       more = page.more;
     }
     setStatus({ loaded: true, signedOut: false });
+    void sendWaiting();
   };
 
   const noteFailure = (error: unknown) => {

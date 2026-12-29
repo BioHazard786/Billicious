@@ -22,6 +22,7 @@ import { tellUsers } from "./hub";
 import { lockGroup, runBatch, withRetry, type Statement } from "./lock";
 import { noticesOf, type News } from "./notices";
 import { isOpenInvite } from "./people";
+import { forgetReceipts } from "./photos";
 
 export const MAX_MEMBERS = 50;
 const MAX_COMMENTS = 100;
@@ -66,6 +67,8 @@ interface State {
   /** How many invites this person has sent that wait for an answer. */
   openInvites: number;
   rules: Map<string, RecurringRow>;
+  /** Files that no expense shows any more. */
+  unusedPhotos: string[];
 }
 
 const checkMoney = (state: State, data: MoneyData, before?: MoneyData) => {
@@ -100,7 +103,7 @@ const history = (change: Change, before?: ExpenseRow | RecurringRow) => ({
 });
 
 /** Keeps what an expense was, for its history. Call it before the row changes. */
-const keepVersion = ({ comments: _, ...data }: ExpenseRow) =>
+const keepVersion = ({ comments: _, photo: __, ...data }: ExpenseRow) =>
   db.insert(revision).values({ data, expenseId: data.id, seq: data.seq });
 
 const removeMember = async (state: State, id: string, change: Change): Promise<Statement[]> => {
@@ -252,6 +255,7 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
         comments: before?.comments ?? [],
         groupId,
         id: op.id,
+        photo: before?.photo ?? null,
         seq: change.seq,
       };
       state.expenses.set(op.id, row);
@@ -318,6 +322,16 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       Object.assign(row, changed);
       state.news.push({ row, what: "restored" });
       return [kept, db.update(expense).set(changed).where(eq(expense.id, op.id))];
+    }
+    case "expense.photo": {
+      const row = state.expenses.get(op.id);
+      if (!row || row.deletedAt) throw new ApiError("not_found");
+      if (row.photo === op.photo) return [];
+      if (row.photo) state.unusedPhotos.push(row.photo);
+      row.photo = op.photo;
+      return [
+        db.update(expense).set({ photo: op.photo, seq: change.seq }).where(eq(expense.id, op.id)),
+      ];
     }
     case "comment.add":
     case "comment.delete": {
@@ -422,7 +436,7 @@ const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) =>
 
 /** Checks every operation, then writes all of them or none. */
 export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionUser) => {
-  const { notices, userIds } = await withRetry(async () => {
+  const { notices, unusedPhotos, userIds } = await withRetry(async () => {
     const loaded = await load(groupId, ops);
     const change = { key, now: Date.now(), seq: (loaded.group?.seq ?? 0) + 1, user };
     const created = loaded.group ? undefined : newGroup(groupId, ops[0], change);
@@ -443,6 +457,7 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       members,
       news: [],
       rules: byId(loaded.rules),
+      unusedPhotos: [],
     };
     const statements: Statement[] = [];
     for (const op of ops) statements.push(...(await plan(state, op, change)));
@@ -461,9 +476,11 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
         members: [...members.values()],
         news: state.news,
       }),
+      unusedPhotos: state.unusedPhotos,
       userIds: [...active.map((place) => place.userId), ...asked, ...state.invitees],
     };
   });
   tellUsers(userIds, notices);
+  forgetReceipts(groupId, unusedPhotos);
   return { ok: true };
 };

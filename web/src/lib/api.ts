@@ -15,21 +15,36 @@ export class ApiFailure extends Error {
   }
 }
 
-export const api = async <T>(
-  method: "DELETE" | "GET" | "POST",
-  path: string,
-  body?: unknown,
-): Promise<T> => {
-  const response = await fetch(`/api/v1/${path}`, {
-    body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { "Content-Type": "application/json" },
-    method,
-    signal: AbortSignal.timeout(20_000),
-  });
+const answerOf = async <T>(response: Response): Promise<T> => {
   if (response.ok) return response.json<T>();
   const answer = await response.json<{ error?: ErrorCode }>().catch(() => null);
   throw new ApiFailure(response.status, answer?.error ?? "unknown");
 };
+
+export const api = async <T>(
+  method: "DELETE" | "GET" | "POST",
+  path: string,
+  body?: unknown,
+): Promise<T> =>
+  answerOf<T>(
+    await fetch(`/api/v1/${path}`, {
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+      method,
+      signal: AbortSignal.timeout(20_000),
+    }),
+  );
+
+/** `url` is the whole address. Slow phones get longer than for other requests. */
+export const sendPhoto = async (url: string, photo: Blob) =>
+  answerOf(
+    await fetch(url, {
+      body: photo,
+      headers: { "Content-Type": "image/jpeg" },
+      method: "PUT",
+      signal: AbortSignal.timeout(60_000),
+    }),
+  );
 
 /** This tab cannot keep a change safe until there is a connection, because another one owns the queue. */
 export class SecondTabOffline extends Error {}

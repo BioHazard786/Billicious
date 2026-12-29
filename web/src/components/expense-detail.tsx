@@ -7,6 +7,7 @@ import { offerUndo } from "@/components/deleted-expenses";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { ExpenseComments } from "@/components/expense-comments";
 import { ExpenseHistory } from "@/components/expense-history";
+import { ExpensePhoto } from "@/components/expense-photo";
 import { CategoryCircle, nameIn } from "@/components/expense-row";
 import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
@@ -151,6 +152,7 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
             <p className="mt-4 whitespace-pre-line">{expense.notes}</p>
           </section>
         ) : null}
+        <ExpensePhoto expense={expense} />
         <ExpenseComments expense={expense} />
         <ExpenseHistory expense={expense} />
       </div>

@@ -2,6 +2,7 @@ import type { ExpenseData, MoneyData, Op, RecurringData } from "@/lib/ops";
 
 import type { Rejected } from "./rejected";
 import { api } from "@/lib/api";
+import { keepUntilSent } from "@/lib/photos";
 
 import { paymentsFor, type FriendTotal } from "./friends";
 import type { Expense, Member, Recurring, Store } from "./store";
@@ -81,7 +82,7 @@ export const createGroup = async (
     store.members.insert([
       {
         ...newPlace(store, id, memberId, { name: store.user.name }),
-        image: store.user.image ?? null,
+        image: store.me.toArray[0]?.image ?? null,
         userId: store.user.id,
       },
       ...others.map(({ id: placeId, person }) => newPlace(store, id, placeId, person)),
@@ -147,7 +148,7 @@ const putExpense = (
     const { createdAt: _, createdBy: __, ...touched } = stamp;
     store.expenses.update(id, (draft) => void Object.assign(draft, data, touched));
   } else {
-    store.expenses.insert({ ...data, ...stamp, comments: [], groupId, id, seq: 0 });
+    store.expenses.insert({ ...data, ...stamp, comments: [], groupId, id, photo: null, seq: 0 });
   }
 };
 
@@ -165,12 +166,31 @@ const putRule = (
   }
 };
 
+const showPhoto = (store: Store, id: string, photo: string | null) =>
+  store.expenses.update(id, (draft) => {
+    draft.photo = photo;
+  });
+
+/** Adds the photo of a receipt, or takes it away with null. The photo itself follows by itself. */
+export const setPhoto = async (store: Store, { groupId, id }: Expense, file: Blob | null) => {
+  const photo = file && crypto.randomUUID();
+  if (file && photo) await keepUntilSent(groupId, photo, file);
+  await store.change(groupId, [{ id, photo, type: "expense.photo" }], () =>
+    showPhoto(store, id, photo),
+  );
+};
+
 /** Saves an expense, and the rule that repeats it when there is one. */
 export const saveExpense = async (
   store: Store,
   groupId: string,
   data: ExpenseData,
-  options: { before?: Expense; repeat?: Pick<RecurringData, "frequency" | "nextDate"> } = {},
+  options: {
+    before?: Expense;
+    /** The receipt, to keep with it. */
+    photo?: Blob;
+    repeat?: Pick<RecurringData, "frequency" | "nextDate">;
+  } = {},
 ) => {
   const id = options.before?.id ?? crypto.randomUUID();
   const ops: Op[] = [{ base: options.before?.lastOpId ?? null, data, id, type: "expense.put" }];
@@ -181,8 +201,14 @@ export const saveExpense = async (
     id: crypto.randomUUID(),
   };
   if (rule) ops.push({ base: null, data: rule.data, id: rule.id, type: "recurring.put" });
+  const photo = options.photo && crypto.randomUUID();
+  if (options.photo && photo) {
+    await keepUntilSent(groupId, photo, options.photo);
+    ops.push({ id, photo, type: "expense.photo" });
+  }
   await store.change(groupId, ops, (key) => {
     putExpense(store, { data, groupId, id }, key);
+    if (photo) showPhoto(store, id, photo);
     if (rule) putRule(store, rule, key);
   });
   return id;
