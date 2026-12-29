@@ -55,6 +55,13 @@ export const member = sqliteTable(
   ],
 );
 
+export interface Comment {
+  at: number;
+  id: string;
+  text: string;
+  userId: string;
+}
+
 const moneyColumns = {
   kind: text("kind", { enum: ["expense", "payment"] }).notNull(),
   title: text("title").notNull(),
@@ -94,6 +101,8 @@ export const expense = sqliteTable(
     date: text("date").notNull(),
     /** The group's `seq` when this was last written, so a device can ask for what is newer. */
     seq: integer("seq").notNull(),
+    /** Oldest first. Writing one leaves `lastOpId` alone, so it never gets in the way of an edit. */
+    comments: text("comments", { mode: "json" }).$type<Comment[]>().notNull().default([]),
     ...moneyColumns,
     ...historyColumns,
   },
@@ -120,6 +129,20 @@ export const recurring = sqliteTable(
   ],
 );
 
+/** What an expense was before each edit, deletion and return. A new one adds nothing here. */
+export const revision = sqliteTable(
+  "revision",
+  {
+    expenseId: text("expense_id")
+      .notNull()
+      .references(() => expense.id),
+    /** The `seq` the expense had then. */
+    seq: integer("seq").notNull(),
+    data: text("data", { mode: "json" }).$type<Version>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.expenseId, table.seq] })],
+);
+
 /** One day of exchange rates: how much of each currency one euro buys. */
 export const rate = sqliteTable("rate", {
   date: text("date").primaryKey(),
@@ -141,4 +164,6 @@ export const aiUsage = sqliteTable(
 export type GroupRow = typeof group.$inferSelect;
 export type MemberRow = typeof member.$inferSelect;
 export type ExpenseRow = typeof expense.$inferSelect;
+/** An expense as it was at some point. Comments aren’t part of that. */
+export type Version = Omit<ExpenseRow, "comments">;
 export type RecurringRow = typeof recurring.$inferSelect;

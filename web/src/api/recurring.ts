@@ -24,6 +24,7 @@ const addOne = (ruleId: string, day: string) =>
     const now = Date.now();
     const row = {
       ...template,
+      comments: [],
       createdAt: now,
       date: nextDate,
       // The id is the rule and the date, so running twice cannot add it twice.

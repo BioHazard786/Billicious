@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { AppShell } from "@/components/app-shell";
+import { DeletedExpenses } from "@/components/deleted-expenses";
 import { ExpenseDetail } from "@/components/expense-detail";
 import { GroupGate } from "@/components/group-gate";
 import { useGroupId } from "@/components/group-context";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_app/_tabs")({
   validateSearch: z.object({
     expense: z.string().optional().catch(undefined),
     open: z
-      .enum(["add", "friend", "group", "invite", "upi", "username"])
+      .enum(["add", "deleted", "friend", "group", "invite", "upi", "username"])
       .optional()
       .catch(undefined),
     /** With `open: "invite"`: whose place it is for. */
@@ -44,6 +45,10 @@ function Tabs() {
             <UsernameForm />
           ) : open === "upi" ? (
             <UpiForm />
+          ) : open === "deleted" ? (
+            <GroupGate id={groupId}>
+              <DeletedExpenses />
+            </GroupGate>
           ) : open === "invite" ? (
             <GroupGate id={groupId}>
               <InvitePeople placeId={place} />

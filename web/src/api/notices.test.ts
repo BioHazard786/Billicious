@@ -16,6 +16,7 @@ const actor = { id: "ali", name: "Ali" };
 const row = (extra: Partial<ExpenseRow> = {}) =>
   ({
     amount: 90_000,
+    comments: [],
     currency: "INR",
     groupAmount: 90_000,
     id: "e",
@@ -56,6 +57,17 @@ test("many changes make one notification, and a repeating one has no author", ()
   expect(bodies([{ row: row(), what: "added" }], null)).toEqual({
     ali: "“Dinner” was added. You lent ₹600.",
     sara: "“Dinner” was added. You owe ₹300.",
+  });
+});
+
+test("a comment reaches whoever has a share, added it or commented before", () => {
+  const talked = row({
+    comments: [{ at: 1, id: "c", text: "Hi", userId: "nour" }],
+    createdBy: "zoe",
+  });
+  expect(bodies([{ row: talked, text: "Was this lunch?", what: "commented" }])).toEqual({
+    nour: "Ali on “Dinner”: Was this lunch?",
+    sara: "Ali on “Dinner”: Was this lunch?",
   });
 });
 

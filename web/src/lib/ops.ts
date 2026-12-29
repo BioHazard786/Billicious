@@ -5,6 +5,7 @@ import { FREQUENCIES, SPLIT_MODES } from "@/db/schema";
 /** The JSON contract of `POST /api/v1/ops`. The Android app sends the same shapes. */
 
 const MAX_AMOUNT = 1e13;
+export const MAX_COMMENT = 500;
 const id = z.uuid();
 /** Made by Better Auth, so not a UUID. */
 const userId = z.string().min(1).max(64);
@@ -68,6 +69,16 @@ const op = z.discriminatedUnion("type", [
   z.object({ id, type: z.literal("member.remove") }),
   z.object({ base, data: expenseData, id: expenseId, type: z.literal("expense.put") }),
   z.object({ base, id: expenseId, type: z.literal("expense.delete") }),
+  /** Brings back one that was deleted, as it was. */
+  z.object({ base, id: expenseId, type: z.literal("expense.restore") }),
+  z.object({
+    expenseId,
+    id,
+    text: z.string().trim().min(1).max(MAX_COMMENT),
+    type: z.literal("comment.add"),
+  }),
+  /** Only your own. */
+  z.object({ expenseId, id, type: z.literal("comment.delete") }),
   z.object({ base, data: recurringData, id, type: z.literal("recurring.put") }),
   z.object({ base, id, type: z.literal("recurring.delete") }),
 ]);

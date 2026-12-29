@@ -45,6 +45,7 @@ const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   not_found: "This group is gone, or you’re no longer in it.",
   not_settled: "They still owe or are owed money. Settle up first.",
   reminded: "You already reminded them today.",
+  someone_left: "Someone in this split has left the group. Add it again without them.",
   signed_out: "Sign in again to continue.",
   too_many_invites: "You have too many open invites. Wait for some answers first.",
   unavailable: "That isn’t available right now. Try again later.",

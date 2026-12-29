@@ -34,6 +34,8 @@ import { Route as AppTabsGroupsGroupIdImportRouteImport } from './routes/_app/_t
 import { Route as AppTabsGroupsGroupIdSettingsRouteImport } from './routes/_app/_tabs/groups.$groupId.settings'
 import { Route as AppTabsGroupsGroupIdSettleRouteImport } from './routes/_app/_tabs/groups.$groupId.settle'
 import { Route as AppTabsGroupsGroupIdStatsRouteImport } from './routes/_app/_tabs/groups.$groupId.stats'
+import { Route as ApiV1ExpensesExpenseIdHistoryRouteImport } from './routes/api/v1/expenses.$expenseId.history'
+import { Route as ApiV1GroupsGroupIdDeletedRouteImport } from './routes/api/v1/groups.$groupId.deleted'
 import { Route as ApiV1GroupsGroupIdRemindRouteImport } from './routes/api/v1/groups.$groupId.remind'
 import { Route as AppTabsGroupsGroupIdRepeatingRuleIdRouteImport } from './routes/_app/_tabs/groups.$groupId.repeating.$ruleId'
 import { Route as AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport } from './routes/_app/_tabs/groups.$groupId.expenses.$expenseId.index'
@@ -167,6 +169,18 @@ const AppTabsGroupsGroupIdStatsRoute =
     path: '/stats',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
+const ApiV1ExpensesExpenseIdHistoryRoute =
+  ApiV1ExpensesExpenseIdHistoryRouteImport.update({
+    id: '/api/v1/expenses/$expenseId/history',
+    path: '/api/v1/expenses/$expenseId/history',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1GroupsGroupIdDeletedRoute =
+  ApiV1GroupsGroupIdDeletedRouteImport.update({
+    id: '/api/v1/groups/$groupId/deleted',
+    path: '/api/v1/groups/$groupId/deleted',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1GroupsGroupIdRemindRoute =
   ApiV1GroupsGroupIdRemindRouteImport.update({
     id: '/api/v1/groups/$groupId/remind',
@@ -216,6 +230,8 @@ export interface FileRoutesByFullPath {
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
   '/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
+  '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
+  '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
   '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
   '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
@@ -245,6 +261,8 @@ export interface FileRoutesByTo {
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
   '/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
+  '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
+  '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
   '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
   '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
@@ -277,6 +295,8 @@ export interface FileRoutesById {
   '/_app/_tabs/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
   '/_app/_tabs/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/_app/_tabs/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
+  '/api/v1/expenses/$expenseId/history': typeof ApiV1ExpensesExpenseIdHistoryRoute
+  '/api/v1/groups/$groupId/deleted': typeof ApiV1GroupsGroupIdDeletedRoute
   '/api/v1/groups/$groupId/remind': typeof ApiV1GroupsGroupIdRemindRoute
   '/_app/_tabs/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
   '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
@@ -308,6 +328,8 @@ export interface FileRouteTypes {
     | '/groups/$groupId/settings'
     | '/groups/$groupId/settle'
     | '/groups/$groupId/stats'
+    | '/api/v1/expenses/$expenseId/history'
+    | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
     | '/groups/$groupId/repeating/$ruleId'
     | '/groups/$groupId/expenses/$expenseId/edit'
@@ -337,6 +359,8 @@ export interface FileRouteTypes {
     | '/groups/$groupId/settings'
     | '/groups/$groupId/settle'
     | '/groups/$groupId/stats'
+    | '/api/v1/expenses/$expenseId/history'
+    | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
     | '/groups/$groupId/repeating/$ruleId'
     | '/groups/$groupId/expenses/$expenseId/edit'
@@ -368,6 +392,8 @@ export interface FileRouteTypes {
     | '/_app/_tabs/groups/$groupId/settings'
     | '/_app/_tabs/groups/$groupId/settle'
     | '/_app/_tabs/groups/$groupId/stats'
+    | '/api/v1/expenses/$expenseId/history'
+    | '/api/v1/groups/$groupId/deleted'
     | '/api/v1/groups/$groupId/remind'
     | '/_app/_tabs/groups/$groupId/repeating/$ruleId'
     | '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit'
@@ -387,6 +413,8 @@ export interface RootRouteChildren {
   ApiV1InvitesTokenRoute: typeof ApiV1InvitesTokenRoute
   ApiV1RatesDateRoute: typeof ApiV1RatesDateRoute
   ApiV1UsersUsernameRoute: typeof ApiV1UsersUsernameRoute
+  ApiV1ExpensesExpenseIdHistoryRoute: typeof ApiV1ExpensesExpenseIdHistoryRoute
+  ApiV1GroupsGroupIdDeletedRoute: typeof ApiV1GroupsGroupIdDeletedRoute
   ApiV1GroupsGroupIdRemindRoute: typeof ApiV1GroupsGroupIdRemindRoute
 }
 
@@ -567,6 +595,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsGroupsGroupIdStatsRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
+    '/api/v1/expenses/$expenseId/history': {
+      id: '/api/v1/expenses/$expenseId/history'
+      path: '/api/v1/expenses/$expenseId/history'
+      fullPath: '/api/v1/expenses/$expenseId/history'
+      preLoaderRoute: typeof ApiV1ExpensesExpenseIdHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/groups/$groupId/deleted': {
+      id: '/api/v1/groups/$groupId/deleted'
+      path: '/api/v1/groups/$groupId/deleted'
+      fullPath: '/api/v1/groups/$groupId/deleted'
+      preLoaderRoute: typeof ApiV1GroupsGroupIdDeletedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/groups/$groupId/remind': {
       id: '/api/v1/groups/$groupId/remind'
       path: '/api/v1/groups/$groupId/remind'
@@ -672,6 +714,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1InvitesTokenRoute: ApiV1InvitesTokenRoute,
   ApiV1RatesDateRoute: ApiV1RatesDateRoute,
   ApiV1UsersUsernameRoute: ApiV1UsersUsernameRoute,
+  ApiV1ExpensesExpenseIdHistoryRoute: ApiV1ExpensesExpenseIdHistoryRoute,
+  ApiV1GroupsGroupIdDeletedRoute: ApiV1GroupsGroupIdDeletedRoute,
   ApiV1GroupsGroupIdRemindRoute: ApiV1GroupsGroupIdRemindRoute,
 }
 export const routeTree = rootRouteImport

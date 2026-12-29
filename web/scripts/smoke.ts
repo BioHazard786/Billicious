@@ -475,6 +475,76 @@ await check("a UPI ID reaches the people in your groups and nobody else", async 
   assert.equal(seen?.upiId, "ali@okaxis");
 });
 
+/** A group that Sara has joined, with a function for expenses the two share. */
+const shared = async () => {
+  const { id, place } = await groupWith("Sara");
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: true })).status, 200);
+  const { members } = await ali.sync();
+  const mine = members.find((row) => row.groupId === id && row.id !== place)!.id;
+  const bill = (title: string) =>
+    dinner(title, { owed: { [mine]: 501, [place]: 500 }, paid: { [mine]: 1001 } });
+  const find = async (expenseId: string) =>
+    (await ali.sync()).expenses.find((row) => row.id === expenseId);
+  return { bill, find, id, place };
+};
+
+await check("comments are kept once, and never get in the way of an edit", async () => {
+  const { bill, find, id } = await shared();
+  const expenseId = crypto.randomUUID();
+  const put = (title: string, base: string | null, key?: string) =>
+    ali.ops(id, [{ base, data: bill(title), id: expenseId, type: "expense.put" }], key);
+  const firstOp = crypto.randomUUID();
+  assert.equal((await put("Lunch", null, firstOp)).status, 200);
+
+  const commentId = crypto.randomUUID();
+  const say: Op = { expenseId, id: commentId, text: "Was this lunch?", type: "comment.add" };
+  assert.equal((await sara.ops(id, [say])).status, 200);
+  assert.equal((await sara.ops(id, [say])).status, 200);
+  assert.equal((await find(expenseId))?.comments.length, 1);
+  assert.equal((await outsider.ops(id, [say])).status, 404);
+  const unsay: Op = { expenseId, id: commentId, type: "comment.delete" };
+  assert.equal((await ali.ops(id, [unsay])).status, 403);
+
+  // Based on the version from before the comment, and still fine.
+  assert.equal((await put("Dinner", firstOp)).status, 200);
+  const edited = await find(expenseId);
+  assert.deepEqual([edited?.title, edited?.comments.length], ["Dinner", 1]);
+  assert.equal((await sara.ops(id, [unsay])).status, 200);
+  assert.equal((await find(expenseId))?.comments.length, 0);
+
+  const path = `expenses/${expenseId}/history`;
+  const { versions } = (await sara.call("GET", path)).body;
+  assert.deepEqual(
+    versions.map((version: ExpenseData) => version.title),
+    ["Lunch", "Dinner"],
+  );
+  assert.equal((await outsider.call("GET", path)).status, 404);
+});
+
+await check("a deleted expense comes back as it was, unless someone in it has left", async () => {
+  const { bill, find, id, place } = await shared();
+  const expenseId = crypto.randomUUID();
+  const add: Op = { base: null, data: bill("Taxi"), id: expenseId, type: "expense.put" };
+  assert.equal((await ali.ops(id, [add])).status, 200);
+  const before = (await find(expenseId))!;
+  const remove = (base: string) => ali.ops(id, [{ base, id: expenseId, type: "expense.delete" }]);
+  const restore = (base: string) => ali.ops(id, [{ base, id: expenseId, type: "expense.restore" }]);
+  const lastDeleted = async () =>
+    (await ali.call("GET", `groups/${id}/deleted`)).body.expenses[0].lastOpId;
+
+  assert.equal((await remove(before.lastOpId)).status, 200);
+  assert.equal(await find(expenseId), undefined);
+  assert.equal((await outsider.call("GET", `groups/${id}/deleted`)).status, 404);
+  assert.equal((await restore(before.lastOpId)).status, 409);
+  assert.equal((await restore(await lastDeleted())).status, 200);
+  const after = (await find(expenseId))!;
+  assert.deepEqual([after.owed, after.paid, after.amount], [before.owed, before.paid, 1001]);
+
+  assert.equal((await remove(after.lastOpId)).status, 200);
+  assert.equal((await ali.ops(id, [{ id: place, type: "member.remove" }])).status, 200);
+  assert.equal((await restore(await lastDeleted())).body.error, "someone_left");
+});
+
 await check("exchange rates arrive and are kept", async () => {
   const { body, status } = await ali.call("GET", "rates/2026-12-01");
   assert.equal(status, 200);

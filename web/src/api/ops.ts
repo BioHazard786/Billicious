@@ -7,6 +7,7 @@ import {
   group,
   member,
   recurring,
+  revision,
   type ExpenseRow,
   type GroupRow,
   type MemberRow,
@@ -23,6 +24,7 @@ import { noticesOf, type News } from "./notices";
 import { isOpenInvite } from "./people";
 
 export const MAX_MEMBERS = 50;
+const MAX_COMMENTS = 100;
 /** Unanswered ones by one person, so nobody can bother everyone. */
 const MAX_OPEN_INVITES = 20;
 
@@ -96,6 +98,10 @@ const history = (change: Change, before?: ExpenseRow | RecurringRow) => ({
   updatedAt: change.now,
   updatedBy: change.user.id,
 });
+
+/** Keeps what an expense was, for its history. Call it before the row changes. */
+const keepVersion = ({ comments: _, ...data }: ExpenseRow) =>
+  db.insert(revision).values({ data, expenseId: data.id, seq: data.seq });
 
 const removeMember = async (state: State, id: string, change: Change): Promise<Statement[]> => {
   const person = state.members.get(id);
@@ -243,17 +249,16 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       const row = {
         ...op.data,
         ...history(change, before),
+        comments: before?.comments ?? [],
         groupId,
         id: op.id,
         seq: change.seq,
       };
       state.expenses.set(op.id, row);
       state.news.push({ row, what: before ? "changed" : "added" });
-      return [
-        before
-          ? db.update(expense).set(row).where(eq(expense.id, op.id))
-          : db.insert(expense).values(row),
-      ];
+      return before
+        ? [keepVersion(before), db.update(expense).set(row).where(eq(expense.id, op.id))]
+        : [db.insert(expense).values(row)];
     }
     case "recurring.put": {
       const before = state.rules.get(op.id);
@@ -280,6 +285,7 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       const row = old ?? state.rules.get(op.id);
       if (!row || row.deletedAt || row.lastOpId === key) return [];
       checkBase(row, op.base);
+      const kept = old ? [keepVersion(old)] : [];
       const changed = {
         deletedAt: now,
         lastOpId: key,
@@ -289,12 +295,50 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       Object.assign(row, changed);
       if (old) state.news.push({ row: old, what: "deleted" });
       return [
+        ...kept,
         isExpense
           ? db
               .update(expense)
               .set({ ...changed, seq: change.seq })
               .where(eq(expense.id, op.id))
           : db.update(recurring).set(changed).where(eq(recurring.id, op.id)),
+      ];
+    }
+    case "expense.restore": {
+      const row = state.expenses.get(op.id);
+      if (!row) throw new ApiError("not_found");
+      if (!row.deletedAt || row.lastOpId === key) return [];
+      checkBase(row, op.base);
+      // They left with nothing open, and this would put them back in debt.
+      if (people(row).some((id) => state.members.get(id)?.leftAt !== null)) {
+        throw new ApiError("someone_left");
+      }
+      const kept = keepVersion(row);
+      const changed = { ...history(change, row), seq: change.seq };
+      Object.assign(row, changed);
+      state.news.push({ row, what: "restored" });
+      return [kept, db.update(expense).set(changed).where(eq(expense.id, op.id))];
+    }
+    case "comment.add":
+    case "comment.delete": {
+      const row = state.expenses.get(op.expenseId);
+      if (!row || row.deletedAt) throw new ApiError("not_found");
+      const mine = row.comments.find((comment) => comment.id === op.id);
+      if (op.type === "comment.add") {
+        if (mine) return [];
+        if (row.comments.length >= MAX_COMMENTS) throw new ApiError("invalid", "Too many comments");
+        row.comments = [...row.comments, { at: now, id: op.id, text: op.text, userId: user.id }];
+        state.news.push({ row, text: op.text, what: "commented" });
+      } else {
+        if (!mine) return [];
+        if (mine.userId !== user.id) throw new ApiError("not_allowed");
+        row.comments = row.comments.filter((comment) => comment !== mine);
+      }
+      return [
+        db
+          .update(expense)
+          .set({ comments: row.comments, seq: change.seq })
+          .where(eq(expense.id, row.id)),
       ];
     }
   }
@@ -317,19 +361,27 @@ const loadInvitees = async (ops: Op[], userId: string) => {
 };
 
 const load = async (groupId: string, ops: Op[]) => {
-  const idsOf = (type: string) =>
-    JSON.stringify(ops.flatMap((op) => (op.type.startsWith(type) && "id" in op ? [op.id] : [])));
+  const expenseIds = ops.flatMap((op) =>
+    "expenseId" in op
+      ? [op.expenseId]
+      : op.type.startsWith("expense.") && "id" in op
+        ? [op.id]
+        : [],
+  );
+  const ruleIds = ops.flatMap((op) =>
+    op.type.startsWith("recurring.") && "id" in op ? [op.id] : [],
+  );
   const [groups, members, expenses, rules] = await db.batch([
     db.select().from(group).where(eq(group.id, groupId)),
     db.select().from(member).where(eq(member.groupId, groupId)),
     db
       .select()
       .from(expense)
-      .where(sql`${expense.id} IN (SELECT value FROM json_each(${idsOf("expense.")}))`),
+      .where(sql`${expense.id} IN (SELECT value FROM json_each(${JSON.stringify(expenseIds)}))`),
     db
       .select()
       .from(recurring)
-      .where(sql`${recurring.id} IN (SELECT value FROM json_each(${idsOf("recurring.")}))`),
+      .where(sql`${recurring.id} IN (SELECT value FROM json_each(${JSON.stringify(ruleIds)}))`),
   ]);
   if ([...expenses, ...rules].some((row) => row.groupId !== groupId)) {
     throw new ApiError("not_found");

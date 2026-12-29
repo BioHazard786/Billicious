@@ -77,7 +77,8 @@ export const Overlay = ({
         <div
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain text-base"
           onInput={({ target }) => {
-            if (target instanceof Element && target.closest("form")) hasTyped.current = true;
+            if (target instanceof Element && target.closest("form:not([data-quick])"))
+              hasTyped.current = true;
           }}
         >
           {children}

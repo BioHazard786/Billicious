@@ -1,4 +1,4 @@
-import { HandCoinsIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, HandCoinsIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
@@ -78,7 +78,14 @@ export const ExpenseRow = ({
         <CategoryCircle category={expense.category} payment={isPayment} />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle>{isPayment ? `${payer} paid ${receiver}` : expense.title}</ItemTitle>
+        <ItemTitle>
+          {isPayment ? `${payer} paid ${receiver}` : expense.title}
+          {expense.comments.length > 0 ? (
+            <span className="ml-1.5 inline-flex shrink-0 items-center gap-1 text-sm font-normal text-muted-foreground">
+              <ChatCircleIcon aria-label="Comments:" /> {expense.comments.length}
+            </span>
+          ) : null}
+        </ItemTitle>
         <ItemDescription className={second ? "line-clamp-none" : "line-clamp-1"}>
           {second ?? (isPayment ? "Payment" : `${payer} paid ${total}`)}
         </ItemDescription>

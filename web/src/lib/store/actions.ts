@@ -147,7 +147,7 @@ const putExpense = (
     const { createdAt: _, createdBy: __, ...touched } = stamp;
     store.expenses.update(id, (draft) => void Object.assign(draft, data, touched));
   } else {
-    store.expenses.insert({ ...data, ...stamp, groupId, id, seq: 0 });
+    store.expenses.insert({ ...data, ...stamp, comments: [], groupId, id, seq: 0 });
   }
 };
 
@@ -207,6 +207,32 @@ export const addExpenses = (
 export const deleteExpense = (store: Store, { groupId, id, lastOpId }: Expense) =>
   store.change(groupId, [{ base: lastOpId, id, type: "expense.delete" }], () =>
     store.expenses.delete(id),
+  );
+
+/** Brings back an expense as it was. Needs a connection, because it is no longer on this device. */
+export const restoreExpense = (
+  store: Store,
+  { groupId, id, lastOpId }: Pick<Expense, "groupId" | "id" | "lastOpId">,
+) => store.changeNow(groupId, [{ base: lastOpId, id, type: "expense.restore" }]);
+
+export const addComment = (store: Store, { groupId, id: expenseId }: Expense, text: string) => {
+  const id = crypto.randomUUID();
+  return store.change(groupId, [{ expenseId, id, text, type: "comment.add" }], () =>
+    store.expenses.update(expenseId, (draft) => {
+      draft.comments = [...draft.comments, { at: Date.now(), id, text, userId: store.user.id }];
+    }),
+  );
+};
+
+export const deleteComment = (
+  store: Store,
+  { groupId, id: expenseId }: Expense,
+  commentId: string,
+) =>
+  store.change(groupId, [{ expenseId, id: commentId, type: "comment.delete" }], () =>
+    store.expenses.update(expenseId, (draft) => {
+      draft.comments = draft.comments.filter(({ id }) => id !== commentId);
+    }),
   );
 
 export const saveRule = (store: Store, before: Recurring, data: RecurringData) =>

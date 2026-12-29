@@ -13,14 +13,17 @@ export interface Notice {
 
 /** Something that happened in a group and that someone else may want to hear about. */
 export type News =
-  { row: ExpenseRow; what: "added" | "changed" | "deleted" } | { userId: string; what: "invited" };
+  | { row: ExpenseRow; what: "added" | "changed" | "deleted" | "restored" }
+  | { row: ExpenseRow; text: string; what: "commented" }
+  | { userId: string; what: "invited" };
 
-const sentence = (
-  { row, what }: Extract<News, { row: ExpenseRow }>,
-  memberId: string,
-  who: string | null,
-  currency: string,
-) => {
+type ExpenseNews = Extract<News, { row: ExpenseRow }>;
+
+const sentence = (item: ExpenseNews, memberId: string, who: string | null, currency: string) => {
+  const { row, what } = item;
+  if (what === "commented") {
+    return `${who} on ${row.kind === "payment" ? "a payment" : `“${row.title}”`}: ${item.text}`;
+  }
   const net = netOf(row)[memberId] ?? 0;
   const money = formatMoney(Math.abs(net), currency);
   if (row.kind === "payment") {
@@ -34,6 +37,13 @@ const sentence = (
   if (what === "deleted" || net === 0) return did;
   return `${did} You ${net > 0 ? "lent" : "owe"} ${money}.`;
 };
+
+/** Whoever added it or talks along hears about comments too, even without a share in it. */
+const concerns = ({ row, what }: ExpenseNews, memberId: string, userId: string) =>
+  memberId in row.paid ||
+  memberId in row.owed ||
+  (what === "commented" &&
+    (row.createdBy === userId || row.comments.some((comment) => comment.userId === userId)));
 
 /** One notification for each person who is part of what happened, never for whoever did it. */
 export const noticesOf = ({
@@ -68,7 +78,7 @@ export const noticesOf = ({
   const expenses = news.filter((item) => item.what !== "invited");
   for (const { id, leftAt, userId } of members) {
     if (!userId || leftAt !== null || userId === actor?.id) continue;
-    const mine = expenses.filter(({ row }) => id in row.paid || id in row.owed);
+    const mine = expenses.filter((item) => concerns(item, id, userId));
     const [first, ...rest] = mine;
     if (!first) continue;
     const isAlone = rest.length === 0;

@@ -1,5 +1,6 @@
 import {
   ArrowsClockwiseIcon,
+  ClockCounterClockwiseIcon,
   DownloadSimpleIcon,
   ShareNetworkIcon,
   SignOutIcon,
@@ -288,8 +289,15 @@ function Settings() {
         </Section>
       ) : null}
 
-      <Section title="Spreadsheet">
+      <Section title="Expenses">
         <div className="-mx-2">
+          <Link className={actionRow} search={{ open: "deleted" }} to=".">
+            <ActionRow
+              description="See what was deleted, and bring it back."
+              icon={ClockCounterClockwiseIcon}
+              title="Recently deleted"
+            />
+          </Link>
           <Link className={actionRow} params={params} to="/groups/$groupId/import">
             <ActionRow
               description="Bring in a file exported there."

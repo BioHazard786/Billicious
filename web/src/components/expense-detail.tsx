@@ -1,9 +1,12 @@
-import { CheckIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { ConfirmButton } from "@/components/confirm-button";
+import { offerUndo } from "@/components/deleted-expenses";
 import { EntityAvatar } from "@/components/entity-avatar";
+import { ExpenseComments } from "@/components/expense-comments";
+import { ExpenseHistory } from "@/components/expense-history";
 import { CategoryCircle, nameIn } from "@/components/expense-row";
 import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
@@ -14,7 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import type { Amounts } from "@/lib/money/split";
-import { showDay, showTime } from "@/lib/show-date";
+import { showDay } from "@/lib/show-date";
 import { deleteExpense } from "@/lib/store/actions";
 import { cn } from "@/lib/utils";
 import { shareOf, useStore } from "@/lib/store/hooks";
@@ -38,18 +41,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
 
   const isPayment = expense.kind === "payment";
   const money = (amount: number) => formatMoney(amount, expense.currency);
-  const by = (userId: string) => {
-    const member = [...members.values()].find((person) => person.userId === userId);
-    return member ? nameIn(members, member.id, me.id, "you") : "someone";
-  };
 
   const net = isPayment ? 0 : shareOf(expense, me.id);
-  const history = [
-    { text: `Added by ${by(expense.createdBy)}`, time: expense.createdAt },
-    ...(expense.updatedAt === expense.createdAt
-      ? []
-      : [{ text: `Changed by ${by(expense.updatedBy)}`, time: expense.updatedAt }]),
-  ];
 
   const listPeople = (title: string, amounts: Amounts) => (
     <section className="border-t border-dashed border-input/60 py-4">
@@ -91,7 +84,10 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
           action="Delete"
           aria-label="Delete"
           description="It disappears for everyone in the group, and balances change with it."
-          onConfirm={() => deleteExpense(store, expense)}
+          onConfirm={async () => {
+            await deleteExpense(store, expense);
+            offerUndo(store, expense);
+          }}
           size="icon"
           title={isPayment ? "Delete this payment?" : `Delete “${expense.title}”?`}
           variant="destructive"
@@ -155,23 +151,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
             <p className="mt-4 whitespace-pre-line">{expense.notes}</p>
           </section>
         ) : null}
-        <section className="mt-8">
-          <ListHeading>History</ListHeading>
-          <ol className="mt-4 flex flex-col gap-5">
-            {history.map(({ text, time }) => (
-              <li
-                className="relative flex gap-4 not-last:before:absolute not-last:before:top-6 not-last:before:-bottom-4 not-last:before:left-[0.5625rem] not-last:before:w-0.5 not-last:before:bg-border"
-                key={text}
-              >
-                <CheckIcon className="mt-0.5 size-5 shrink-0 text-positive" weight="bold" />
-                <span>
-                  <span className="block text-sm text-positive">{showTime(time)}</span>
-                  <span className="block">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <ExpenseComments expense={expense} />
+        <ExpenseHistory expense={expense} />
       </div>
     </>
   );

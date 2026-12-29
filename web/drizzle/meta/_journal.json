@@ -29,6 +29,13 @@
       "when": 1798572183668,
       "tag": "0003_flat_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798572559071,
+      "tag": "0004_gray_daredevil",
+      "breakpoints": true
     }
   ]
 }

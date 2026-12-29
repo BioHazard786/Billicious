@@ -12,6 +12,7 @@ import type { Rejected } from "@/lib/store/rejected";
 
 const describeOp = (op: Op) => {
   if ("data" in op) return `“${op.data.title}”`;
+  if ("text" in op) return `“${op.text}”`;
   if ("name" in op && op.name) return `“${op.name}”`;
   return op.type.endsWith("delete") ? "A deletion" : "A change";
 };
