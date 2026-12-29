@@ -23,6 +23,9 @@ export type Group = GroupRow;
 export type Member = SyncResponse["members"][number];
 export type Expense = ExpenseRow;
 export type Recurring = RecurringRow;
+/** A group someone asked this person to join. Its id is the place kept for them. */
+export type Invite = SyncResponse["invites"][number];
+export type Me = NonNullable<SyncResponse["me"]>;
 
 export interface CachedUser {
   email: string;
@@ -32,7 +35,7 @@ export interface CachedUser {
 }
 
 /** Raise this whenever the saved rows change shape. Devices then load everything again. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const databaseName = (userId: string) => `billicious-${userId}.sqlite`;
 
@@ -139,9 +142,11 @@ export const openStore = async (user: CachedUser) => {
   const members = createSynced<Member>("members", saved);
   const expenses = createSynced<Expense>("expenses", saved);
   const recurring = createSynced<Recurring>("recurring", saved);
-  await Promise.all(
-    [groups, members, expenses, recurring].map(({ collection }) => collection.preload()),
-  );
+  const invites = createSynced<Invite>("invites", saved);
+  /** One row: this person, as the server knows them now. */
+  const me = createSynced<Me>("me", saved);
+  const all = [groups, members, expenses, recurring, invites, me];
+  await Promise.all(all.map(({ collection }) => collection.preload()));
 
   const rejected = createRejectedList(`billicious-rejected-${user.id}`);
   const listeners = new Set<() => void>();
@@ -159,7 +164,7 @@ export const openStore = async (user: CachedUser) => {
     for (const listener of listeners) listener();
   };
 
-  for (const { collection } of [groups, members, expenses, recurring]) {
+  for (const { collection } of all) {
     if (collection.status === "crashed") setStatus({ broken: true });
     collection.on("status:crashed", () => setStatus({ broken: true }));
   }
@@ -172,6 +177,8 @@ export const openStore = async (user: CachedUser) => {
       replaceAll(groups, page.groups);
       replaceAll(members, page.members);
       replaceAll(recurring, page.recurring);
+      replaceAll(invites, page.invites);
+      replaceAll(me, page.me ? [page.me] : []);
       expenses.write({
         note: ["cursors", page.cursors],
         put: page.expenses.filter((row) => row.deletedAt === null),
@@ -316,6 +323,8 @@ export const openStore = async (user: CachedUser) => {
     expenses: expenses.collection,
     getStatus: () => status,
     groups: groups.collection,
+    invites: invites.collection,
+    me: me.collection,
     members: members.collection,
     pull,
     recurring: recurring.collection,

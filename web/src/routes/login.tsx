@@ -22,6 +22,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { UsernameBox } from "@/components/username-box";
 import { authClient } from "@/lib/auth-client";
 import { safePath } from "@/lib/safe-path";
 import { rememberUser } from "@/lib/session";
@@ -88,7 +89,12 @@ function Login() {
     const password = String(data.get("password"));
     void run(() =>
       isNew
-        ? authClient.signUp.email({ email, name: String(data.get("name")).trim(), password })
+        ? authClient.signUp.email({
+            email,
+            name: String(data.get("name")).trim(),
+            password,
+            username: String(data.get("new-username")),
+          })
         : authClient.signIn.email({ email, password }),
     );
   };
@@ -130,6 +136,12 @@ function Login() {
                           required
                         />
                       </InputGroup>
+                    </Field>
+                  ) : null}
+                  {isNew ? (
+                    <Field>
+                      <FieldLabel htmlFor="new-username">Username</FieldLabel>
+                      <UsernameBox />
                     </Field>
                   ) : null}
                   <Field>

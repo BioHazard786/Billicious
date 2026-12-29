@@ -1,6 +1,7 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { user as person } from "@/db/auth-schema";
 import {
   expense,
   group,
@@ -18,8 +19,16 @@ import type { MoneyData, Op, OpsRequest } from "@/lib/ops";
 import { ApiError, type SessionUser } from "./http";
 import { pingUsers } from "./hub";
 import { lockGroup, runBatch, withRetry, type Statement } from "./lock";
+import { isOpenInvite } from "./people";
 
 export const MAX_MEMBERS = 50;
+/** Unanswered ones by one person, so nobody can bother everyone. */
+const MAX_OPEN_INVITES = 20;
+
+export const NO_INVITE = { declinedAt: null, invitedBy: null, invitedUserId: null };
+
+export const isInvited = (place: MemberRow, userId: string) =>
+  place.invitedUserId === userId && place.declinedAt === null;
 
 export const newInviteToken = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
@@ -46,7 +55,11 @@ interface Change {
 interface State {
   expenses: Map<string, ExpenseRow>;
   group: GroupRow;
+  /** Those asked to join in this request who do have an account. */
+  invitees: Set<string>;
   members: Map<string, MemberRow>;
+  /** How many invites this person has sent that wait for an answer. */
+  openInvites: number;
   rules: Map<string, RecurringRow>;
 }
 
@@ -111,10 +124,10 @@ const removeMember = async (state: State, id: string, change: Change): Promise<S
   if (balancesOf(moves)[id]) throw new ApiError("not_settled");
   if (rule) throw new ApiError("in_recurring");
 
-  person.leftAt = change.now;
-  const statements: Statement[] = [
-    db.update(member).set({ leftAt: change.now }).where(eq(member.id, id)),
-  ];
+  // A no is remembered, so that they aren't asked again.
+  const gone = { leftAt: change.now, ...(person.declinedAt ? {} : NO_INVITE) };
+  Object.assign(person, gone);
+  const statements: Statement[] = [db.update(member).set(gone).where(eq(member.id, id))];
   if (person.userId === state.group.ownerId) {
     const heir = [...state.members.values()].find((other) => other.userId && !other.leftAt);
     if (!heir?.userId) {
@@ -125,6 +138,34 @@ const removeMember = async (state: State, id: string, change: Change): Promise<S
     );
   }
   return statements;
+};
+
+/** Asks `userId` to take a place. Someone who was here before gets their old one back instead. */
+const invite = (
+  state: State,
+  place: MemberRow | undefined,
+  userId: string,
+  { user }: Change,
+): Statement[] => {
+  const members = [...state.members.values()];
+  const former = members.find((member) => member.userId === userId);
+  const target = former ?? place;
+  const asked = members.filter((member) => member.invitedUserId === userId);
+  if (asked.some((member) => member.declinedAt)) throw new ApiError("declined");
+  if (target && asked.includes(target)) return [];
+  if (asked.length > 0) throw new ApiError("invalid", "They are already invited");
+  if (!target || !state.invitees.has(userId)) throw new ApiError("not_found");
+  if (former && (!former.leftAt || place)) {
+    throw new ApiError("invalid", "They already have a place in this group");
+  }
+  if (!former && (target.userId || target.leftAt)) {
+    throw new ApiError("invalid", "This place is taken");
+  }
+  if (state.openInvites >= MAX_OPEN_INVITES) throw new ApiError("too_many_invites");
+  state.openInvites += 1;
+  const asking = { declinedAt: null, invitedBy: user.id, invitedUserId: userId };
+  Object.assign(target, asking);
+  return [db.update(member).set(asking).where(eq(member.id, target.id))];
 };
 
 const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> => {
@@ -153,13 +194,31 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       return [db.update(group).set({ inviteToken: newInviteToken() }).where(eq(group.id, groupId))];
     case "member.add": {
       if (state.members.has(op.id)) return [];
+      if (
+        op.invite &&
+        [...state.members.values()].some(
+          (person) => person.userId === op.invite || person.invitedUserId === op.invite,
+        )
+      ) {
+        return invite(state, undefined, op.invite, change);
+      }
       const active = [...state.members.values()].filter((person) => !person.leftAt).length;
       if (active >= (state.group.direct ? 2 : MAX_MEMBERS)) {
         throw new ApiError("invalid", "This group is full");
       }
-      const row = { groupId, id: op.id, leftAt: null, name: op.name, userId: null };
+      const row = { ...NO_INVITE, groupId, id: op.id, leftAt: null, name: op.name, userId: null };
       state.members.set(op.id, row);
-      return [db.insert(member).values(row)];
+      // A copy, because inviting changes the row before the insert is sent.
+      const insert = db.insert(member).values({ ...row });
+      return op.invite ? [insert, ...invite(state, row, op.invite, change)] : [insert];
+    }
+    case "member.invite": {
+      const place = state.members.get(op.id);
+      if (!place) throw new ApiError("not_found");
+      if (op.userId) return invite(state, place, op.userId, change);
+      if (!place.invitedUserId || place.declinedAt) return [];
+      Object.assign(place, NO_INVITE);
+      return [db.update(member).set(NO_INVITE).where(eq(member.id, op.id))];
     }
     case "member.update": {
       const person = state.members.get(op.id);
@@ -234,6 +293,22 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
   }
 };
 
+const inviteeOf = (op: Op) =>
+  op.type === "member.add" ? op.invite : op.type === "member.invite" ? op.userId : undefined;
+
+const loadInvitees = async (ops: Op[], userId: string) => {
+  const ids = ops.flatMap((op) => inviteeOf(op) ?? []);
+  if (ids.length === 0) return { invitees: new Set<string>(), openInvites: 0 };
+  const [found, [open]] = await db.batch([
+    db.select({ id: person.id }).from(person).where(inArray(person.id, ids)),
+    db
+      .select({ count: count() })
+      .from(member)
+      .where(and(eq(member.invitedBy, userId), isOpenInvite)),
+  ]);
+  return { invitees: new Set(found.map(({ id }) => id)), openInvites: open?.count ?? 0 };
+};
+
 const load = async (groupId: string, ops: Op[]) => {
   const idsOf = (type: string) =>
     JSON.stringify(ops.flatMap((op) => (op.type.startsWith(type) && "id" in op ? [op.id] : [])));
@@ -272,6 +347,7 @@ const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) =>
     simplify: true,
   };
   const creator: MemberRow = {
+    ...NO_INVITE,
     groupId,
     id: op.memberId,
     leftAt: null,
@@ -299,7 +375,10 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       throw new ApiError("not_found");
     }
 
+    // Before anything changes, so that taking an invite back reaches them too.
+    const asked = [...members.values()].map((place) => place.invitedUserId);
     const state: State = {
+      ...(await loadInvitees(ops, user.id)),
       expenses: byId(loaded.expenses),
       group: row,
       members,
@@ -315,7 +394,7 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       ];
       if (first) await runBatch(first, ...rest);
     }
-    return active.map((person) => person.userId);
+    return [...active.map((place) => place.userId), ...asked, ...state.invitees];
   });
   pingUsers(userIds);
   return { ok: true };

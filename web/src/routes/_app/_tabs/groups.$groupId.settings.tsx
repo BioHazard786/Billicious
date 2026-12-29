@@ -1,32 +1,27 @@
 import {
   ArrowsClockwiseIcon,
   DownloadSimpleIcon,
-  PlusIcon,
   ShareNetworkIcon,
   SignOutIcon,
   TrashIcon,
   UploadSimpleIcon,
   UserMinusIcon,
+  UserPlusIcon,
 } from "@phosphor-icons/react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { ActionRow, actionRow } from "@/components/action-row";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
+import { AddPeople, placeStatus } from "@/components/invite-people";
 import { useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -35,8 +30,8 @@ import { exportCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/money/format";
 import { shareInvite } from "@/lib/share-invite";
 import { showDate } from "@/lib/show-date";
-import { addMember, deleteRule, renameMember, updateGroup } from "@/lib/store/actions";
-import { useStore } from "@/lib/store/hooks";
+import { deleteRule, renameMember, updateGroup } from "@/lib/store/actions";
+import { isWaiting, useStore } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/settings")({
@@ -94,17 +89,14 @@ function Settings() {
   const navigate = useNavigate();
   const { active, expenses, group, me, members, rules } = useCurrentGroup();
   const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId" });
-  const [person, setPerson] = useState("");
+  // Someone who left and was asked back is no longer among the active ones.
+  const people = [
+    ...active,
+    ...[...members.values()].filter((member) => member.leftAt !== null && isWaiting(member)),
+  ];
   const isOwner = group.ownerId === store.user.id;
   const params = { groupId: group.id };
   const fail = (error: unknown) => toast.add({ title: describeError(error), type: "error" });
-
-  const add = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const name = person.trim();
-    if (!name) return;
-    addMember(store, group.id, name).then(() => setPerson(""), fail);
-  };
 
   const download = () => {
     const url = URL.createObjectURL(
@@ -134,7 +126,7 @@ function Settings() {
 
       <Section title="People">
         <ul>
-          {active.map((member) => (
+          {people.map((member) => (
             <li className="flex min-h-18 items-center gap-4" key={member.id}>
               <EntityAvatar
                 className="size-12"
@@ -158,13 +150,28 @@ function Settings() {
                 )}
               </div>
               <span className="shrink-0 text-sm text-muted-foreground">
-                {member.userId === null
-                  ? "not joined"
+                {member.userId === null || member.leftAt !== null
+                  ? placeStatus(member)
                   : member.userId === group.ownerId
                     ? "owner"
                     : null}
               </span>
-              {group.direct || member.id === me.id || (member.userId && !isOwner) ? null : (
+              {member.userId === null || member.leftAt !== null ? (
+                <Link
+                  aria-label={
+                    isWaiting(member) ? `Invite to ${member.name}` : `Invite ${member.name}`
+                  }
+                  className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+                  search={{ open: "invite", place: member.id }}
+                  to="."
+                >
+                  <UserPlusIcon />
+                </Link>
+              ) : null}
+              {group.direct ||
+              member.leftAt !== null ||
+              member.id === me.id ||
+              (member.userId && !isOwner) ? null : (
                 <ConfirmButton
                   action="Remove"
                   aria-label={`Remove ${member.name}`}
@@ -181,23 +188,9 @@ function Settings() {
           ))}
         </ul>
         {group.direct ? null : (
-          <form className="mt-3" onSubmit={add}>
-            <InputGroup>
-              <InputGroupInput
-                aria-label="Add someone by name"
-                autoComplete="off"
-                maxLength={80}
-                onChange={(event) => setPerson(event.currentTarget.value)}
-                placeholder="Add someone by name"
-                value={person}
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton aria-label="Add person" size="icon-sm" type="submit">
-                  <PlusIcon weight="bold" />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </form>
+          <div className="mt-3">
+            <AddPeople />
+          </div>
         )}
       </Section>
 

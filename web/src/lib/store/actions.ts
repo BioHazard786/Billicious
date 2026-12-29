@@ -1,7 +1,9 @@
 import type { ExpenseData, MoneyData, Op, RecurringData } from "@/lib/ops";
 
 import type { Rejected } from "./rejected";
-import type { Expense, Recurring, Store } from "./store";
+import { api } from "@/lib/api";
+
+import type { Expense, Member, Recurring, Store } from "./store";
 
 const history = (store: Store, key: string) => {
   const now = Date.now();
@@ -15,6 +17,25 @@ const history = (store: Store, key: string) => {
   };
 };
 
+/** Someone to add: just a name, or a person on Billicious, who is then asked to join. */
+export interface NewPerson {
+  image?: string | null;
+  name: string;
+  userId?: string;
+}
+
+const newPlace = (store: Store, groupId: string, id: string, person: NewPerson): Member => ({
+  declinedAt: null,
+  groupId,
+  id,
+  image: null,
+  invitedBy: person.userId ? store.user.id : null,
+  invitedUserId: person.userId ?? null,
+  leftAt: null,
+  name: person.name,
+  userId: null,
+});
+
 export const createGroup = async (
   store: Store,
   {
@@ -26,15 +47,20 @@ export const createGroup = async (
     currency: string;
     direct: boolean;
     name: string;
-    people: string[];
+    people: NewPerson[];
   },
 ) => {
   const id = crypto.randomUUID();
   const memberId = crypto.randomUUID();
-  const others = people.map((person) => ({ id: crypto.randomUUID(), name: person }));
+  const others = people.map((person) => ({ id: crypto.randomUUID(), person }));
   const ops: Op[] = [
     { currency, direct, memberId, name, type: "group.create" },
-    ...others.map((person): Op => ({ ...person, type: "member.add" })),
+    ...others.map(({ id: placeId, person }): Op => ({
+      id: placeId,
+      invite: person.userId,
+      name: person.name,
+      type: "member.add",
+    })),
   ];
   await store.change(id, ops, () => {
     store.groups.insert({
@@ -50,16 +76,13 @@ export const createGroup = async (
       seq: 0,
       simplify: true,
     });
-    const shared = { groupId: id, leftAt: null };
     store.members.insert([
       {
-        ...shared,
-        id: memberId,
+        ...newPlace(store, id, memberId, { name: store.user.name }),
         image: store.user.image ?? null,
-        name: store.user.name,
         userId: store.user.id,
       },
-      ...others.map((person) => ({ ...shared, ...person, image: null, userId: null })),
+      ...others.map(({ id: placeId, person }) => newPlace(store, id, placeId, person)),
     ]);
   });
   return id;
@@ -74,12 +97,35 @@ export const updateGroup = (
     store.groups.update(id, (draft) => void Object.assign(draft, change)),
   );
 
-export const addMember = async (store: Store, groupId: string, name: string) => {
+const askFor = (store: Store, placeId: string, userId: string | null) =>
+  store.members.update(placeId, (draft) => {
+    draft.declinedAt = null;
+    draft.invitedBy = userId ? store.user.id : null;
+    draft.invitedUserId = userId;
+  });
+
+export const addMember = async (store: Store, groupId: string, person: NewPerson) => {
   const id = crypto.randomUUID();
-  await store.change(groupId, [{ id, name, type: "member.add" }], () =>
-    store.members.insert({ groupId, id, image: null, leftAt: null, name, userId: null }),
-  );
+  const { name, userId: invite } = person;
+  await store.change(groupId, [{ id, invite, name, type: "member.add" }], () => {
+    // The server gives someone who was here before their old place back.
+    const former = store.members.toArray.find(
+      (member) => invite && member.groupId === groupId && member.userId === invite,
+    );
+    if (former && invite) askFor(store, former.id, invite);
+    else store.members.insert(newPlace(store, groupId, id, person));
+  });
   return id;
+};
+
+/** Asks someone to take a place that is already there, or takes the question back with null. */
+export const inviteTo = (store: Store, groupId: string, id: string, userId: string | null) =>
+  store.change(groupId, [{ id, type: "member.invite", userId }], () => askFor(store, id, userId));
+
+/** Says yes or no to someone else's invite. Needs a connection, because the group isn't here yet. */
+export const answerInvite = async (store: Store, placeId: string, accept: boolean) => {
+  await api("POST", `invitations/${placeId}`, { accept });
+  await store.pull();
 };
 
 export const renameMember = (store: Store, groupId: string, id: string, name: string) =>

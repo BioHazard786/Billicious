@@ -5,7 +5,7 @@ import {
   SignOutIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ActionRow, actionRow } from "@/components/action-row";
@@ -13,14 +13,14 @@ import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Page, SearchButton } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { toggleTheme } from "@/lib/display";
 import { leaveApp } from "@/lib/session";
-import { useStore, useStoreStatus } from "@/lib/store/hooks";
+import { useMe, useStore, useStoreStatus } from "@/lib/store/hooks";
 import { describeDevice } from "@/lib/user-agent";
 
 export const Route = createFileRoute("/_app/_tabs/account")({ component: Account });
@@ -38,6 +38,7 @@ function Account() {
   const store = useStore();
   const { online, pending } = useStoreStatus();
   const { user } = store;
+  const me = useMe();
 
   return (
     <Page narrow>
@@ -49,6 +50,15 @@ function Account() {
         {user.name}
       </h1>
       <p className="mt-3 truncate text-muted-foreground">{user.email}</p>
+      {me ? (
+        <Link
+          className={buttonVariants({ className: "mt-4", variant: "secondary" })}
+          search={{ open: "username" }}
+          to="."
+        >
+          {me.username ? `@${me.username}` : "Pick your username"}
+        </Link>
+      ) : null}
 
       {online ? <WaysToSignIn /> : null}
 

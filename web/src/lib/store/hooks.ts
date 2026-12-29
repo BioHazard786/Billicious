@@ -27,6 +27,19 @@ export const useStoreStatus = () => {
   return useSyncExternalStore(subscribe, getStatus);
 };
 
+/** This person as the server knows them now, or null before the first sync. */
+export const useMe = () => {
+  const store = useStore();
+  const { data } = useLiveQuery({ query: (q) => q.from({ m: store.me }) });
+  return data[0] ?? null;
+};
+
+export const useInvites = () => {
+  const store = useStore();
+  const { data } = useLiveQuery({ query: (q) => q.from({ i: store.invites }) });
+  return data;
+};
+
 export const useRejected = () => {
   const { rejected } = useStore();
   return useSyncExternalStore(rejected.subscribe, rejected.get);
@@ -125,6 +138,23 @@ export const useTones = () => {
     ]),
   );
 };
+
+/** People on Billicious who are in some group with this person already. */
+export const useMates = () => {
+  const store = useStore();
+  const { data: members } = useLiveQuery({ query: (q) => q.from({ m: store.members }) });
+  const mates = new Map<string, { image: string | null; name: string; userId: string }>();
+  for (const { image, name, userId } of members) {
+    if (userId && userId !== store.user.id) mates.set(userId, { image, name, userId });
+  }
+  return [...mates.values()].toSorted((a, b) => a.name.localeCompare(b.name));
+};
+
+/** Asked to join and hasn't answered yet. */
+export const isWaiting = (place: Member) =>
+  place.invitedUserId !== null &&
+  place.declinedAt === null &&
+  (place.leftAt === null || place.userId === place.invitedUserId);
 
 /** The other person in a two-person group. */
 export const friendIn = ({ me, members }: Pick<GroupSummary, "me" | "members">) =>

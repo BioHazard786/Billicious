@@ -15,6 +15,13 @@
       "when": 1798538120351,
       "tag": "0001_lean_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798571270804,
+      "tag": "0002_acoustic_malcolm_colcord",
+      "breakpoints": true
     }
   ]
 }

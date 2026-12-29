@@ -6,10 +6,13 @@ import { z } from "zod";
 import { AppShell } from "@/components/app-shell";
 import { ExpenseDetail } from "@/components/expense-detail";
 import { GroupGate } from "@/components/group-gate";
+import { useGroupId } from "@/components/group-context";
 import { GroupPicker } from "@/components/group-picker";
+import { InvitePeople } from "@/components/invite-people";
 import { NewGroup } from "@/components/new-group";
 import { Overlay } from "@/components/overlay";
 import { StatusBanner } from "@/components/status-banner";
+import { UsernameForm } from "@/components/username-form";
 import { useStore } from "@/lib/store/hooks";
 
 export const Route = createFileRoute("/_app/_tabs")({
@@ -17,19 +20,32 @@ export const Route = createFileRoute("/_app/_tabs")({
   // What lies over the page, whichever page that is.
   validateSearch: z.object({
     expense: z.string().optional().catch(undefined),
-    open: z.enum(["add", "friend", "group"]).optional().catch(undefined),
+    open: z.enum(["add", "friend", "group", "invite", "username"]).optional().catch(undefined),
+    /** With `open: "invite"`: whose place it is for. */
+    place: z.string().optional().catch(undefined),
   }),
 });
 
 function Tabs() {
-  const { expense, open } = Route.useSearch();
+  const { expense, open, place } = Route.useSearch();
+  const groupId = useGroupId();
   return (
     <AppShell>
       <StatusBanner />
       <Outlet />
       {open ? (
         <Overlay isSmall key={open} parent={{ search: {}, to: "." }}>
-          {open === "add" ? <GroupPicker /> : <NewGroup isFriend={open === "friend"} />}
+          {open === "add" ? (
+            <GroupPicker />
+          ) : open === "username" ? (
+            <UsernameForm />
+          ) : open === "invite" ? (
+            <GroupGate id={groupId}>
+              <InvitePeople placeId={place} />
+            </GroupGate>
+          ) : (
+            <NewGroup isFriend={open === "friend"} />
+          )}
         </Overlay>
       ) : expense ? (
         <Overlay key={expense} parent={{ search: {}, to: "." }}>

@@ -1,10 +1,14 @@
 import { and, asc, eq, getTableColumns, gt, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { expense, group, member, recurring } from "@/db/schema";
 
+import { isOpenInvite, pictureOf } from "./people";
+
 const PAGE = 500;
+const inviter = alias(user, "inviter");
 
 /**
  * Every group, member and repeating rule the person can see, which are few, and only the expenses
@@ -20,7 +24,7 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
   const known = JSON.stringify(cursors);
   const cursor = sql<number>`coalesce(json_extract(${known}, '$."' || ${group.id} || '"'), 0)`;
 
-  const [groups, members, rows, rules] = await db.batch([
+  const [groups, members, rows, rules, invites, [me]] = await db.batch([
     db
       .select()
       .from(group)
@@ -28,7 +32,7 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
     db
       .select({
         ...getTableColumns(member),
-        image: user.image,
+        image: pictureOf(user),
         name: sql<string>`coalesce(${user.name}, ${member.name})`,
       })
       .from(member)
@@ -52,6 +56,29 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
       .select()
       .from(recurring)
       .where(and(sql`${recurring.groupId} IN ${mine}`, isNull(recurring.deletedAt))),
+    // All that someone sees of a group before they say yes. The aliases matter: D1 names the
+    // columns of a batch, and two called "id" would become one.
+    db
+      .select({
+        direct: group.direct,
+        groupId: sql<string>`${group.id}`.as("group_id"),
+        /** The place that is kept for them. */
+        id: member.id,
+        image: pictureOf(inviter),
+        invitedBy: sql<string>`${inviter.name}`.as("invited_by_name"),
+        name: group.name,
+        people: sql<number>`(SELECT count(*) FROM ${member} AS "present"
+          WHERE "present"."group_id" = ${group.id} AND "present"."left_at" IS NULL
+          AND "present"."user_id" IS NOT NULL)`,
+      })
+      .from(member)
+      .innerJoin(group, eq(group.id, member.groupId))
+      .innerJoin(inviter, eq(inviter.id, member.invitedBy))
+      .where(and(eq(member.invitedUserId, userId), isOpenInvite, isNull(group.deletedAt))),
+    db
+      .select({ id: user.id, image: pictureOf(user), name: user.name, username: user.username })
+      .from(user)
+      .where(eq(user.id, userId)),
   ]);
 
   const more = rows.length > PAGE;
@@ -67,7 +94,7 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
     else if (id > last.groupId) next[id] = before;
     else next[id] = expenses.findLast((row) => row.groupId === id)?.seq ?? before;
   }
-  return { cursors: next, expenses, groups, members, more, recurring: rules };
+  return { cursors: next, expenses, groups, invites, me, members, more, recurring: rules };
 };
 
 export type SyncResponse = Awaited<ReturnType<typeof pull>>;

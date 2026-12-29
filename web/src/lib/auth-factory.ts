@@ -1,12 +1,13 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer } from "better-auth/plugins";
+import { bearer, username } from "better-auth/plugins";
 
 // Relative, because the auth CLI cannot resolve "@/".
 import * as authSchema from "../db/auth-schema";
 import type { Db } from "@/db/client";
 
+import { USERNAME_MAX } from "./username";
 import { hashPassword, verifyPassword } from "./password-hash";
 
 interface AuthConfig {
@@ -24,6 +25,8 @@ export const createAuth = (config: AuthConfig) =>
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     baseURL: config.baseURL,
     database: drizzleAdapter(config.db, { provider: "sqlite", schema: authSchema }),
+    // Usernames are for being found, not for signing in.
+    disabledPaths: ["/sign-in/username", "/is-username-available"],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -38,6 +41,7 @@ export const createAuth = (config: AuthConfig) =>
       }),
       // The Android app sends its session as a bearer token instead of a cookie.
       bearer(),
+      username({ displayUsername: false, maxUsernameLength: USERNAME_MAX }),
       ...(config.extraPlugins ?? []),
     ],
     // Off by default on Workers, which never set NODE_ENV. Without it, passwords can be guessed freely.

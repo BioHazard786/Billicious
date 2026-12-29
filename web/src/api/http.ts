@@ -10,6 +10,8 @@ export type ErrorCode =
   | "invalid"
   | "not_settled"
   | "in_recurring"
+  | "declined"
+  | "too_many_invites"
   | "busy"
   | "limit"
   | "unavailable";
@@ -17,6 +19,7 @@ export type ErrorCode =
 const STATUS: Record<ErrorCode, number> = {
   busy: 503,
   conflict: 409,
+  declined: 422,
   in_recurring: 422,
   invalid: 422,
   limit: 429,
@@ -24,6 +27,7 @@ const STATUS: Record<ErrorCode, number> = {
   not_found: 404,
   not_settled: 422,
   signed_out: 401,
+  too_many_invites: 422,
   unavailable: 503,
 };
 

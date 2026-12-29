@@ -42,9 +42,15 @@ export const member = sqliteTable(
     /** Empty until the person claims their place through the invite link. */
     userId: text("user_id").references(() => user.id),
     leftAt: integer("left_at"),
+    /** Who was asked to take this place. Emptied when they do, kept when they decline. */
+    invitedUserId: text("invited_user_id").references(() => user.id),
+    invitedBy: text("invited_by").references(() => user.id),
+    declinedAt: integer("declined_at"),
   },
   (table) => [
     index("member_group_idx").on(table.groupId),
+    index("member_invited_idx").on(table.invitedUserId),
+    index("member_invited_by_idx").on(table.invitedBy),
     uniqueIndex("member_user_group_idx").on(table.userId, table.groupId),
   ],
 );

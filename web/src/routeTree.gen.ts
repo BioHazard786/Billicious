@@ -23,8 +23,10 @@ import { Route as ApiV1OpsRouteImport } from './routes/api/v1/ops'
 import { Route as ApiV1SyncRouteImport } from './routes/api/v1/sync'
 import { Route as AppTabsGroupsGroupIdRouteImport } from './routes/_app/_tabs/groups.$groupId'
 import { Route as ApiV1AiParseRouteImport } from './routes/api/v1/ai/parse'
+import { Route as ApiV1InvitationsMemberIdRouteImport } from './routes/api/v1/invitations.$memberId'
 import { Route as ApiV1InvitesTokenRouteImport } from './routes/api/v1/invites.$token'
 import { Route as ApiV1RatesDateRouteImport } from './routes/api/v1/rates.$date'
+import { Route as ApiV1UsersUsernameRouteImport } from './routes/api/v1/users.$username'
 import { Route as AppTabsGroupsGroupIdAddRouteImport } from './routes/_app/_tabs/groups.$groupId.add'
 import { Route as AppTabsGroupsGroupIdImportRouteImport } from './routes/_app/_tabs/groups.$groupId.import'
 import { Route as AppTabsGroupsGroupIdSettingsRouteImport } from './routes/_app/_tabs/groups.$groupId.settings'
@@ -102,6 +104,12 @@ const ApiV1AiParseRoute = ApiV1AiParseRouteImport.update({
   path: '/api/v1/ai/parse',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1InvitationsMemberIdRoute =
+  ApiV1InvitationsMemberIdRouteImport.update({
+    id: '/api/v1/invitations/$memberId',
+    path: '/api/v1/invitations/$memberId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiV1InvitesTokenRoute = ApiV1InvitesTokenRouteImport.update({
   id: '/api/v1/invites/$token',
   path: '/api/v1/invites/$token',
@@ -110,6 +118,11 @@ const ApiV1InvitesTokenRoute = ApiV1InvitesTokenRouteImport.update({
 const ApiV1RatesDateRoute = ApiV1RatesDateRouteImport.update({
   id: '/api/v1/rates/$date',
   path: '/api/v1/rates/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UsersUsernameRoute = ApiV1UsersUsernameRouteImport.update({
+  id: '/api/v1/users/$username',
+  path: '/api/v1/users/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppTabsGroupsGroupIdAddRoute = AppTabsGroupsGroupIdAddRouteImport.update({
@@ -173,8 +186,10 @@ export interface FileRoutesByFullPath {
   '/api/v1/sync': typeof ApiV1SyncRoute
   '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
+  '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
@@ -197,8 +212,10 @@ export interface FileRoutesByTo {
   '/api/v1/sync': typeof ApiV1SyncRoute
   '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
+  '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
@@ -224,8 +241,10 @@ export interface FileRoutesById {
   '/_app/_tabs/': typeof AppTabsIndexRoute
   '/_app/_tabs/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
+  '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
   '/_app/_tabs/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/_app/_tabs/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/_app/_tabs/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
@@ -250,8 +269,10 @@ export interface FileRouteTypes {
     | '/api/v1/sync'
     | '/groups/$groupId'
     | '/api/v1/ai/parse'
+    | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/api/v1/users/$username'
     | '/groups/$groupId/add'
     | '/groups/$groupId/import'
     | '/groups/$groupId/settings'
@@ -274,8 +295,10 @@ export interface FileRouteTypes {
     | '/api/v1/sync'
     | '/groups/$groupId'
     | '/api/v1/ai/parse'
+    | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/api/v1/users/$username'
     | '/groups/$groupId/add'
     | '/groups/$groupId/import'
     | '/groups/$groupId/settings'
@@ -300,8 +323,10 @@ export interface FileRouteTypes {
     | '/_app/_tabs/'
     | '/_app/_tabs/groups/$groupId'
     | '/api/v1/ai/parse'
+    | '/api/v1/invitations/$memberId'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/api/v1/users/$username'
     | '/_app/_tabs/groups/$groupId/add'
     | '/_app/_tabs/groups/$groupId/import'
     | '/_app/_tabs/groups/$groupId/settings'
@@ -320,8 +345,10 @@ export interface RootRouteChildren {
   ApiV1OpsRoute: typeof ApiV1OpsRoute
   ApiV1SyncRoute: typeof ApiV1SyncRoute
   ApiV1AiParseRoute: typeof ApiV1AiParseRoute
+  ApiV1InvitationsMemberIdRoute: typeof ApiV1InvitationsMemberIdRoute
   ApiV1InvitesTokenRoute: typeof ApiV1InvitesTokenRoute
   ApiV1RatesDateRoute: typeof ApiV1RatesDateRoute
+  ApiV1UsersUsernameRoute: typeof ApiV1UsersUsernameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -424,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1AiParseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/invitations/$memberId': {
+      id: '/api/v1/invitations/$memberId'
+      path: '/api/v1/invitations/$memberId'
+      fullPath: '/api/v1/invitations/$memberId'
+      preLoaderRoute: typeof ApiV1InvitationsMemberIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/invites/$token': {
       id: '/api/v1/invites/$token'
       path: '/api/v1/invites/$token'
@@ -436,6 +470,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/rates/$date'
       fullPath: '/api/v1/rates/$date'
       preLoaderRoute: typeof ApiV1RatesDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/users/$username': {
+      id: '/api/v1/users/$username'
+      path: '/api/v1/users/$username'
+      fullPath: '/api/v1/users/$username'
+      preLoaderRoute: typeof ApiV1UsersUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs/groups/$groupId/add': {
@@ -564,8 +605,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1OpsRoute: ApiV1OpsRoute,
   ApiV1SyncRoute: ApiV1SyncRoute,
   ApiV1AiParseRoute: ApiV1AiParseRoute,
+  ApiV1InvitationsMemberIdRoute: ApiV1InvitationsMemberIdRoute,
   ApiV1InvitesTokenRoute: ApiV1InvitesTokenRoute,
   ApiV1RatesDateRoute: ApiV1RatesDateRoute,
+  ApiV1UsersUsernameRoute: ApiV1UsersUsernameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

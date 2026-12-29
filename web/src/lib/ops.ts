@@ -6,6 +6,8 @@ import { FREQUENCIES, SPLIT_MODES } from "@/db/schema";
 
 const MAX_AMOUNT = 1e13;
 const id = z.uuid();
+/** Made by Better Auth, so not a UUID. */
+const userId = z.string().min(1).max(64);
 const name = z.string().trim().min(1).max(80);
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const units = z.int().min(0).max(MAX_AMOUNT);
@@ -58,7 +60,10 @@ const op = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("group.delete") }),
   z.object({ type: z.literal("group.resetInvite") }),
-  z.object({ id, name, type: z.literal("member.add") }),
+  /** `invite` asks this person to take the new place. */
+  z.object({ id, invite: userId.optional(), name, type: z.literal("member.add") }),
+  /** Asks someone to take a place that is already there. Null takes the question back. */
+  z.object({ id, type: z.literal("member.invite"), userId: userId.nullable() }),
   z.object({ id, name, type: z.literal("member.update") }),
   z.object({ id, type: z.literal("member.remove") }),
   z.object({ base, data: expenseData, id: expenseId, type: z.literal("expense.put") }),

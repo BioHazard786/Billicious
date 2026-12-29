@@ -2,12 +2,13 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { group, member } from "@/db/schema";
+import { group, member, type GroupRow, type MemberRow } from "@/db/schema";
 
 import { ApiError, type SessionUser } from "./http";
 import { pingUsers } from "./hub";
 import { lockGroup, runBatch, withRetry } from "./lock";
-import { MAX_MEMBERS } from "./ops";
+import { MAX_MEMBERS, NO_INVITE, isInvited } from "./ops";
+import { isOpenInvite } from "./people";
 
 const open = async (token: string) => {
   const [found] = await db
@@ -21,6 +22,12 @@ const open = async (token: string) => {
 
 const present = (person: { leftAt: number | null }) => person.leftAt === null;
 
+/** Nobody has it, and it isn't being kept for someone else. */
+const isFree = (place: MemberRow, userId: string) =>
+  present(place) &&
+  place.userId === null &&
+  (place.invitedUserId === null || place.declinedAt !== null || place.invitedUserId === userId);
+
 export const readInvite = async (token: string, userId: string) => {
   const { group: found, members } = await open(token);
   const active = members.filter(present);
@@ -31,7 +38,7 @@ export const readInvite = async (token: string, userId: string) => {
     memberCount: active.length,
     name: found.name,
     /** Places added by name that nobody has claimed yet. */
-    places: active.filter((person) => person.userId === null).map(({ id, name }) => ({ id, name })),
+    places: active.filter((person) => isFree(person, userId)).map(({ id, name }) => ({ id, name })),
   };
 };
 
@@ -40,42 +47,88 @@ export const joinRequest = z.object({
   memberId: z.uuid().nullable(),
 });
 
-export const join = async (token: string, memberId: string | null, user: SessionUser) => {
-  const result = await withRetry(async () => {
-    const { group: found, members } = await open(token);
-    const mine = members.find((person) => person.userId === user.id);
-    const answer = { groupId: found.id, userIds: members.map((person) => person.userId) };
-    if (mine && present(mine)) return answer;
+/** Puts someone in the group: back in their old place, in the one they picked, or in a new one. */
+const enter = async (
+  found: GroupRow,
+  members: MemberRow[],
+  memberId: string | null,
+  user: SessionUser,
+) => {
+  const mine = members.find((person) => person.userId === user.id);
+  if (mine && present(mine)) return;
 
-    const lock = lockGroup(found.id, found.seq);
-    const isFull = members.filter(present).length >= (found.direct ? 2 : MAX_MEMBERS);
-    if (mine) {
-      // Coming back after leaving keeps their history in one place.
-      if (isFull) throw new ApiError("invalid", "This group is full");
-      await runBatch(lock, db.update(member).set({ leftAt: null }).where(eq(member.id, mine.id)));
-    } else if (memberId) {
-      const place = members.find((person) => person.id === memberId);
-      if (!place || !present(place) || place.userId) {
-        throw new ApiError("conflict", "Someone already claimed this place");
-      }
-      await runBatch(
-        lock,
-        db.update(member).set({ name: user.name, userId: user.id }).where(eq(member.id, memberId)),
+  const isFull = members.filter(present).length >= (found.direct ? 2 : MAX_MEMBERS);
+  const place = members.find((person) => person.id === memberId);
+  if (!mine && memberId && !(place && isFree(place, user.id))) {
+    throw new ApiError("conflict", "Someone already claimed this place");
+  }
+  if ((mine || !place) && isFull) throw new ApiError("invalid", "This group is full");
+  await runBatch(
+    lockGroup(found.id, found.seq),
+    mine
+      ? // Coming back after leaving keeps their history in one place.
+        db.update(member).set({ leftAt: null }).where(eq(member.id, mine.id))
+      : place
+        ? db
+            .update(member)
+            .set({ ...NO_INVITE, name: user.name, userId: user.id })
+            .where(eq(member.id, place.id))
+        : db.insert(member).values({
+            groupId: found.id,
+            id: crypto.randomUUID(),
+            name: user.name,
+            userId: user.id,
+          }),
+    // However they came in, there is nothing left to answer.
+    db
+      .update(member)
+      .set(NO_INVITE)
+      .where(and(eq(member.groupId, found.id), eq(member.invitedUserId, user.id))),
+  );
+};
+
+const tell = (members: MemberRow[], user: SessionUser) =>
+  pingUsers([...members.map((person) => person.userId), user.id]);
+
+export const join = async (token: string, memberId: string | null, user: SessionUser) => {
+  const { group: found, members } = await withRetry(async () => {
+    const opened = await open(token);
+    const kept = opened.members.find((person) => isInvited(person, user.id));
+    await enter(opened.group, opened.members, memberId ?? kept?.id ?? null, user);
+    return opened;
+  });
+  tell(members, user);
+  return { groupId: found.id };
+};
+
+export const answerRequest = z.object({ accept: z.boolean() });
+
+/** Says yes or no to an invite made inside the app. */
+export const answer = async (memberId: string, accept: boolean, user: SessionUser) => {
+  const { group: found, members } = await withRetry(async () => {
+    const [asked] = await db
+      .select({ group })
+      .from(member)
+      .innerJoin(group, eq(group.id, member.groupId))
+      .where(
+        and(
+          eq(member.id, memberId),
+          eq(member.invitedUserId, user.id),
+          isOpenInvite,
+          isNull(group.deletedAt),
+        ),
       );
-    } else {
-      if (isFull) throw new ApiError("invalid", "This group is full");
+    if (!asked) throw new ApiError("not_found");
+    const people = await db.select().from(member).where(eq(member.groupId, asked.group.id));
+    if (accept) await enter(asked.group, people, memberId, user);
+    else {
       await runBatch(
-        lock,
-        db.insert(member).values({
-          groupId: found.id,
-          id: crypto.randomUUID(),
-          name: user.name,
-          userId: user.id,
-        }),
+        lockGroup(asked.group.id, asked.group.seq),
+        db.update(member).set({ declinedAt: Date.now() }).where(eq(member.id, memberId)),
       );
     }
-    return answer;
+    return { group: asked.group, members: people };
   });
-  pingUsers([...result.userIds, user.id]);
-  return { groupId: result.groupId };
+  tell(members, user);
+  return { groupId: found.id };
 };

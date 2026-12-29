@@ -96,7 +96,9 @@ function Import() {
       const ids: string[] = [];
       for (const [column, match] of matches.entries()) {
         ids.push(
-          match === NEW ? await addMember(store, group.id, file.names[column] || "Someone") : match,
+          match === NEW
+            ? await addMember(store, group.id, { name: file.names[column] || "Someone" })
+            : match,
         );
       }
       // If a later step fails, trying again must not add the same people twice.

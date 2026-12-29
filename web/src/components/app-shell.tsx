@@ -23,7 +23,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { groupTitle, useSummaries, useTones } from "@/lib/store/hooks";
+import { groupTitle, useInvites, useSummaries, useTones } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -39,6 +39,17 @@ const useAddLink = () => {
   return groupId
     ? linkOptions({ params: { groupId }, to: "/groups/$groupId/add" })
     : linkOptions({ search: { open: "add" }, to: "." });
+};
+
+/** On Home while someone waits for an answer. */
+const InviteDot = ({ className, to }: { className?: string; to: string }) => {
+  const { length } = useInvites();
+  if (to !== "/" || length === 0) return null;
+  return (
+    <span className={cn("size-2 rounded-full bg-destructive", className)}>
+      <span className="sr-only">{length === 1 ? "1 invite" : `${length} invites`}</span>
+    </span>
+  );
 };
 
 const AppSidebar = () => {
@@ -68,6 +79,7 @@ const AppSidebar = () => {
               >
                 <Icon weight={path === to ? "fill" : "regular"} />
                 {label}
+                <InviteDot className="ml-auto" to={to} />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
@@ -142,7 +154,7 @@ const BottomBar = () => (
         <Link
           activeOptions={{ exact: true }}
           activeProps={{ className: "bg-foreground/10 font-semibold text-foreground" }}
-          className="flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
           inactiveProps={{ className: "text-muted-foreground" }}
           key={to}
           to={to}
@@ -151,6 +163,7 @@ const BottomBar = () => (
             <>
               <Icon className="size-5.5" weight={isActive ? "fill" : "regular"} />
               {label}
+              <InviteDot className="absolute top-2 left-[calc(50%+0.75rem)]" to={to} />
             </>
           )}
         </Link>

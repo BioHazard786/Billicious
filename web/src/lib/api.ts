@@ -33,6 +33,7 @@ export class SecondTabOffline extends Error {}
 const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   busy: "Too many people are changing this group right now. Try again.",
   conflict: "Someone else changed this first.",
+  declined: "They said no to this group. Share the link if they change their mind.",
   in_recurring: "They are part of a repeating expense. Change or delete it first.",
   invalid: "The server didn’t accept this change.",
   limit: "That’s the limit for today. Try again tomorrow.",
@@ -40,6 +41,7 @@ const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   not_found: "This group is gone, or you’re no longer in it.",
   not_settled: "They still owe or are owed money. Settle up first.",
   signed_out: "Sign in again to continue.",
+  too_many_invites: "You have too many open invites. Wait for some answers first.",
   unavailable: "That isn’t available right now. Try again later.",
 };
 

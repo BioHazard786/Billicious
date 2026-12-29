@@ -17,11 +17,10 @@ import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
 import { GroupGate } from "@/components/group-gate";
 import { GroupFaces } from "@/components/group-faces";
+import { placeStatus } from "@/components/invite-people";
 import { Overlay } from "@/components/overlay";
 import { ListHeading, PosterPage, TopBar, roundButton } from "@/components/page";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
-import { toast } from "@/components/ui/toast";
-import { shareInvite } from "@/lib/share-invite";
 import { formatMoney } from "@/lib/money/format";
 import { showDay } from "@/lib/show-date";
 import { friendIn, groupTitle, useTones } from "@/lib/store/hooks";
@@ -84,11 +83,6 @@ const GroupHome = () => {
   const title = groupTitle(data);
   const params = { groupId: group.id };
 
-  const invite = () =>
-    group.inviteToken
-      ? shareInvite(group.inviteToken, group.name)
-      : toast.add({ title: "Connect once to get this group’s invite link", type: "info" });
-
   return (
     <PosterPage
       className="tone"
@@ -117,7 +111,11 @@ const GroupHome = () => {
                     {friend
                       ? friend.userId
                         ? "On Billicious"
-                        : "Hasn’t joined yet"
+                        : {
+                            invited: "Invited",
+                            "not joined": "Hasn’t joined yet",
+                            "said no": "Said no",
+                          }[placeStatus(friend)]
                       : active.length === 1
                         ? "Only you so far"
                         : `${active.length} people`}
@@ -134,7 +132,7 @@ const GroupHome = () => {
                 {amount}
               </FitAmount>
             </header>
-            <div className="grid grid-cols-4">
+            <div className="grid auto-cols-fr grid-flow-col">
               <Link className={ACTION} params={params} to="/groups/$groupId/add">
                 <ActionFace icon={PlusIcon}>Add</ActionFace>
               </Link>
@@ -144,9 +142,11 @@ const GroupHome = () => {
               <Link className={ACTION} params={params} to="/groups/$groupId/stats">
                 <ActionFace icon={ChartDonutIcon}>Spending</ActionFace>
               </Link>
-              <button className={ACTION} onClick={invite} type="button">
-                <ActionFace icon={UserPlusIcon}>Invite</ActionFace>
-              </button>
+              {friend?.userId ? null : (
+                <Link className={ACTION} search={{ open: "invite", place: friend?.id }} to=".">
+                  <ActionFace icon={UserPlusIcon}>Invite</ActionFace>
+                </Link>
+              )}
             </div>
           </div>
         </>
@@ -192,7 +192,7 @@ const GroupHome = () => {
                 </EmptyMedia>
                 <EmptyDescription>
                   {active.length === 1
-                    ? "Invite people, or add them by name in settings, then add the first expense."
+                    ? "Invite people or add them by name, then add the first expense."
                     : "Nothing here yet. Add the first expense."}
                 </EmptyDescription>
               </EmptyHeader>

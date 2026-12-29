@@ -1,3 +1,4 @@
+import { AtIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import type { CSSProperties } from "react";
@@ -16,6 +17,7 @@ import Sleeping from "@/components/cats/sleeping";
 import Waving from "@/components/cats/waving";
 import { FitAmount } from "@/components/fit-amount";
 import { GroupFaces } from "@/components/group-faces";
+import { InviteCards } from "@/components/invite-cards";
 import { PosterPage, SearchButton } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -26,12 +28,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Item } from "@/components/ui/item";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Loader } from "@/components/ui/loader";
 import { formatMoney } from "@/lib/money/format";
 import { cn } from "@/lib/utils";
 import {
   groupTitle,
+  useMe,
   useStoreStatus,
   useTones,
   useSummaries,
@@ -102,6 +105,8 @@ function Home() {
         </>
       }
     >
+      <InviteCards />
+      <PickUsername />
       <h2 className="text-xl font-semibold tracking-tight">Groups</h2>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {groups.map((summary) => (
@@ -124,6 +129,29 @@ function Home() {
     </PosterPage>
   );
 }
+
+/** For accounts from before usernames, and from Google. */
+const PickUsername = () => {
+  const me = useMe();
+  if (!me || me.username) return null;
+  return (
+    <Item
+      className="mb-10 text-left"
+      render={<Link search={{ open: "username" }} to="." />}
+      variant="muted"
+    >
+      <ItemMedia>
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <AtIcon className="size-5" weight="bold" />
+        </span>
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Pick your username</ItemTitle>
+        <ItemDescription>Friends need it to invite you.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+};
 
 /** Money in another currency is not added to the big amount, so this says where it comes from. */
 const OtherCurrency = ({ total }: { total: ReturnType<typeof totalsOf>[number] }) => {
@@ -217,7 +245,9 @@ const NewGroupCard = ({ isAlone }: { isAlone: boolean }) => (
 );
 
 const Welcome = () => (
-  <main className="flex min-h-[85dvh]">
+  <main className="mx-auto flex min-h-[85dvh] w-full max-w-5xl flex-col px-4 pt-6 sm:px-6">
+    <InviteCards />
+    <PickUsername />
     <Empty>
       <EmptyHeader>
         <EmptyMedia>

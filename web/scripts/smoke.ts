@@ -11,12 +11,15 @@ import type { ExpenseData, Op, RecurringData } from "../src/lib/ops";
 const BASE = "http://localhost:3000";
 const run = Date.now();
 
+const usernameOf = (name: string) => `${name}_${run.toString(36)}`.toLowerCase();
+
 const signUp = async (name: string) => {
   const response = await fetch(`${BASE}/api/auth/sign-up/email`, {
     body: JSON.stringify({
       email: `${name}.${run}@example.com`,
       name,
       password: "correct horse 9",
+      username: usernameOf(name),
     }),
     headers: { "Content-Type": "application/json", Origin: BASE },
     method: "POST",
@@ -304,7 +307,7 @@ await check("leaving hands the group on, and coming back keeps your place", asyn
       (op) =>
         ({
           ...op,
-          ...("id" in op ? { id: crypto.randomUUID() } : { memberId: aliId.replace(/^./, "0") }),
+          ...("id" in op ? { id: crypto.randomUUID() } : { memberId: crypto.randomUUID() }),
         }) as Op,
     ),
   );
@@ -320,6 +323,106 @@ await check("leaving hands the group on, and coming back keeps your place", asyn
   assert.ok(back.members.some((row) => row.id === mine.id && row.leftAt === null));
   assert.equal((await ali.ops(id, [{ type: "group.delete" }])).status, 403);
   assert.equal((await sara.ops(id, [{ type: "group.delete" }])).status, 200);
+});
+
+await check("people are found by username, without their email", async () => {
+  const { body, status } = await ali.call("GET", `users/${usernameOf("Sara").toUpperCase()}`);
+  assert.equal(status, 200);
+  assert.deepEqual(Object.keys(body).toSorted(), ["id", "image", "name", "username"]);
+  assert.equal((await ali.call("GET", "users/nobody_at_all")).status, 404);
+  assert.equal((await ali.sync()).me?.username, usernameOf("Ali"));
+});
+
+const idOf = async (name: string): Promise<string> =>
+  (await ali.call("GET", `users/${usernameOf(name)}`)).body.id;
+/** Ali's group with a place kept for `name`. */
+const groupWith = async (name: string) => {
+  const id = crypto.randomUUID();
+  const place = crypto.randomUUID();
+  const ops: Op[] = [
+    {
+      currency: "INR",
+      direct: false,
+      memberId: crypto.randomUUID(),
+      name: "Flat",
+      type: "group.create",
+    },
+    { id: place, invite: await idOf(name), name: `${name} (guest)`, type: "member.add" },
+  ];
+  assert.equal((await ali.ops(id, ops)).status, 200);
+  const token = (await ali.sync()).groups.find((row) => row.id === id)!.inviteToken;
+  return { id, place, token };
+};
+
+await check("an invite shows only the group's name until it is accepted", async () => {
+  const { id, place } = await groupWith("Sara");
+  const before = await sara.sync();
+  assert.ok(!before.groups.some((row) => row.id === id));
+  assert.deepEqual(
+    before.invites.map((row) => [row.id, row.name, row.invitedBy, row.people]),
+    [[place, "Flat", "Ali", 1]],
+  );
+  assert.equal((await outsider.sync()).invites.length, 0);
+  assert.equal((await outsider.call("POST", `invitations/${place}`, { accept: true })).status, 404);
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: true })).status, 200);
+  const after = await sara.sync();
+  assert.equal(after.invites.length, 0);
+  assert.equal(after.members.find((row) => row.id === place)?.name, "Sara");
+
+  // She leaves and is asked back, to the place she had.
+  assert.equal((await sara.ops(id, [{ id: place, type: "member.remove" }])).status, 200);
+  const again = crypto.randomUUID();
+  const ask: Op = { id: again, invite: await idOf("Sara"), name: "Sara", type: "member.add" };
+  assert.equal((await ali.ops(id, [ask])).status, 200);
+  assert.deepEqual(
+    (await sara.sync()).invites.map((row) => row.id),
+    [place],
+  );
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: true })).status, 200);
+  assert.ok(!(await ali.sync()).members.some((row) => row.id === again));
+});
+
+await check("a kept place cannot be taken by link, but its person can use the link", async () => {
+  const { id, place, token: link } = await groupWith("Sara");
+  assert.deepEqual((await outsider.call("GET", `invites/${link}`)).body.places, []);
+  assert.equal((await outsider.call("POST", `invites/${link}`, { memberId: place })).status, 409);
+  assert.equal((await sara.call("POST", `invites/${link}`, { memberId: null })).status, 200);
+  const { invites, members } = await sara.sync();
+  assert.equal(invites.length, 0);
+  assert.equal(members.filter((row) => row.groupId === id).length, 2);
+});
+
+await check("a no is final, and an invite can be taken back", async () => {
+  const { id, place } = await groupWith("Sara");
+  const saraId = await idOf("Sara");
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: false })).status, 200);
+  const ask = async (memberId: string): Promise<Op> => ({
+    id: memberId,
+    invite: saraId,
+    name: "Sara",
+    type: "member.add",
+  });
+  assert.equal((await ali.ops(id, [await ask(crypto.randomUUID())])).body.error, "declined");
+  const again: Op = { id: place, type: "member.invite", userId: saraId };
+  assert.equal((await ali.ops(id, [again])).body.error, "declined");
+
+  const other = await groupWith("Sara");
+  assert.equal((await sara.sync()).invites.length, 1);
+  const undo: Op = { id: other.place, type: "member.invite", userId: null };
+  assert.equal((await ali.ops(other.id, [undo])).status, 200);
+  assert.equal((await sara.sync()).invites.length, 0);
+  assert.equal(
+    (await sara.call("POST", `invitations/${other.place}`, { accept: true })).status,
+    404,
+  );
+  const redo: Op = { ...undo, userId: saraId };
+  assert.equal((await ali.ops(other.id, [redo])).status, 200);
+  // Removing the place takes the question with it, and leaves room to ask again.
+  assert.equal((await ali.ops(other.id, [{ id: other.place, type: "member.remove" }])).status, 200);
+  assert.equal((await sara.sync()).invites.length, 0);
+  assert.equal((await ali.ops(other.id, [await ask(crypto.randomUUID())])).status, 200);
+  assert.equal((await ali.ops(other.id, [{ type: "group.delete" }])).status, 200);
+  assert.equal((await sara.sync()).invites.length, 0);
 });
 
 await check("exchange rates arrive and are kept", async () => {
