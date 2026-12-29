@@ -4,9 +4,10 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { BalanceText } from "@/components/balance-text";
 import NoContent from "@/components/cats/no-content";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { Page, PageTitle } from "@/components/page";
+import { ListHeading, Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { groupTitle, useSummaries, type GroupSummary } from "@/lib/store/hooks";
 import type { Member } from "@/lib/store/store";
 
@@ -46,8 +47,53 @@ const friendsOf = (summaries: GroupSummary[]) => {
   );
 };
 
+/** One balance with one person. It opens the group it is in. */
+const FriendRow = ({ entry, person }: { entry?: Friend["open"][number]; person: Member }) => {
+  const summary = entry?.summary;
+  return (
+    <li>
+      <Item
+        className="-mx-2 w-auto"
+        render={
+          summary ? (
+            <Link params={{ groupId: summary.group.id }} to="/groups/$groupId" />
+          ) : undefined
+        }
+        size="sm"
+      >
+        <ItemMedia>
+          <EntityAvatar className="size-12" id={person.userId ?? person.id} image={person.image} />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{person.name}</ItemTitle>
+          {summary ? (
+            <ItemDescription className="line-clamp-1">
+              {summary.group.direct ? "Just the two of you" : groupTitle(summary)}
+            </ItemDescription>
+          ) : null}
+        </ItemContent>
+        {entry?.amount ? (
+          <BalanceText amount={entry.amount} currency={entry.summary.group.currency} />
+        ) : null}
+      </Item>
+    </li>
+  );
+};
+
 function Friends() {
   const friends = friendsOf(useSummaries());
+  const open = friends.flatMap(({ open: groups, person }) =>
+    groups
+      .filter(({ amount }) => amount !== 0)
+      .map((entry) => (
+        <FriendRow entry={entry} key={person.id + entry.summary.group.id} person={person} />
+      )),
+  );
+  const settled = friends
+    .filter((friend) => friend.open.every(({ amount }) => amount === 0))
+    .map(({ open: [entry], person }) => (
+      <FriendRow entry={entry} key={person.id} person={person} />
+    ));
   return (
     <Page>
       <PageTitle title="Friends">
@@ -72,39 +118,17 @@ function Friends() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <ul className="mt-5 grid items-start gap-3 sm:grid-cols-2">
-          {friends.map(({ open, person }) => (
-            <li className="rounded-3xl bg-card p-2" key={person.userId ?? person.id}>
-              <div className="flex items-center gap-4 p-2">
-                <EntityAvatar
-                  className="size-11"
-                  id={person.userId ?? person.id}
-                  image={person.image}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{person.name}</p>
-                  {open.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">All settled</p>
-                  ) : null}
-                </div>
-              </div>
-              {open.map(({ amount, summary }) => (
-                <Link
-                  className="flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-sm outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
-                  key={summary.group.id}
-                  params={{ groupId: summary.group.id }}
-                  to="/groups/$groupId"
-                >
-                  <EntityAvatar className="mx-1.5 size-8" id={summary.group.id} kind="group" />
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {summary.group.direct ? "Just the two of you" : groupTitle(summary)}
-                  </span>
-                  <BalanceText amount={amount} currency={summary.group.currency} />
-                </Link>
-              ))}
-            </li>
-          ))}
-        </ul>
+        [
+          { rows: open, title: "Open" },
+          { rows: settled, title: "All settled" },
+        ].map(({ rows, title }) =>
+          rows.length === 0 ? null : (
+            <section className="mt-6" key={title}>
+              <ListHeading>{title}</ListHeading>
+              <ul className="mt-1">{rows}</ul>
+            </section>
+          ),
+        )
       )}
     </Page>
   );

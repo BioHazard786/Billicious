@@ -13,6 +13,7 @@ import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits } from "@/lib/money/parse";
 import type { Amounts } from "@/lib/money/split";
 import type { Member } from "@/lib/store/store";
+import { cn } from "@/lib/utils";
 
 const MODES: { label: string; value: SplitMode }[] = [
   { label: "Equally", value: "equal" },
@@ -54,17 +55,20 @@ export const SplitEditor = ({
       {splitMode === "items" ? (
         <Items draft={draft} members={members} nameOf={nameOf} onChange={onChange} />
       ) : null}
-      <ul className="rounded-3xl bg-card px-4 py-2">
+      <ul>
         {members.map((member) => {
           const part = owed?.[member.id];
           const box = splitMode === "equal" || splitMode === "items" ? null : splitMode;
           const inEqual = draft.included.includes(member.id);
           const row = (
             <>
-              <Face className="size-9" member={member} />
+              <Face
+                className={cn("size-11", splitMode === "equal" && !inEqual && "opacity-40")}
+                member={member}
+              />
               <span className="min-w-0 flex-1 truncate font-medium">{nameOf(member)}</span>
               {box === "exact" ? null : (
-                <span className="text-sm text-muted-foreground tabular-nums">
+                <span className="font-semibold tabular-nums">
                   {part ? formatMoney(part, currency) : null}
                 </span>
               )}
@@ -73,7 +77,7 @@ export const SplitEditor = ({
           return (
             <li key={member.id}>
               {splitMode === "equal" ? (
-                <label className="flex min-h-13 items-center gap-3 py-1.5">
+                <label className="flex min-h-16 items-center gap-3 py-2">
                   {row}
                   <Checkbox
                     aria-label={`${nameOf(member)} shares this`}
@@ -89,10 +93,10 @@ export const SplitEditor = ({
                   />
                 </label>
               ) : (
-                <div className="flex min-h-13 items-center gap-3 py-1.5">
+                <div className="flex min-h-16 items-center gap-3 py-2">
                   {row}
                   {box ? (
-                    <InputGroup className="h-10 w-28 bg-background">
+                    <InputGroup className="h-11 w-28">
                       <InputGroupInput
                         aria-label={`${nameOf(member)}: ${box}`}
                         className="h-full px-3 text-right tabular-nums"

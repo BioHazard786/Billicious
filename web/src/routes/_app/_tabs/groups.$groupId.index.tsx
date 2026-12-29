@@ -7,21 +7,23 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import { BalanceHero } from "@/components/balance-hero";
 import Split from "@/components/cats/split";
+import { Segments } from "@/components/choices";
 import { DebtList } from "@/components/debt-list";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { ExpenseRow } from "@/components/expense-row";
+import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
-import { Page, TopBar } from "@/components/page";
+import { ListHeading, Page, TopBar } from "@/components/page";
 import { AvatarGroup } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { toast } from "@/components/ui/toast";
 import { shareInvite } from "@/lib/share-invite";
-import { showMonth } from "@/lib/show-date";
+import { formatMoney } from "@/lib/money/format";
+import { showDay } from "@/lib/show-date";
 import { friendIn, groupTitle } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +43,11 @@ const ActionFace = ({ children, icon: Glyph }: { children: ReactNode; icon: Icon
 function GroupHome() {
   const data = useCurrentGroup();
   const { active, balances, debts, expenses, group, me, members } = data;
-  const months = [...Map.groupBy(expenses, (expense) => showMonth(expense.date))];
+  const days = [...Map.groupBy(expenses, (expense) => expense.date)];
+  // Phones show one list at a time. Wider screens have room for both.
+  const [shown, setShown] = useState<"balances" | "expenses">("expenses");
+  const balance = balances[me.id] ?? 0;
+  const amount = balance === 0 ? "All settled" : formatMoney(Math.abs(balance), group.currency);
   const friend = group.direct ? friendIn(data) : undefined;
   const title = groupTitle(data);
   const params = { groupId: group.id };
@@ -64,43 +70,46 @@ function GroupHome() {
         </Link>
       </TopBar>
 
-      <header className="mt-6 flex items-center gap-4">
-        {friend ? (
-          <EntityAvatar className="size-14" id={friend.userId ?? friend.id} image={friend.image} />
-        ) : (
-          <EntityAvatar className="size-14" id={group.id} kind="group" />
-        )}
+      <div className="mt-2 grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_20rem] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-          <div className="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">
+          <header className="@container flex flex-col items-center text-center">
             {friend ? (
-              friend.userId ? (
-                "On Billicious"
-              ) : (
-                "Hasn’t joined yet"
-              )
+              <EntityAvatar
+                className="size-16"
+                id={friend.userId ?? friend.id}
+                image={friend.image}
+              />
             ) : (
-              <>
-                <AvatarGroup>
-                  {active.slice(0, 4).map((member) => (
-                    <EntityAvatar
-                      className="size-6"
-                      id={member.userId ?? member.id}
-                      image={member.image}
-                      key={member.id}
-                    />
-                  ))}
-                </AvatarGroup>
-                {active.length === 1 ? "Only you so far" : `${active.length} people`}
-              </>
+              <AvatarGroup className="-space-x-3">
+                {active.slice(0, 4).map((member) => (
+                  <EntityAvatar
+                    className="size-14"
+                    id={member.userId ?? member.id}
+                    image={member.image}
+                    key={member.id}
+                  />
+                ))}
+              </AvatarGroup>
             )}
-          </div>
-        </div>
-      </header>
-
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0">
-          <BalanceHero balance={balances[me.id] ?? 0} currency={group.currency} />
+            <h1 className="mt-3 max-w-full truncate text-xl font-semibold tracking-tight">
+              {title}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {friend
+                ? friend.userId
+                  ? "On Billicious"
+                  : "Hasn’t joined yet"
+                : active.length === 1
+                  ? "Only you so far"
+                  : `${active.length} people`}
+            </p>
+            {balance === 0 ? null : (
+              <p className="mt-5 font-medium">{balance > 0 ? "You’re owed" : "You owe"}</p>
+            )}
+            <FitAmount className={balance === 0 ? "mt-6" : "mt-2"} size={3.25}>
+              {amount}
+            </FitAmount>
+          </header>
           <div className="mx-auto mt-6 grid max-w-md grid-cols-4">
             <Link className={ACTION} params={params} to="/groups/$groupId/add">
               <ActionFace icon={PlusIcon}>Add</ActionFace>
@@ -118,14 +127,35 @@ function GroupHome() {
         </div>
 
         {debts.length > 0 ? (
-          <section className="lg:row-span-2">
-            <h2 className="mb-3 text-lg font-semibold tracking-tight">Who pays whom</h2>
+          <div className="lg:hidden">
+            <Segments
+              label="Show"
+              onChange={setShown}
+              options={[
+                { label: "Expenses", value: "expenses" },
+                { label: "Who pays whom", value: "balances" },
+              ]}
+              value={shown}
+            />
+          </div>
+        ) : null}
+
+        {debts.length > 0 ? (
+          <section className={cn("lg:row-span-2", shown === "expenses" && "max-lg:hidden")}>
+            <h2 className="mb-3 text-xl font-semibold tracking-tight max-lg:sr-only">
+              Who pays whom
+            </h2>
             <DebtList />
           </section>
         ) : null}
 
-        <div className="min-w-0 lg:col-start-1">
-          {months.length === 0 ? (
+        <div
+          className={cn(
+            "min-w-0 lg:col-start-1",
+            debts.length > 0 && shown === "balances" && "max-lg:hidden",
+          )}
+        >
+          {days.length === 0 ? (
             <Empty className="py-8">
               <EmptyHeader>
                 <EmptyMedia>
@@ -139,13 +169,13 @@ function GroupHome() {
               </EmptyHeader>
             </Empty>
           ) : (
-            months.map(([month, rows]) => (
-              <section className="mb-8" key={month}>
-                <h2 className="border-b pb-2 text-sm font-medium text-muted-foreground">{month}</h2>
-                <ul>
+            days.map(([day, rows]) => (
+              <section className="mb-6" key={day}>
+                <ListHeading>{showDay(day)}</ListHeading>
+                <ul className="mt-1">
                   {rows.map((expense) => (
                     <li
-                      className="[contain-intrinsic-size:auto_4.25rem] [content-visibility:auto]"
+                      className="[contain-intrinsic-size:auto_4.5rem] [content-visibility:auto]"
                       key={expense.id}
                     >
                       <ExpenseRow

@@ -34,7 +34,7 @@ export const CategoryCircle = ({
   return (
     <span
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full text-forest [&_svg]:size-1/2",
+        "flex size-12 shrink-0 items-center justify-center rounded-full text-forest [&_svg]:size-1/2",
         payment && "bg-lime",
         className,
       )}
@@ -91,12 +91,7 @@ export const ExpenseRow = ({
         ) : (
           <>
             {net === 0 ? null : (
-              <span
-                className={cn(
-                  "block font-semibold",
-                  net > 0 ? "text-positive" : "text-destructive",
-                )}
-              >
+              <span className={cn("block font-semibold", net > 0 && "text-positive")}>
                 {formatMoney(Math.abs(net), groupCurrency)}
               </span>
             )}

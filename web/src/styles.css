@@ -67,17 +67,17 @@
   --radius: 0.75rem;
   --background: light-dark(#ffffff, #121511);
   --foreground: light-dark(#0e0f0c, #f1f3ee);
-  --card: light-dark(#eef1ea, #22261f);
+  --card: light-dark(#edefec, #282b27);
   --card-foreground: var(--foreground);
-  --popover: light-dark(#ffffff, #22261f);
+  --popover: light-dark(#ffffff, #282b27);
   --popover-foreground: var(--foreground);
   --primary: #9fe870;
   --primary-foreground: #163300;
   --secondary: light-dark(#e2f6d5, #23390f);
   --secondary-foreground: light-dark(#163300, #9fe870);
-  --muted: light-dark(#eef1ea, #22261f);
+  --muted: light-dark(#edefec, #282b27);
   --muted-foreground: light-dark(#565a51, #a9afa3);
-  --accent: light-dark(#eef1ea, #2d3229);
+  --accent: light-dark(#edefec, #343831);
   --accent-foreground: var(--foreground);
   --positive: light-dark(#2f5711, #9fe870);
   --destructive: light-dark(#a8200d, #ffa695);
@@ -120,4 +120,14 @@
   letter-spacing: -0.035em;
   line-height: 0.88;
   text-transform: uppercase;
+}
+
+/* The bottom edge of a receipt torn off the roll. It clips, so nothing inside may stick out. */
+@utility torn {
+  --tooth: 0.5rem;
+  padding-bottom: calc(var(--tooth) + 1.25rem);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 0.5px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
+      calc(2 * var(--tooth)) var(--tooth) round no-repeat;
 }

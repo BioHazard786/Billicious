@@ -2,23 +2,19 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
+import { AmountInput } from "@/components/amount-input";
 import { CurrencySelect } from "@/components/currency-select";
+import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
+import { Receipt, ReceiptLine, lineInput, lineSelect } from "@/components/receipt";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { SmartFill } from "@/components/smart-fill";
 import { SplitEditor } from "@/components/split-editor";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -78,6 +74,8 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
   const isForeign = draft.currency !== group.currency;
   const { money, problem } = finishDraft(draft, group.currency, original);
+
+  const net = (money?.paid[me.id] ?? 0) - (money?.owed[me.id] ?? 0);
 
   // Someone who left still belongs in the expenses they were part of.
   const people = [...members.values()].filter(
@@ -169,7 +167,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
         title={title}
       />
 
-      <form className="mt-6 pb-32" noValidate onSubmit={submit} ref={form}>
+      <form className="mt-6 pb-40" noValidate onSubmit={submit} ref={form}>
         <FieldGroup className="gap-7">
           {original ? null : (
             <SmartFill
@@ -183,9 +181,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               }}
             />
           )}
-          <div className="@container rounded-[2rem] bg-card p-5">
+          <Receipt className="@container">
             <div className="flex items-center justify-between gap-3">
-              <label className="text-sm font-semibold" htmlFor="amount">
+              <label className="font-semibold" htmlFor="amount">
                 Amount
               </label>
               {/* The list has full names, but only the code fits here. */}
@@ -207,20 +205,15 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 </span>
               </div>
             </div>
-            <input
+            <AmountInput
               aria-invalid={tried && problem?.field === "amount"}
-              autoComplete="off"
               autoFocus={!original}
-              className="mt-2 w-full min-w-0 bg-transparent type-display tabular-nums outline-none placeholder:text-muted-foreground/40"
-              id="amount"
-              inputMode="decimal"
-              onChange={(event) => change({ amount: event.currentTarget.value })}
-              placeholder="0"
-              style={{ fontSize: `min(4.5rem, ${130 / Math.max(5, draft.amount.length)}cqw)` }}
+              className="mt-3 mb-4"
+              onChange={(amount) => change({ amount })}
               value={draft.amount}
             />
             {isForeign ? (
-              <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-4 text-sm">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-input/60 py-3 text-sm">
                 <label htmlFor="rate">1 {draft.currency} =</label>
                 <Input
                   className="h-10 w-32 bg-background px-3 tabular-nums"
@@ -240,22 +233,112 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 </span>
               </div>
             ) : null}
-          </div>
-
-          <Field>
-            <FieldLabel htmlFor="title">What was it for?</FieldLabel>
-            <Input
-              autoComplete="off"
-              id="title"
-              maxLength={120}
-              onChange={(event) => {
-                const title = event.currentTarget.value;
-                change(isCategoryMine ? { title } : { category: guessCategory(title), title });
-              }}
-              placeholder={CATEGORIES[draft.category].label}
-              value={draft.title}
-            />
-          </Field>
+            <div className="flex items-center gap-3 border-t border-dashed border-input/60 py-3">
+              <CategoryCircle category={draft.category} />
+              <Input
+                aria-label="What was it for?"
+                autoComplete="off"
+                className="bg-transparent! px-3 font-semibold not-focus:border-transparent"
+                maxLength={120}
+                onChange={(event) => {
+                  const title = event.currentTarget.value;
+                  change(isCategoryMine ? { title } : { category: guessCategory(title), title });
+                }}
+                placeholder="What was it for?"
+                value={draft.title}
+              />
+            </div>
+            <ReceiptLine htmlFor="payer" label="Paid by">
+              <NativeSelect
+                className={lineSelect}
+                id="payer"
+                onChange={(event) => {
+                  const { value } = event.currentTarget;
+                  change({ payer: value === SEVERAL ? null : value });
+                }}
+                value={draft.payer ?? SEVERAL}
+              >
+                {people.map((member) => (
+                  <NativeSelectOption key={member.id} value={member.id}>
+                    {member.id === me.id ? "You" : member.name}
+                  </NativeSelectOption>
+                ))}
+                <NativeSelectOption value={SEVERAL}>Several people</NativeSelectOption>
+              </NativeSelect>
+            </ReceiptLine>
+            {draft.payer === null ? (
+              <fieldset className="pb-3">
+                <legend className="sr-only">How much each person paid</legend>
+                {people.map((member) => (
+                  <div className="flex items-center gap-3 py-1" key={member.id}>
+                    <EntityAvatar
+                      className="size-8"
+                      id={member.userId ?? member.id}
+                      image={member.image}
+                    />
+                    <label className="min-w-0 flex-1 truncate" htmlFor={`paid-${member.id}`}>
+                      {member.id === me.id ? "You" : member.name}
+                    </label>
+                    <Input
+                      className="h-10 w-28 bg-background px-3 text-right tabular-nums"
+                      id={`paid-${member.id}`}
+                      inputMode="decimal"
+                      onChange={(event) =>
+                        change({ paid: { ...draft.paid, [member.id]: event.currentTarget.value } })
+                      }
+                      placeholder="0"
+                      value={draft.paid[member.id] ?? ""}
+                    />
+                  </div>
+                ))}
+              </fieldset>
+            ) : null}
+            <ReceiptLine htmlFor="date" label={rule ? "Next on" : "Date"}>
+              <Input
+                className={lineInput}
+                id="date"
+                min={rule ? today() : "2000-01-01"}
+                onChange={(event) => {
+                  if (event.currentTarget.value) change({ date: event.currentTarget.value });
+                }}
+                type="date"
+                value={draft.date}
+              />
+            </ReceiptLine>
+            {before ? null : (
+              <ReceiptLine htmlFor="repeat" label="Repeat">
+                <NativeSelect
+                  className={lineSelect}
+                  id="repeat"
+                  onChange={(event) =>
+                    change({ repeat: event.currentTarget.value as Draft["repeat"] })
+                  }
+                  value={draft.repeat}
+                >
+                  {REPEATS.filter(({ value }) => !rule || value !== "never").map(
+                    ({ label, value }) => (
+                      <NativeSelectOption key={value} value={value}>
+                        {label}
+                      </NativeSelectOption>
+                    ),
+                  )}
+                </NativeSelect>
+              </ReceiptLine>
+            )}
+            {draft.repeat === "never" || rule ? null : (
+              <p className="pb-2 text-sm text-muted-foreground">
+                The next one is added by itself on{" "}
+                {showDate(
+                  nextOccurrence(
+                    draft.date,
+                    draft.repeat,
+                    draft.date > today() ? draft.date : today(),
+                  ),
+                )}
+                . Change or stop it in the group’s settings.
+              </p>
+            )}
+          </Receipt>
 
           <FieldSet className="gap-3">
             <FieldLegend className="mb-3" variant="label">
@@ -284,91 +367,8 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             </div>
           </FieldSet>
 
-          <div className="grid gap-5 sm:grid-cols-3">
-            <Field>
-              <FieldLabel htmlFor="payer">Paid by</FieldLabel>
-              <NativeSelect
-                id="payer"
-                onChange={(event) => {
-                  const { value } = event.currentTarget;
-                  change({ payer: value === SEVERAL ? null : value });
-                }}
-                value={draft.payer ?? SEVERAL}
-              >
-                {people.map((member) => (
-                  <NativeSelectOption key={member.id} value={member.id}>
-                    {member.id === me.id ? "You" : member.name}
-                  </NativeSelectOption>
-                ))}
-                <NativeSelectOption value={SEVERAL}>Several people</NativeSelectOption>
-              </NativeSelect>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="date">{rule ? "Next on" : "Date"}</FieldLabel>
-              <Input
-                id="date"
-                min={rule ? today() : "2000-01-01"}
-                onChange={(event) => {
-                  if (event.currentTarget.value) change({ date: event.currentTarget.value });
-                }}
-                type="date"
-                value={draft.date}
-              />
-            </Field>
-            {before ? null : (
-              <Field>
-                <FieldLabel htmlFor="repeat">Repeat</FieldLabel>
-                <NativeSelect
-                  id="repeat"
-                  onChange={(event) =>
-                    change({ repeat: event.currentTarget.value as Draft["repeat"] })
-                  }
-                  value={draft.repeat}
-                >
-                  {REPEATS.filter(({ value }) => !rule || value !== "never").map(
-                    ({ label, value }) => (
-                      <NativeSelectOption key={value} value={value}>
-                        {label}
-                      </NativeSelectOption>
-                    ),
-                  )}
-                </NativeSelect>
-              </Field>
-            )}
-          </div>
-
-          {draft.payer === null ? (
-            <FieldSet className="gap-3">
-              <FieldLegend className="mb-3" variant="label">
-                How much each person paid
-              </FieldLegend>
-              <div className="grid grid-cols-2 gap-3">
-                {people.map((member) => (
-                  <Field key={member.id}>
-                    <FieldLabel
-                      className="font-normal text-muted-foreground"
-                      htmlFor={`paid-${member.id}`}
-                    >
-                      {member.id === me.id ? "You" : member.name}
-                    </FieldLabel>
-                    <Input
-                      className="tabular-nums"
-                      id={`paid-${member.id}`}
-                      inputMode="decimal"
-                      onChange={(event) =>
-                        change({ paid: { ...draft.paid, [member.id]: event.currentTarget.value } })
-                      }
-                      placeholder="0"
-                      value={draft.paid[member.id] ?? ""}
-                    />
-                  </Field>
-                ))}
-              </div>
-            </FieldSet>
-          ) : null}
-
           <section>
-            <h2 className="mb-3 text-sm font-medium">Split</h2>
+            <h2 className="mb-3 text-xl font-semibold tracking-tight">Split</h2>
             <SplitEditor
               draft={draft}
               meId={me.id}
@@ -387,19 +387,6 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               onChange={(event) => change({ notes: event.currentTarget.value })}
               value={draft.notes}
             />
-            {draft.repeat === "never" || rule ? null : (
-              <FieldDescription>
-                The next one is added by itself on{" "}
-                {showDate(
-                  nextOccurrence(
-                    draft.date,
-                    draft.repeat,
-                    draft.date > today() ? draft.date : today(),
-                  ),
-                )}
-                . Change or stop it in the group’s settings.
-              </FieldDescription>
-            )}
           </Field>
         </FieldGroup>
 
@@ -419,6 +406,12 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 role="status"
               >
                 {problem.message}
+              </p>
+            ) : money ? (
+              <p className="text-center text-sm font-medium tabular-nums">
+                {net === 0
+                  ? "Your balance stays the same"
+                  : `You ${net > 0 ? "lend" : "borrow"} ${formatMoney(Math.abs(net), draft.currency)}`}
               </p>
             ) : null}
             <Button

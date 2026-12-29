@@ -8,6 +8,7 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ActionRow, actionRow } from "@/components/action-row";
 import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_app/_tabs/account")({ component: Account
 
 const Section = ({ children, title }: { children: ReactNode; title: string }) => (
   <section className="mt-9">
-    <h2 className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
+    <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
     {children}
   </section>
 );
@@ -41,25 +42,28 @@ function Account() {
   return (
     <Page narrow>
       <PageTitle title="Account" />
-      <div className="mt-5 flex items-center gap-4 rounded-3xl bg-card p-4">
-        <EntityAvatar className="size-14" id={user.id} image={user.image} />
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{user.name}</p>
-          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-        </div>
+      <div className="mt-5 flex flex-col items-center rounded-[2rem] bg-card px-5 py-8 text-center">
+        <EntityAvatar className="size-20" id={user.id} image={user.image} />
+        <p className="mt-4 max-w-full type-display text-4xl break-words">{user.name}</p>
+        <p className="mt-2 max-w-full truncate text-sm text-muted-foreground">{user.email}</p>
       </div>
 
       {online ? <WaysToSignIn /> : null}
 
-      <Section title="Reading receipts and sentences">
-        <AiSettings />
+      <Section title="Look">
+        <div className="-mx-2">
+          <Button className={actionRow} onClick={toggleTheme} variant="ghost">
+            <ActionRow
+              description="This device only."
+              icon={MoonIcon}
+              title="Switch between light and dark"
+            />
+          </Button>
+        </div>
       </Section>
 
-      <Section title="Look">
-        <Button onClick={toggleTheme} variant="secondary">
-          <MoonIcon data-icon="inline-start" weight="bold" />
-          Switch between light and dark
-        </Button>
+      <Section title="Reading receipts and sentences">
+        <AiSettings />
       </Section>
 
       <Separator className="mt-12 mb-6" />
@@ -128,11 +132,13 @@ const WaysToSignIn = () => {
   return (
     <Section title="Ways to sign in">
       {passkeys?.length ? (
-        <ul className="mb-3 rounded-3xl bg-card px-4 py-2">
+        <ul className="mb-1">
           {passkeys.map((passkey) => (
-            <li className="flex min-h-13 items-center gap-3" key={passkey.id}>
-              <FingerprintIcon className="size-6" />
-              <span className="min-w-0 flex-1 truncate font-medium">
+            <li className="flex min-h-18 items-center gap-4" key={passkey.id}>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border">
+                <FingerprintIcon className="size-5.5" />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-semibold">
                 {passkey.name || "Passkey"}
               </span>
               <ConfirmButton

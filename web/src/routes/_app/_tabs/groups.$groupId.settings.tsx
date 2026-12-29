@@ -11,12 +11,13 @@ import {
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
+import { ActionRow, actionRow } from "@/components/action-row";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -43,7 +44,7 @@ const REPEATS = { monthly: "Every month", weekly: "Every week", yearly: "Every y
 
 const Section = ({ children, title }: { children: ReactNode; title: string }) => (
   <section className="mt-9">
-    <h2 className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
+    <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
     {children}
   </section>
 );
@@ -60,7 +61,7 @@ const InlineName = ({
 }) => (
   <input
     aria-label={label}
-    className="-ml-2 h-10 w-full min-w-0 rounded-lg bg-transparent px-2 font-medium outline-none hover:bg-background focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring"
+    className="-ml-2 h-10 w-full min-w-0 rounded-lg bg-transparent px-2 font-semibold outline-none hover:bg-muted focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring"
     defaultValue={name}
     // Shows a rename from someone else, since the box keeps its own text.
     key={name}
@@ -118,7 +119,7 @@ function Settings() {
 
       {group.direct ? null : (
         <Section title="Group name">
-          <div className="rounded-3xl bg-card px-4 py-2">
+          <div className="rounded-xl border border-input px-4 py-1">
             <InlineName
               label="Group name"
               name={group.name}
@@ -129,17 +130,17 @@ function Settings() {
       )}
 
       <Section title="People">
-        <ul className="rounded-3xl bg-card px-4 py-2">
+        <ul>
           {active.map((member) => (
-            <li className="flex min-h-14 items-center gap-3" key={member.id}>
+            <li className="flex min-h-18 items-center gap-4" key={member.id}>
               <EntityAvatar
-                className="size-10"
+                className="size-12"
                 id={member.userId ?? member.id}
                 image={member.image}
               />
               <div className="min-w-0 flex-1">
                 {member.userId ? (
-                  <p className="truncate font-medium">
+                  <p className="truncate font-semibold">
                     {member.name}
                     {member.id === me.id ? " (you)" : ""}
                   </p>
@@ -196,28 +197,33 @@ function Settings() {
       </Section>
 
       <Section title="Invite link">
-        <p className="mb-3 text-sm text-muted-foreground">
-          Anyone with the link can join{group.direct ? " as your friend here" : ""} and claim a name
-          that hasn’t joined yet.
-        </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-2">
           <Button
+            className={actionRow}
             disabled={!group.inviteToken}
             onClick={() => shareInvite(group.inviteToken, group.name)}
+            variant="ghost"
           >
-            <ShareNetworkIcon data-icon="inline-start" weight="bold" />
-            Share link
+            <ActionRow
+              description={`Anyone with it can join${group.direct ? " as your friend here" : ""} and claim a name that hasn’t joined yet.`}
+              icon={ShareNetworkIcon}
+              title="Share the link"
+            />
           </Button>
           {isOwner ? (
             <ConfirmButton
               action="Make a new link"
+              className={actionRow}
               description="The old link stops working. People who already joined stay."
               onConfirm={() => store.changeNow(group.id, [{ type: "group.resetInvite" }])}
               title="Replace the invite link?"
-              variant="secondary"
+              variant="ghost"
             >
-              <ArrowsClockwiseIcon data-icon="inline-start" weight="bold" />
-              Reset
+              <ActionRow
+                description="The old one stops working."
+                icon={ArrowsClockwiseIcon}
+                title="Make a new link"
+              />
             </ConfirmButton>
           ) : null}
         </div>
@@ -285,18 +291,25 @@ function Settings() {
       ) : null}
 
       <Section title="Spreadsheet">
-        <div className="flex flex-wrap gap-2">
-          <Link
-            className={buttonVariants({ variant: "secondary" })}
-            params={params}
-            to="/groups/$groupId/import"
-          >
-            <UploadSimpleIcon data-icon="inline-start" weight="bold" />
-            Import from Splitwise
+        <div className="-mx-2">
+          <Link className={actionRow} params={params} to="/groups/$groupId/import">
+            <ActionRow
+              description="Bring in a file exported there."
+              icon={UploadSimpleIcon}
+              title="Import from Splitwise"
+            />
           </Link>
-          <Button disabled={expenses.length === 0} onClick={download} variant="secondary">
-            <DownloadSimpleIcon data-icon="inline-start" weight="bold" />
-            Export CSV
+          <Button
+            className={actionRow}
+            disabled={expenses.length === 0}
+            onClick={download}
+            variant="ghost"
+          >
+            <ActionRow
+              description="Every expense and payment, as a CSV file."
+              icon={DownloadSimpleIcon}
+              title="Export"
+            />
           </Button>
         </div>
       </Section>

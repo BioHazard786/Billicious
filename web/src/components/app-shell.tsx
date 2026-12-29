@@ -124,7 +124,7 @@ const AddButton = () => {
 };
 
 const BottomBar = () => (
-  <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 bg-linear-to-t from-background from-40% px-4 pt-8 *:pointer-events-auto pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
     <nav
       aria-label="Main"
       className="grid flex-1 grid-cols-4 rounded-full border bg-background/85 p-1 shadow-lg shadow-black/10 backdrop-blur-xl"

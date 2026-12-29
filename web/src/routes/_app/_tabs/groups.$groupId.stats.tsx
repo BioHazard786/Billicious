@@ -12,6 +12,7 @@ import {
 
 import NoContent from "@/components/cats/no-content";
 import { Segments } from "@/components/choices";
+import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -43,21 +44,7 @@ const lastMonths = (first: string) => {
   return months;
 };
 
-const CATEGORY_ROW = 48;
-
-/** The category's circle and name, in front of its bar. */
-const CategoryTick = ({ payload, y }: { payload: { value: Category }; y: number | string }) => {
-  const { color, icon: Icon, label } = CATEGORIES[payload.value];
-  return (
-    <g transform={`translate(0 ${y})`}>
-      <circle cx={16} cy={0} fill={color} r={16} />
-      <Icon className="text-forest" height={16} width={16} x={8} y={-8} />
-      <text className="fill-foreground! text-sm font-semibold" dominantBaseline="central" x={42}>
-        {label}
-      </text>
-    </g>
-  );
-};
+const percent = new Intl.NumberFormat(undefined, { style: "percent" });
 
 function Stats() {
   const { expenses, group, me } = useCurrentGroup();
@@ -115,7 +102,7 @@ function Stats() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-            <p className="type-display text-5xl tabular-nums sm:text-6xl">{money(sum(shown))}</p>
+            <p className="type-display text-5xl tabular-nums">{money(sum(shown))}</p>
             {/* The chart is mouse and touch only, so this is also its keyboard and screen reader version. */}
             <NativeSelect
               aria-label="Period"
@@ -210,66 +197,36 @@ function Stats() {
           </ChartContainer>
 
           <section className="mt-8">
-            <h2 className="text-lg font-semibold tracking-tight">By category</h2>
+            <h2 className="text-xl font-semibold tracking-tight">By category</h2>
             {categories.length === 0 ? (
               <p className="py-4 text-muted-foreground">Nothing spent this month.</p>
             ) : (
-              <>
-                <ul className="sr-only">
-                  {categories.map(({ amount, category }) => (
-                    <li key={category}>
-                      {CATEGORIES[category].label}: {money(amount)}
-                    </li>
-                  ))}
-                </ul>
-                <ChartContainer
-                  aria-hidden="true"
-                  className="mt-2 aspect-auto w-full"
-                  config={{ amount: { color: "var(--chart-1)", label: "Spent" } }}
-                  style={{ height: categories.length * CATEGORY_ROW }}
-                >
-                  <BarChart
-                    accessibilityLayer={false}
-                    data={categories}
-                    layout="vertical"
-                    margin={{ bottom: 0, left: 0, right: 0, top: 0 }}
-                  >
-                    <XAxis hide type="number" />
-                    <YAxis
-                      axisLine={false}
-                      dataKey="category"
-                      interval={0}
-                      tick={CategoryTick}
-                      tickLine={false}
-                      type="category"
-                      width={132}
-                    />
-                    <Bar
-                      barSize={12}
-                      dataKey="amount"
-                      fill="var(--color-amount)"
-                      isAnimationActive={false}
-                      minPointSize={3}
-                      radius={[0, 4, 4, 0]}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      dataKey="category"
-                      interval={0}
-                      orientation="right"
-                      tick={{ className: "fill-foreground! text-sm font-semibold tabular-nums" }}
-                      tickFormatter={(_, index) => money(categories[index]?.amount ?? 0)}
-                      tickLine={false}
-                      type="category"
-                      // Measuring by itself runs before the font has loaded and cuts amounts off.
-                      width={
-                        16 + 9 * Math.max(...categories.map(({ amount }) => money(amount).length))
-                      }
-                      yAxisId="amounts"
-                    />
-                  </BarChart>
-                </ChartContainer>
-              </>
+              <ul className="mt-2">
+                {categories.map(({ amount, category }) => (
+                  <li className="flex items-center gap-4 py-3" key={category}>
+                    <CategoryCircle category={category} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">
+                        {CATEGORIES[category].label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 block h-2 min-w-2 rounded-full"
+                        style={{
+                          backgroundColor: CATEGORIES[category].color,
+                          width: `${(amount / (categories[0]?.amount ?? amount)) * 100}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="min-w-20 text-right tabular-nums">
+                      <span className="block font-semibold">{money(amount)}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {percent.format(amount / sum(shown))}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </>

@@ -34,7 +34,8 @@ const itemVariants = cva(
       variant: {
         default: "border-transparent",
         outline: "border-border",
-        muted: "border-transparent bg-card",
+        muted:
+          "border-transparent bg-card [a]:hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_5%)]",
       },
       size: {
         default: "gap-4 p-4",

@@ -1,11 +1,12 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
+import { ActivityList } from "@/components/activity-list";
 import { BalanceHero } from "@/components/balance-hero";
-import { BalanceText } from "@/components/balance-text";
 import NoContent from "@/components/cats/no-content";
 import Sleeping from "@/components/cats/sleeping";
-import { EntityAvatar } from "@/components/entity-avatar";
+import { FitAmount } from "@/components/fit-amount";
+import { GroupFaces } from "@/components/group-faces";
 import { Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -16,12 +17,15 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Item } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { formatMoney } from "@/lib/money/format";
+import { cn } from "@/lib/utils";
 import { groupTitle, useStoreStatus, useSummaries, type GroupSummary } from "@/lib/store/hooks";
 
 export const Route = createFileRoute("/_app/_tabs/")({ component: Home });
+
+const RECENT = 5;
 
 /** What this person is up or down in each currency, the most used currency first. */
 const totalsOf = (summaries: GroupSummary[]) => {
@@ -82,9 +86,9 @@ function Home() {
         ) : null}
       </div>
 
-      <h2 className="mt-8 text-lg font-semibold tracking-tight">Groups</h2>
+      <h2 className="mt-8 text-xl font-semibold tracking-tight">Groups</h2>
       {groups.length > 0 ? (
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
           {groups.map((summary) => (
             <GroupCard key={summary.group.id} summary={summary} />
           ))}
@@ -94,25 +98,63 @@ function Home() {
           Trips, flats, dinners: make a group for people you share with often.
         </p>
       )}
+
+      {summaries.some(({ used }) => used) ? (
+        <section className="mt-10">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-semibold tracking-tight">Recent</h2>
+            <Link className={cn(buttonVariants({ variant: "link" }), "h-auto p-0")} to="/activity">
+              See all
+            </Link>
+          </div>
+          <ActivityList limit={RECENT} />
+        </section>
+      ) : null}
     </Page>
   );
 }
 
+/** A tile like a bank balance: whose it is on top, what it comes to at the bottom. */
 const GroupCard = ({ summary }: { summary: GroupSummary }) => {
   const { balances, group, me, members } = summary;
   const balance = balances[me.id] ?? 0;
   const people = [...members.values()].filter((member) => member.leftAt === null).length;
+  const amount = balance === 0 ? "Settled" : formatMoney(Math.abs(balance), group.currency);
   return (
-    <li>
-      <Item render={<Link params={{ groupId: group.id }} to="/groups/$groupId" />} variant="muted">
-        <ItemMedia>
-          <EntityAvatar className="size-12" id={group.id} kind="group" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{groupTitle(summary)}</ItemTitle>
-          <ItemDescription>{people === 1 ? "Only you" : `${people} people`}</ItemDescription>
-        </ItemContent>
-        <BalanceText amount={balance} currency={group.currency} />
+    <li className="min-w-0">
+      <Item
+        className="h-full min-h-44 flex-col flex-nowrap items-stretch justify-between"
+        render={<Link params={{ groupId: group.id }} to="/groups/$groupId" />}
+        variant="muted"
+      >
+        <span className="flex flex-col items-start gap-2.5">
+          <GroupFaces group={group} me={me} members={members} />
+          <span className="w-full min-w-0">
+            <span className="block truncate text-base font-semibold">{groupTitle(summary)}</span>
+            <span className="block text-muted-foreground">
+              {people === 1 ? "Only you" : `${people} people`}
+            </span>
+          </span>
+        </span>
+        <span className="@container">
+          {balance === 0 ? null : (
+            <span className="mb-1 block text-muted-foreground">
+              {balance > 0 ? "You’re owed" : "You owe"}
+            </span>
+          )}
+          <FitAmount
+            className={
+              balance > 0
+                ? "text-positive"
+                : balance < 0
+                  ? "text-destructive"
+                  : "text-muted-foreground"
+            }
+            size={1.625}
+          >
+            {amount}
+          </FitAmount>
+        </span>
       </Item>
     </li>
   );

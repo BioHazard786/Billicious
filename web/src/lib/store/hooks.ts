@@ -80,6 +80,8 @@ export interface GroupSummary {
   lastUsed: number;
   me: Member;
   members: Map<string, Member>;
+  /** Whether it has any expense or payment. */
+  used: boolean;
 }
 
 /** Every group with its balances, the most recently used first. */
@@ -105,6 +107,7 @@ export const useSummaries = (): GroupSummary[] => {
         lastUsed: moves.reduce((last, move) => Math.max(last, move.updatedAt), group.createdAt),
         me,
         members: new Map(people.map((member) => [member.id, member])),
+        used: moves.length > 0,
       };
     })
     .toSorted((a, b) => b.lastUsed - a.lastUsed);

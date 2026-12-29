@@ -1,13 +1,14 @@
+import { FileCsvIcon, UserPlusIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { EntityAvatar } from "@/components/entity-avatar";
 import { useCurrentGroup } from "@/components/group-context";
 import { GroupGate } from "@/components/group-gate";
 import { Page, TopBar } from "@/components/page";
+import { Receipt } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
@@ -32,12 +33,15 @@ export const Route = createFileRoute("/_app/groups/$groupId/import")({
 });
 
 const NEW = "new";
+const count = (rows: number) => (rows === 1 ? "1 expense" : `${rows} expenses`);
 
 function Import() {
   const store = useStore();
   const navigate = useNavigate();
   const { active, expenses, group } = useCurrentGroup();
-  const [file, setFile] = useState<NonNullable<ReturnType<typeof readSplitwise>>>();
+  const [file, setFile] = useState<
+    NonNullable<ReturnType<typeof readSplitwise>> & { fileName: string }
+  >();
   /** Column by column: a member's id, or "new". */
   const [matches, setMatches] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -66,7 +70,7 @@ function Import() {
         return match?.id ?? NEW;
       }),
     );
-    setFile(read);
+    setFile({ ...read, fileName: picked.name });
   };
 
   const chosen = matches.filter((match) => match !== NEW);
@@ -150,17 +154,30 @@ function Import() {
         close
         title="Import from Splitwise"
       />
-      <FieldGroup className="mt-8 pb-10">
-        <Field>
-          <FieldLabel htmlFor="file">CSV file</FieldLabel>
-          <Input
+      <div className="mt-6 flex flex-col gap-8 pb-10">
+        {/* The input covers the area, so a file can also be dropped on it. */}
+        <div className="relative flex items-center gap-4 rounded-3xl border-2 border-dashed border-input p-5 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
+            <FileCsvIcon className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <label className="block truncate font-semibold" htmlFor="file">
+              {file ? file.fileName : "Pick the CSV file"}
+            </label>
+            <span className="text-sm text-muted-foreground">
+              {file
+                ? "Pick a different one"
+                : "On Splitwise, open the group and pick “Export as spreadsheet”."}
+            </span>
+          </span>
+          <input
             accept=".csv,text/csv"
-            className="py-2.5"
+            className="absolute inset-0 cursor-pointer opacity-0"
             id="file"
             onChange={(event) => void open(event.currentTarget.files?.[0])}
             type="file"
           />
-        </Field>
+        </div>
         {failure ? (
           <Alert variant="destructive">
             <AlertTitle>{failure}</AlertTitle>
@@ -169,51 +186,84 @@ function Import() {
         {file ? (
           <>
             <section>
-              <h2 className="text-lg font-semibold tracking-tight">Who is who?</h2>
-              <ul className="mt-3 flex flex-col gap-3">
-                {file.names.map((name, column) => (
-                  // Columns never move.
-                  // eslint-disable-next-line react/no-array-index-key
-                  <li className="grid grid-cols-2 items-center gap-3" key={column}>
-                    <label className="truncate font-medium" htmlFor={`match-${column}`}>
-                      {name}
-                    </label>
-                    <NativeSelect
-                      id={`match-${column}`}
-                      onChange={(event) =>
-                        setMatches(matches.with(column, event.currentTarget.value))
-                      }
-                      value={matches[column]}
-                    >
-                      <NativeSelectOption value={NEW}>New person</NativeSelectOption>
-                      {active.map((member) => (
-                        <NativeSelectOption key={member.id} value={member.id}>
-                          {member.name}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </li>
-                ))}
+              <h2 className="text-xl font-semibold tracking-tight">Who is who?</h2>
+              <p className="mt-1 text-muted-foreground">
+                Match the names in the file to the people in this group.
+              </p>
+              <ul className="mt-3">
+                {file.names.map((name, column) => {
+                  const match = active.find(({ id }) => id === matches[column]);
+                  return (
+                    // Columns never move.
+                    // eslint-disable-next-line react/no-array-index-key
+                    <li className="flex min-h-16 items-center gap-3" key={column}>
+                      {match ? (
+                        <EntityAvatar
+                          className="size-11"
+                          id={match.userId ?? match.id}
+                          image={match.image}
+                        />
+                      ) : (
+                        <span className="grid size-11 shrink-0 place-items-center rounded-full border border-input">
+                          <UserPlusIcon className="size-5" />
+                        </span>
+                      )}
+                      <label
+                        className="min-w-0 flex-1 font-medium break-words"
+                        htmlFor={`match-${column}`}
+                      >
+                        {name}
+                      </label>
+                      <NativeSelect
+                        className="w-36 shrink-0 sm:w-40"
+                        id={`match-${column}`}
+                        onChange={(event) =>
+                          setMatches(matches.with(column, event.currentTarget.value))
+                        }
+                        value={matches[column]}
+                      >
+                        <NativeSelectOption value={NEW}>New person</NativeSelectOption>
+                        {active.map((member) => (
+                          <NativeSelectOption key={member.id} value={member.id}>
+                            {member.name}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    </li>
+                  );
+                })}
               </ul>
               {hasRepeat ? (
-                <p className="mt-3 text-sm text-destructive">
-                  Two columns point to the same person.
+                <p className="mt-3 text-sm font-medium text-destructive" role="status">
+                  Two names point to the same person.
                 </p>
               ) : null}
             </section>
-            <section className="rounded-3xl bg-card p-4">
-              <p className="font-semibold">
-                {file.rows.length === 1 ? "1 expense" : `${file.rows.length} expenses`} found
-              </p>
-              <ul className="mt-2 text-sm text-muted-foreground">
-                {file.rows.slice(0, 3).map((row, index) => (
+            <Receipt>
+              <h2 className="mb-4 text-xl font-semibold tracking-tight">
+                {count(file.rows.length)} in the file
+              </h2>
+              {file.rows.slice(0, 3).map((row, index) => (
+                <div
+                  className="flex items-center gap-3 border-t border-dashed border-input/60 py-3"
                   // eslint-disable-next-line react/no-array-index-key
-                  <li className="truncate" key={index}>
-                    {showDate(row.date)}: {row.title}, {formatMoney(row.amount, row.currency)}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-sm text-muted-foreground">
+                  key={index}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{row.title}</span>
+                    <span className="text-sm text-muted-foreground">{showDate(row.date)}</span>
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {formatMoney(row.amount, row.currency)}
+                  </span>
+                </div>
+              ))}
+              {file.rows.length > 3 ? (
+                <p className="border-t border-dashed border-input/60 py-3 text-muted-foreground">
+                  and {file.rows.length - 3} more
+                </p>
+              ) : null}
+              <p className="border-t border-dashed border-input/60 pt-4 text-sm text-muted-foreground">
                 Balances come across exactly. The file doesn’t say who paid when several people did,
                 so that part is estimated.
                 {foreign.length > 0
@@ -223,14 +273,14 @@ function Import() {
                   ? ` ${file.skipped === 1 ? "1 row" : `${file.skipped} rows`} couldn’t be read and will be left out.`
                   : ""}
               </p>
-            </section>
+            </Receipt>
             <Button disabled={busy || hasRepeat || file.rows.length === 0} onClick={run} size="lg">
               {busy ? <Spinner data-icon="inline-start" /> : null}
-              Import {file.rows.length}
+              Import {count(file.rows.length)}
             </Button>
           </>
         ) : null}
-      </FieldGroup>
+      </div>
     </Page>
   );
 }

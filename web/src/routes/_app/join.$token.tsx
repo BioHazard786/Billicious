@@ -5,6 +5,7 @@ import type { readInvite } from "@/api/invites";
 import Split from "@/components/cats/split";
 import Stop from "@/components/cats/stop";
 import { EntityAvatar } from "@/components/entity-avatar";
+import { ReceiptWithCat } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -120,55 +121,60 @@ function Join() {
 
   const canJoinAsNew = !invite.direct;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6 py-10">
-      <Split className="h-40 self-center text-forest dark:text-lime" />
-      <div className="text-center">
-        <p className="text-muted-foreground">You’re invited to</p>
-        <h1 className="mt-2 type-display text-4xl break-words sm:text-5xl">
-          {invite.direct ? "Split bills together" : invite.name}
-        </h1>
-      </div>
-      {alert}
-      {invite.places.length > 0 ? (
-        <section>
-          <h2 className="mb-1 text-lg font-semibold tracking-tight">Which one is you?</h2>
-          <p className="mb-3 text-sm text-muted-foreground">
-            You take over that name’s expenses and balance.
-          </p>
-          <ItemGroup>
-            {invite.places.map((place) => (
-              <li key={place.id}>
-                <Item
-                  className="text-left hover:bg-accent disabled:opacity-50"
-                  render={<button disabled={busy} onClick={() => join(place.id)} type="button" />}
-                  variant="muted"
-                >
-                  <ItemMedia>
-                    <EntityAvatar className="size-11" id={place.id} />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{place.name}</ItemTitle>
-                  </ItemContent>
-                </Item>
-              </li>
-            ))}
-          </ItemGroup>
-        </section>
-      ) : null}
-      {canJoinAsNew ? (
-        <Button
-          disabled={busy}
-          onClick={() => join(null)}
-          size="lg"
-          variant={invite.places.length > 0 ? "secondary" : "default"}
-        >
-          {invite.places.length > 0 ? "I’m not listed" : "Join the group"}
-        </Button>
-      ) : invite.places.length === 0 ? (
-        <p className="text-center text-muted-foreground">
-          This is a tab between two people, and both are already here.
-        </p>
-      ) : null}
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-lime px-4 pt-40 pb-10 sm:pt-52">
+      <ReceiptWithCat cat={Split}>
+        <div className="flex flex-col gap-6">
+          <div>
+            <p className="text-muted-foreground">You’re invited to</p>
+            <h1 className="mt-2 type-display text-4xl break-words sm:text-5xl">
+              {invite.direct ? "Split bills together" : invite.name}
+            </h1>
+          </div>
+          {alert}
+          {invite.places.length > 0 ? (
+            <section>
+              <h2 className="mb-1 text-lg font-semibold tracking-tight">Which one is you?</h2>
+              <p className="mb-3 text-sm text-muted-foreground">
+                You take over that name’s expenses and balance.
+              </p>
+              <ItemGroup>
+                {invite.places.map((place) => (
+                  <li key={place.id}>
+                    <Item
+                      className="text-left hover:bg-accent disabled:opacity-50"
+                      render={
+                        <button disabled={busy} onClick={() => join(place.id)} type="button" />
+                      }
+                      variant="muted"
+                    >
+                      <ItemMedia>
+                        <EntityAvatar className="size-11" id={place.id} />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{place.name}</ItemTitle>
+                      </ItemContent>
+                    </Item>
+                  </li>
+                ))}
+              </ItemGroup>
+            </section>
+          ) : null}
+          {canJoinAsNew ? (
+            <Button
+              disabled={busy}
+              onClick={() => join(null)}
+              size="lg"
+              variant={invite.places.length > 0 ? "secondary" : "default"}
+            >
+              {invite.places.length > 0 ? "I’m not listed" : "Join the group"}
+            </Button>
+          ) : invite.places.length === 0 ? (
+            <p className="text-muted-foreground">
+              This is a tab between two people, and both are already here.
+            </p>
+          ) : null}
+        </div>
+      </ReceiptWithCat>
     </main>
   );
 }

@@ -13,14 +13,16 @@ Wise's clarity with a cat in it. Shared by the web app and, later, Android. On t
 | Name | Light | Dark | Use |
 |---|---|---|---|
 | `background` | `#ffffff` | `#121511` | page |
-| `card`, `muted` | `#eef1ea` | `#22261f` | cards, round back and close buttons |
+| `card`, `muted` | `#edefec` | `#282b27` | cards, round back and close buttons |
 | `foreground` | `#0e0f0c` | `#f1f3ee` | text |
 | `muted-foreground` | `#565a51` | `#a9afa3` | second lines |
 | `primary` / `lime` | `#9fe870` | same | main actions, always with `forest` on top |
 | `forest` | `#163300` | same | text on lime; background when you owe |
 | `secondary` | `#e2f6d5` | `#23390f` | second-choice buttons |
 | `positive` | `#2f5711` | `#9fe870` | you lent, you're owed |
-| `destructive` | `#a8200d` | `#ffa695` | you borrowed, errors, deleting |
+| `destructive` | `#a8200d` | `#ffa695` | a balance you still owe, errors, deleting |
+
+Past expenses you borrowed in stay in text color, with the words "you borrowed". Red is for what is still open.
 
 Lime is a fill, never text on white: it can't be read there. Links are normal text with a lime underline.
 
@@ -29,7 +31,9 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 ## Type
 
 - **Inter** for everything people read or tap. Weights 400, 500 and 600. Amounts use tabular figures.
-- **Archivo**, weight 900, width 88%, uppercase, line height 0.88 (`type-display`): balance amounts, and headlines on welcome, success, error and empty screens. Never for labels, buttons or lists.
+- **Archivo**, weight 900, width 88%, uppercase, line height 0.88 (`type-display`): every big amount, the name on Account, and headlines on welcome, success, error and empty screens. Never for labels, buttons or amounts in a list.
+- Page titles are 30px, section titles 20px, both Inter 600. A page title sits under the back button. A form with a cross has a small centered title inside the bar.
+- `FitAmount` shows a big amount and `AmountInput` takes one. Both shrink to stay on one line.
 
 ## Shape and space
 
@@ -43,9 +47,17 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 - **Drawers:** on phones, search, picking a group and every question slide up from the bottom and can be swiped away. Wider screens use a dialog or a page.
 - **Search:** one palette finds expenses, groups and actions. It opens from the sidebar, from the round search button on phones, or with ⌘K / Ctrl K.
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
-- **Charts:** one color, `chart-1`. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
-- **Balance card:** lime when you're owed or settled, forest when you owe. The amount shrinks to stay on one line and never touches the cat.
-- **Lists:** 44px circle, title with a muted second line, amount on the right with its meaning below ("you lent"). Months are headings with a thin line.
+- **Charts:** one color, `chart-1`, except that a category's bar has the category's color. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
+- **Balance card:** on Home only. Lime when you're owed or settled, forest when you owe. The amount shrinks to stay on one line and never touches the cat.
+- **Receipt:** one bill or one payment is on paper with a torn edge (`Receipt`), with dashed lines between its parts (`ReceiptLine`: what it is, then the answer). It is used to add, read, pay and import. Never for balances, lists of groups or settings.
+- **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
+- **Adding an expense:** the line above the button says what it does to you: "You lend ₹1,800".
+- **Group tiles:** faces of the others and the name on top, "You owe" and the amount at the bottom. Two in a row on phones, three on wide screens.
+- **Group and expense headers:** centered, with the picture, the name and one big amount. An expense's header is the top of its receipt. A group's actions are 56px circles below it.
+- **Lists:** open rows on the page, not boxes. 48px circle, title with a muted second line, amount on the right with its meaning below ("you lent"). Days are headings with a thin line (`ListHeading`): Today, Yesterday, 19 March.
+- **Settings rows:** `ActionRow`: an outlined 48px circle, what it does, what it means, and an arrow.
+- **Who pays whom:** your own payments first, the rest under "Between others".
+- **Two lists on one screen:** phones switch between them with `Segments`. Wide screens show both.
 - **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins.
 
 ## Billi
@@ -71,7 +83,7 @@ Plain and short, sentence case. Buttons say what happens: "Add expense", "Settle
 
 ## Motion
 
-Only in answer to a tap: a round button presses in, a sheet slides up. Respect the reduced-motion setting.
+Only in answer to a tap: a round button presses in, a sheet slides up, the receipt of a saved payment slides in. Respect the reduced-motion setting.
 
 ## Not ours
 

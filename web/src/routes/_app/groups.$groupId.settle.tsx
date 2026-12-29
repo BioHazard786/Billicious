@@ -1,8 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { z } from "zod";
 
+import { AmountInput } from "@/components/amount-input";
 import Cash from "@/components/cats/cash";
 import Party from "@/components/cats/party";
 import { DebtList } from "@/components/debt-list";
@@ -11,20 +12,20 @@ import { nameIn } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { GroupGate } from "@/components/group-gate";
 import { Page, TopBar } from "@/components/page";
+import { Receipt, ReceiptLine, ReceiptWithCat, lineInput, lineSelect } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { describeError } from "@/lib/api";
 import { today } from "@/lib/dates";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
+import { showDate } from "@/lib/show-date";
 import { paymentData, saveExpense } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
-import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/groups/$groupId/settle")({
   component: () => (
@@ -39,27 +40,44 @@ export const Route = createFileRoute("/_app/groups/$groupId/settle")({
   }),
 });
 
+type Paid = Pick<Parameters<typeof paymentData>[0], "amount" | "date" | "from" | "to">;
+
 function Settle() {
   const search = Route.useSearch();
-  const { debts, group } = useCurrentGroup();
-  const [done, setDone] = useState("");
+  const { debts, group, me, members } = useCurrentGroup();
+  const [done, setDone] = useState<Paid>();
   const params = { groupId: group.id };
   const back = { params, to: "/groups/$groupId" } as const;
 
   if (done) {
+    const isEven = debts.length === 0;
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-lime px-6 text-center text-forest">
-        {debts.length === 0 ? <Party className="h-56" /> : <Cash className="h-56" />}
-        <h1 className="type-display text-5xl sm:text-7xl">
-          {debts.length === 0 ? "All settled" : "Payment saved"}
-        </h1>
-        <p className="font-medium">{done}</p>
-        <Link
-          {...back}
-          className={cn(buttonVariants({ size: "lg" }), "bg-forest text-lime hover:bg-forest/90")}
+      <main className="flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-lime px-4 pt-48 pb-10">
+        <ReceiptWithCat
+          cat={isEven ? Party : Cash}
+          className="duration-700 ease-out motion-safe:animate-in motion-safe:slide-in-from-bottom-full"
         >
-          Back to the group
-        </Link>
+          <h1 className="mb-6 type-display text-5xl sm:text-6xl">
+            {isEven ? "All settled" : "Payment saved"}
+          </h1>
+          <ReceiptLine label="Paid by">
+            <span className="truncate font-semibold">{nameIn(members, done.from, me.id)}</span>
+          </ReceiptLine>
+          <ReceiptLine label="Paid to">
+            <span className="truncate font-semibold">{nameIn(members, done.to, me.id)}</span>
+          </ReceiptLine>
+          <ReceiptLine label="Date">
+            <span className="font-semibold">{showDate(done.date)}</span>
+          </ReceiptLine>
+          <ReceiptLine label="Amount">
+            <span className="font-semibold tabular-nums">
+              {formatMoney(done.amount, group.currency)}
+            </span>
+          </ReceiptLine>
+          <Link {...back} className={buttonVariants({ className: "mt-5 w-full", size: "lg" })}>
+            Back to the group
+          </Link>
+        </ReceiptWithCat>
       </main>
     );
   }
@@ -119,11 +137,10 @@ const AnyPayment = () => {
 const Payment = (given: {
   amount?: number;
   from: string;
-  onDone: (message: string) => void;
+  onDone: (paid: Paid) => void;
   to: string;
 }) => {
   const store = useStore();
-  const navigate = useNavigate();
   const { active, group, me, members } = useCurrentGroup();
   const digits = currencyDigits(group.currency);
   const [from, setFrom] = useState(given.from);
@@ -146,9 +163,7 @@ const Payment = (given: {
         group.id,
         paymentData({ amount, currency: group.currency, date, from, to }),
       );
-      given.onDone(
-        `${nameIn(members, from, me.id)} paid ${nameIn(members, to, me.id, "you")} ${formatMoney(amount, group.currency)}.`,
-      );
+      given.onDone({ amount, date, from, to });
     } catch (error) {
       setFailure(describeError(error));
       setBusy(false);
@@ -156,16 +171,13 @@ const Payment = (given: {
   };
 
   const picker = (label: string, id: string, value: string, set: (id: string) => void) => (
-    <Field className="min-w-0 flex-1 items-center text-center">
-      <EntityAvatar
-        className="size-16! self-center"
-        id={members.get(value)?.userId ?? value}
-        image={members.get(value)?.image}
-      />
-      <FieldLabel className="justify-center" htmlFor={id}>
-        {label}
-      </FieldLabel>
-      <NativeSelect id={id} onChange={(event) => set(event.currentTarget.value)} value={value}>
+    <ReceiptLine htmlFor={id} label={label}>
+      <NativeSelect
+        className={lineSelect}
+        id={id}
+        onChange={(event) => set(event.currentTarget.value)}
+        value={value}
+      >
         {[...members.values()]
           .filter((member) => active.includes(member) || member.id === value)
           .map((member) => (
@@ -174,46 +186,63 @@ const Payment = (given: {
             </NativeSelectOption>
           ))}
       </NativeSelect>
-    </Field>
+    </ReceiptLine>
+  );
+  const face = (id: string) => (
+    <EntityAvatar
+      className="size-16"
+      id={members.get(id)?.userId ?? id}
+      image={members.get(id)?.image}
+    />
   );
 
   return (
     <Page narrow>
       <TopBar
         back={{ params: { groupId: group.id }, to: "/groups/$groupId/settle" }}
+        close
         title="Record a payment"
       />
-      <form className="mt-8" onSubmit={submit}>
-        <FieldGroup className="gap-7">
-          <div className="flex items-center gap-3">
-            {picker("From", "from", from, setFrom)}
-            <ArrowRightIcon className="size-6 shrink-0 text-muted-foreground" weight="bold" />
-            {picker("To", "to", to, setTo)}
-          </div>
-          <div className="@container rounded-[2rem] bg-card p-5">
-            <label className="text-sm font-semibold" htmlFor="amount">
+      <form className="mt-6 pb-10" onSubmit={submit}>
+        <FieldGroup>
+          <Receipt className="@container">
+            <div className="flex items-center justify-center gap-4 pt-2">
+              {face(from)}
+              <Button
+                aria-label="Swap who paid"
+                className="bg-background"
+                onClick={() => {
+                  setFrom(to);
+                  setTo(from);
+                }}
+                size="icon"
+                variant="ghost"
+              >
+                <ArrowRightIcon weight="bold" />
+              </Button>
+              {face(to)}
+            </div>
+            <label className="mt-6 block text-center text-muted-foreground" htmlFor="amount">
               Amount in {group.currency}
             </label>
-            <input
-              autoComplete="off"
-              className="mt-2 w-full min-w-0 bg-transparent type-display tabular-nums outline-none placeholder:text-muted-foreground/40"
-              id="amount"
-              inputMode="decimal"
-              onChange={(event) => setText(event.currentTarget.value)}
-              placeholder="0"
-              style={{ fontSize: `min(4.5rem, ${130 / Math.max(5, text.length)}cqw)` }}
+            <AmountInput
+              autoFocus={!given.amount}
+              className="mt-2 mb-6 text-center"
+              onChange={setText}
               value={text}
             />
-          </div>
-          <Field>
-            <FieldLabel htmlFor="date">Date</FieldLabel>
-            <Input
-              id="date"
-              onChange={(event) => setDate(event.currentTarget.value || today())}
-              type="date"
-              value={date}
-            />
-          </Field>
+            {picker("Paid by", "from", from, setFrom)}
+            {picker("Paid to", "to", to, setTo)}
+            <ReceiptLine htmlFor="date" label="Date">
+              <Input
+                className={lineInput}
+                id="date"
+                onChange={(event) => setDate(event.currentTarget.value || today())}
+                type="date"
+                value={date}
+              />
+            </ReceiptLine>
+          </Receipt>
           {failure ? (
             <Alert variant="destructive">
               <AlertTitle>{failure}</AlertTitle>
@@ -221,13 +250,6 @@ const Payment = (given: {
           ) : null}
           <Button disabled={busy} size="lg" type="submit">
             Save payment
-          </Button>
-          <Button
-            onClick={() => navigate({ params: { groupId: group.id }, to: "/groups/$groupId" })}
-            size="lg"
-            variant="ghost"
-          >
-            Cancel
           </Button>
         </FieldGroup>
       </form>
