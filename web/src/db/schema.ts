@@ -1,0 +1,137 @@
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+import type { Amounts, Item } from "../lib/money/split";
+import { user } from "./auth-schema";
+
+export const SPLIT_MODES = ["equal", "exact", "percent", "shares", "items"] as const;
+export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
+
+export const group = sqliteTable("group", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  currency: text("currency").notNull(),
+  /** Settle up with the fewest payments, rather than exactly who paid for whom. */
+  simplify: integer("simplify", { mode: "boolean" }).notNull(),
+  /** Just two people, listed under Friends. */
+  direct: integer("direct", { mode: "boolean" }).notNull(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id),
+  inviteToken: text("invite_token").notNull().unique(),
+  /** Goes up by one with every write to the group. NOT NULL is what makes `lockGroup` work. */
+  seq: integer("seq").notNull(),
+  createdAt: integer("created_at").notNull(),
+  deletedAt: integer("deleted_at"),
+});
+
+export const member = sqliteTable(
+  "member",
+  {
+    id: text("id").primaryKey(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => group.id),
+    name: text("name").notNull(),
+    /** Empty until the person claims their place through the invite link. */
+    userId: text("user_id").references(() => user.id),
+    leftAt: integer("left_at"),
+  },
+  (table) => [
+    index("member_group_idx").on(table.groupId),
+    uniqueIndex("member_user_group_idx").on(table.userId, table.groupId),
+  ],
+);
+
+const moneyColumns = {
+  kind: text("kind", { enum: ["expense", "payment"] }).notNull(),
+  title: text("title").notNull(),
+  category: text("category").notNull(),
+  notes: text("notes").notNull(),
+  currency: text("currency").notNull(),
+  /** Whole minor units of `currency`. */
+  amount: integer("amount").notNull(),
+  /** The same total in the group's currency, fixed when the expense is saved. */
+  groupAmount: integer("group_amount").notNull(),
+  splitMode: text("split_mode", { enum: SPLIT_MODES }).notNull(),
+  paid: text("paid", { mode: "json" }).$type<Amounts>().notNull(),
+  owed: text("owed", { mode: "json" }).$type<Amounts>().notNull(),
+  /** What was typed in for percent and shares, so the editor can show it again. */
+  weights: text("weights", { mode: "json" }).$type<Amounts>(),
+  items: text("items", { mode: "json" }).$type<Item[]>(),
+};
+
+const historyColumns = {
+  createdBy: text("created_by").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  /** The change that last wrote this row. An edit names the one it was based on. */
+  lastOpId: text("last_op_id").notNull(),
+  seq: integer("seq").notNull(),
+  deletedAt: integer("deleted_at"),
+};
+
+export const expense = sqliteTable(
+  "expense",
+  {
+    id: text("id").primaryKey(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => group.id),
+    /** A calendar day, yyyy-mm-dd, the same in every time zone. */
+    date: text("date").notNull(),
+    ...moneyColumns,
+    ...historyColumns,
+  },
+  (table) => [index("expense_group_seq_idx").on(table.groupId, table.seq)],
+);
+
+export const recurring = sqliteTable(
+  "recurring",
+  {
+    id: text("id").primaryKey(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => group.id),
+    frequency: text("frequency", { enum: FREQUENCIES }).notNull(),
+    /** Every later date is counted from here, so the 31st returns after February. */
+    startDate: text("start_date").notNull(),
+    nextDate: text("next_date").notNull(),
+    ...moneyColumns,
+    ...historyColumns,
+  },
+  (table) => [
+    index("recurring_group_seq_idx").on(table.groupId, table.seq),
+    index("recurring_next_idx").on(table.nextDate),
+  ],
+);
+
+/** One day of exchange rates: how much of each currency one euro buys. */
+export const rate = sqliteTable("rate", {
+  date: text("date").primaryKey(),
+  rates: text("rates", { mode: "json" }).$type<Record<string, number>>().notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
+});
+
+/** Cloud AI calls. The row with an empty user counts the whole deployment. */
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    userId: text("user_id").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.day] })],
+);
+
+export type GroupRow = typeof group.$inferSelect;
+export type MemberRow = typeof member.$inferSelect;
+export type ExpenseRow = typeof expense.$inferSelect;
+export type RecurringRow = typeof recurring.$inferSelect;

@@ -1,0 +1,88 @@
+import { z } from "zod";
+
+import { FREQUENCIES, SPLIT_MODES } from "@/db/schema";
+
+/** The JSON contract of `POST /api/v1/ops`. The Android app sends the same shapes. */
+
+const MAX_AMOUNT = 1e13;
+const id = z.uuid();
+const name = z.string().trim().min(1).max(80);
+const currency = z.string().regex(/^[A-Z]{3}$/);
+const units = z.int().min(0).max(MAX_AMOUNT);
+const amounts = z.record(id, units);
+/** A repeating expense adds its date to the rule's id, so it can only ever be added once. */
+const expenseId = z
+  .string()
+  .regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(:\d{4}-\d\d-\d\d)?$/);
+
+const money = z.object({
+  amount: units.min(1),
+  category: z.string().min(1).max(30),
+  currency,
+  groupAmount: units.min(1),
+  items: z
+    .array(z.object({ amount: units, members: z.array(id).max(50), name: z.string().max(120) }))
+    .max(100)
+    .nullable(),
+  kind: z.enum(["expense", "payment"]),
+  notes: z.string().max(1000),
+  owed: amounts,
+  paid: amounts,
+  splitMode: z.enum(SPLIT_MODES),
+  title: z.string().trim().min(1).max(120),
+  weights: amounts.nullable(),
+});
+
+/** The `lastOpId` this change was made on top of, or null for something new. */
+const base = z.string().max(80).nullable();
+
+const expenseData = money.extend({ date: z.iso.date() });
+const recurringData = money.extend({
+  frequency: z.enum(FREQUENCIES),
+  nextDate: z.iso.date(),
+  startDate: z.iso.date(),
+});
+
+const op = z.discriminatedUnion("type", [
+  z.object({
+    currency,
+    direct: z.boolean(),
+    memberId: id,
+    name,
+    type: z.literal("group.create"),
+  }),
+  z.object({
+    name: name.optional(),
+    simplify: z.boolean().optional(),
+    type: z.literal("group.update"),
+  }),
+  z.object({ type: z.literal("group.delete") }),
+  z.object({ type: z.literal("group.resetInvite") }),
+  z.object({ id, name, type: z.literal("member.add") }),
+  z.object({ id, name, type: z.literal("member.update") }),
+  z.object({ id, type: z.literal("member.remove") }),
+  z.object({ base, data: expenseData, id: expenseId, type: z.literal("expense.put") }),
+  z.object({ base, id: expenseId, type: z.literal("expense.delete") }),
+  z.object({ base, data: recurringData, id, type: z.literal("recurring.put") }),
+  z.object({ base, id, type: z.literal("recurring.delete") }),
+]);
+
+export const MAX_OPS = 25;
+
+export const opsRequest = z.object({
+  groupId: id,
+  /** Made once per change and kept across retries. */
+  key: id,
+  ops: z.array(op).min(1).max(MAX_OPS),
+});
+
+export const syncRequest = z.object({
+  /** Group id to the last `seq` this device has. */
+  cursors: z.record(id, z.int().min(0)),
+});
+
+export type Op = z.infer<typeof op>;
+export type OpsRequest = z.infer<typeof opsRequest>;
+export type MoneyData = z.infer<typeof money>;
+export type ExpenseData = z.infer<typeof expenseData>;
+export type RecurringData = z.infer<typeof recurringData>;

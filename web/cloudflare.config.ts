@@ -1,19 +1,23 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 import pkg from "./package.json" with { type: "json" };
+import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
 export default defineConfig({
   worker: {
     name: "billicious",
     compatibilityDate: "2026-12-01",
     compatibilityFlags: ["nodejs_compat"],
-    entrypoint: "@tanstack/react-start/server-entry",
+    entrypoint,
     assets: {
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*", "/_serverFn/*"],
     },
     // Invite links carry secret tokens, which do not belong in logs.
     observability: { enabled: true, redactQueryString: true },
+    exports: { UserHub: exports.durableObject({ storage: "sqlite" }) },
+    // Adds repeating expenses. Hourly, so one free run never has too many to add.
+    triggers: [triggers.scheduled({ schedule: "5 * * * *" })],
     env: {
       // The ID lives in package.json, shared with the db:migrate scripts.
       DB: bindings.d1({ id: pkg.config.d1, name: "billicious" }),

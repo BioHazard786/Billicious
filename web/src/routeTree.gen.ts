@@ -14,6 +14,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
+import { Route as ApiV1OpsRouteImport } from './routes/api/v1/ops'
+import { Route as ApiV1SyncRouteImport } from './routes/api/v1/sync'
+import { Route as ApiV1InvitesTokenRouteImport } from './routes/api/v1/invites.$token'
+import { Route as ApiV1RatesDateRouteImport } from './routes/api/v1/rates.$date'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +44,26 @@ const ApiV1ConfigRoute = ApiV1ConfigRouteImport.update({
   path: '/api/v1/config',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1OpsRoute = ApiV1OpsRouteImport.update({
+  id: '/api/v1/ops',
+  path: '/api/v1/ops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SyncRoute = ApiV1SyncRouteImport.update({
+  id: '/api/v1/sync',
+  path: '/api/v1/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1InvitesTokenRoute = ApiV1InvitesTokenRouteImport.update({
+  id: '/api/v1/invites/$token',
+  path: '/api/v1/invites/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1RatesDateRoute = ApiV1RatesDateRouteImport.update({
+  id: '/api/v1/rates/$date',
+  path: '/api/v1/rates/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +71,10 @@ export interface FileRoutesByFullPath {
   '/preview': typeof PreviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/ops': typeof ApiV1OpsRoute
+  '/api/v1/sync': typeof ApiV1SyncRoute
+  '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +82,10 @@ export interface FileRoutesByTo {
   '/preview': typeof PreviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/ops': typeof ApiV1OpsRoute
+  '/api/v1/sync': typeof ApiV1SyncRoute
+  '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,14 +94,45 @@ export interface FileRoutesById {
   '/preview': typeof PreviewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/ops': typeof ApiV1OpsRoute
+  '/api/v1/sync': typeof ApiV1SyncRoute
+  '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
+  '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/preview' | '/api/auth/$' | '/api/v1/config'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/preview'
+    | '/api/auth/$'
+    | '/api/v1/config'
+    | '/api/v1/ops'
+    | '/api/v1/sync'
+    | '/api/v1/invites/$token'
+    | '/api/v1/rates/$date'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/preview' | '/api/auth/$' | '/api/v1/config'
+  to:
+    | '/'
+    | '/login'
+    | '/preview'
+    | '/api/auth/$'
+    | '/api/v1/config'
+    | '/api/v1/ops'
+    | '/api/v1/sync'
+    | '/api/v1/invites/$token'
+    | '/api/v1/rates/$date'
   id:
-    '__root__' | '/' | '/login' | '/preview' | '/api/auth/$' | '/api/v1/config'
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/preview'
+    | '/api/auth/$'
+    | '/api/v1/config'
+    | '/api/v1/ops'
+    | '/api/v1/sync'
+    | '/api/v1/invites/$token'
+    | '/api/v1/rates/$date'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -78,6 +141,10 @@ export interface RootRouteChildren {
   PreviewRoute: typeof PreviewRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ConfigRoute: typeof ApiV1ConfigRoute
+  ApiV1OpsRoute: typeof ApiV1OpsRoute
+  ApiV1SyncRoute: typeof ApiV1SyncRoute
+  ApiV1InvitesTokenRoute: typeof ApiV1InvitesTokenRoute
+  ApiV1RatesDateRoute: typeof ApiV1RatesDateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,6 +184,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/ops': {
+      id: '/api/v1/ops'
+      path: '/api/v1/ops'
+      fullPath: '/api/v1/ops'
+      preLoaderRoute: typeof ApiV1OpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/sync': {
+      id: '/api/v1/sync'
+      path: '/api/v1/sync'
+      fullPath: '/api/v1/sync'
+      preLoaderRoute: typeof ApiV1SyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/invites/$token': {
+      id: '/api/v1/invites/$token'
+      path: '/api/v1/invites/$token'
+      fullPath: '/api/v1/invites/$token'
+      preLoaderRoute: typeof ApiV1InvitesTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/rates/$date': {
+      id: '/api/v1/rates/$date'
+      path: '/api/v1/rates/$date'
+      fullPath: '/api/v1/rates/$date'
+      preLoaderRoute: typeof ApiV1RatesDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -126,6 +221,10 @@ const rootRouteChildren: RootRouteChildren = {
   PreviewRoute: PreviewRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ConfigRoute: ApiV1ConfigRoute,
+  ApiV1OpsRoute: ApiV1OpsRoute,
+  ApiV1SyncRoute: ApiV1SyncRoute,
+  ApiV1InvitesTokenRoute: ApiV1InvitesTokenRoute,
+  ApiV1RatesDateRoute: ApiV1RatesDateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

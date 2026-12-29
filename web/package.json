@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "deploy": "bun run build && cf deploy --prebuilt",
     "test": "bun test",
+    "smoke": "bun scripts/smoke.ts",
     "lint": "bun lint --no-script",
     "fmt": "bun fmt --no-script",
     "check": "bun check",
