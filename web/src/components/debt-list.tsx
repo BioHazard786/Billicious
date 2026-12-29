@@ -1,4 +1,6 @@
+import { BellRingingIcon, CheckIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { useCurrentGroup } from "@/components/group-context";
 import { CardCat } from "@/components/card-cat";
@@ -11,8 +13,12 @@ import { EntityAvatar } from "@/components/entity-avatar";
 import { nameIn } from "@/components/expense-row";
 import { FitAmount } from "@/components/fit-amount";
 import { AvatarGroup } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemGroup, ItemMedia } from "@/components/ui/item";
+import { toast } from "@/components/ui/toast";
+import { ApiFailure, api, describeError } from "@/lib/api";
 import { formatMoney } from "@/lib/money/format";
+import { inviteLink, shareReminder } from "@/lib/share";
 import type { GroupData } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
@@ -65,11 +71,11 @@ const OwnDebt = ({
   const other = members.get(isPaying ? to : from);
   const cats = isPaying ? PAYING : PAID;
   return (
-    <li className="pt-14">
+    <li className="relative pt-14">
       <Item
         className={cn(
           "relative flex-col flex-nowrap items-stretch gap-5 p-5 [a]:hover:bg-[color-mix(in_oklab,var(--surface),currentColor_8%)]",
-          isPaying ? "tone-flip" : "tone",
+          isPaying ? "tone-flip" : "tone pb-20",
         )}
         render={
           <Link
@@ -95,7 +101,55 @@ const OwnDebt = ({
           <FitAmount size={2.75}>{formatMoney(amount, group.currency)}</FitAmount>
         </span>
       </Item>
+      {isPaying ? null : <RemindButton memberId={from} />}
     </li>
+  );
+};
+
+/** Lies on top of the block, because a link can't hold a button. */
+const RemindButton = ({ memberId }: { memberId: string }) => {
+  const { group, members } = useCurrentGroup();
+  const other = members.get(memberId);
+  const [state, setState] = useState<"busy" | "done" | "ready">("ready");
+
+  const remind = async () => {
+    setState("busy");
+    try {
+      const { sent } = other?.userId
+        ? await api<{ sent: boolean }>("POST", `groups/${group.id}/remind`, { memberId })
+        : { sent: false };
+      if (sent) {
+        toast.add({ title: `${other?.name} got a reminder`, type: "success" });
+        setState("done");
+        return;
+      }
+      await shareReminder(
+        group.direct ? "Could you settle up?" : `Could you settle up in “${group.name}”?`,
+        other?.userId ? `${location.origin}/groups/${group.id}` : inviteLink(group.inviteToken),
+      );
+      setState("ready");
+    } catch (error) {
+      const isDone = error instanceof ApiFailure && error.code === "reminded";
+      toast.add({ title: describeError(error), type: isDone ? "info" : "error" });
+      setState(isDone ? "done" : "ready");
+    }
+  };
+
+  return (
+    <Button
+      aria-label={`Remind ${other?.name}`}
+      className="absolute bottom-5 left-5 tone-flip"
+      disabled={state !== "ready"}
+      onClick={remind}
+      variant={null}
+    >
+      {state === "done" ? (
+        <CheckIcon data-icon="inline-start" weight="bold" />
+      ) : (
+        <BellRingingIcon data-icon="inline-start" weight="bold" />
+      )}
+      {state === "done" ? "Reminded" : "Remind"}
+    </Button>
   );
 };
 

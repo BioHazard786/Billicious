@@ -17,8 +17,9 @@ import { balancesOf, type Amounts } from "@/lib/money/split";
 import type { MoneyData, Op, OpsRequest } from "@/lib/ops";
 
 import { ApiError, type SessionUser } from "./http";
-import { pingUsers } from "./hub";
+import { tellUsers } from "./hub";
 import { lockGroup, runBatch, withRetry, type Statement } from "./lock";
+import { noticesOf, type News } from "./notices";
 import { isOpenInvite } from "./people";
 
 export const MAX_MEMBERS = 50;
@@ -58,6 +59,8 @@ interface State {
   /** Those asked to join in this request who do have an account. */
   invitees: Set<string>;
   members: Map<string, MemberRow>;
+  /** What the others should hear about. */
+  news: News[];
   /** How many invites this person has sent that wait for an answer. */
   openInvites: number;
   rules: Map<string, RecurringRow>;
@@ -165,6 +168,7 @@ const invite = (
   state.openInvites += 1;
   const asking = { declinedAt: null, invitedBy: user.id, invitedUserId: userId };
   Object.assign(target, asking);
+  state.news.push({ userId, what: "invited" });
   return [db.update(member).set(asking).where(eq(member.id, target.id))];
 };
 
@@ -244,6 +248,7 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
         seq: change.seq,
       };
       state.expenses.set(op.id, row);
+      state.news.push({ row, what: before ? "changed" : "added" });
       return [
         before
           ? db.update(expense).set(row).where(eq(expense.id, op.id))
@@ -271,7 +276,8 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
     case "expense.delete":
     case "recurring.delete": {
       const isExpense = op.type === "expense.delete";
-      const row = (isExpense ? state.expenses : state.rules).get(op.id);
+      const old = isExpense ? state.expenses.get(op.id) : undefined;
+      const row = old ?? state.rules.get(op.id);
       if (!row || row.deletedAt || row.lastOpId === key) return [];
       checkBase(row, op.base);
       const changed = {
@@ -281,6 +287,7 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
         updatedBy: user.id,
       };
       Object.assign(row, changed);
+      if (old) state.news.push({ row: old, what: "deleted" });
       return [
         isExpense
           ? db
@@ -363,7 +370,7 @@ const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) =>
 
 /** Checks every operation, then writes all of them or none. */
 export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionUser) => {
-  const userIds = await withRetry(async () => {
+  const { notices, userIds } = await withRetry(async () => {
     const loaded = await load(groupId, ops);
     const change = { key, now: Date.now(), seq: (loaded.group?.seq ?? 0) + 1, user };
     const created = loaded.group ? undefined : newGroup(groupId, ops[0], change);
@@ -382,6 +389,7 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       expenses: byId(loaded.expenses),
       group: row,
       members,
+      news: [],
       rules: byId(loaded.rules),
     };
     const statements: Statement[] = [];
@@ -394,8 +402,16 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       ];
       if (first) await runBatch(first, ...rest);
     }
-    return [...active.map((place) => place.userId), ...asked, ...state.invitees];
+    return {
+      notices: noticesOf({
+        actor: user,
+        group: row,
+        members: [...members.values()],
+        news: state.news,
+      }),
+      userIds: [...active.map((place) => place.userId), ...asked, ...state.invitees],
+    };
   });
-  pingUsers(userIds);
+  tellUsers(userIds, notices);
   return { ok: true };
 };

@@ -2,6 +2,7 @@ import { redirect } from "@tanstack/react-router";
 
 import { clearAiSettings } from "./ai/settings";
 import { authClient } from "./auth-client";
+import { checkPush, turnOffPush } from "./push";
 import { openStore, type CachedUser, type Store } from "./store/store";
 
 const KEY = "billicious-user";
@@ -31,6 +32,7 @@ export const enterApp = async (path: string): Promise<Store> => {
       rememberUser(user);
     }
     opening = openStore(user);
+    checkPush(user.id).catch(console.warn);
     // Signing out in another tab must not leave this one open.
     window.addEventListener("storage", (event) => {
       if (event.key === KEY && event.newValue === null) location.assign("/login");
@@ -41,6 +43,8 @@ export const enterApp = async (path: string): Promise<Store> => {
 
 /** Ends the session, then removes everything saved on this device. */
 export const leaveApp = async (store: Store) => {
+  // First, because the server only forgets this device for someone who is signed in.
+  await turnOffPush().catch(console.warn);
   const { error } = await authClient.signOut();
   if (error) throw new Error(error.message);
   localStorage.removeItem(KEY);

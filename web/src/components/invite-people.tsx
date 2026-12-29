@@ -8,7 +8,7 @@ import { PersonPicker } from "@/components/person-picker";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { describeError } from "@/lib/api";
-import { shareInvite } from "@/lib/share-invite";
+import { shareInvite } from "@/lib/share";
 import { addMember, inviteTo, type NewPerson } from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";
 import type { Member } from "@/lib/store/store";

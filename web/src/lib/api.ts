@@ -15,7 +15,11 @@ export class ApiFailure extends Error {
   }
 }
 
-export const api = async <T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> => {
+export const api = async <T>(
+  method: "DELETE" | "GET" | "POST",
+  path: string,
+  body?: unknown,
+): Promise<T> => {
   const response = await fetch(`/api/v1/${path}`, {
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "Content-Type": "application/json" },
@@ -40,6 +44,7 @@ const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   not_allowed: "Only the group’s owner can do that.",
   not_found: "This group is gone, or you’re no longer in it.",
   not_settled: "They still owe or are owed money. Settle up first.",
+  reminded: "You already reminded them today.",
   signed_out: "Sign in again to continue.",
   too_many_invites: "You have too many open invites. Wait for some answers first.",
   unavailable: "That isn’t available right now. Try again later.",

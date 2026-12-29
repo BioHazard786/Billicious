@@ -425,6 +425,35 @@ await check("a no is final, and an invite can be taken back", async () => {
   assert.equal((await sara.sync()).invites.length, 0);
 });
 
+await check("reminders go to people with a device, once a day", async () => {
+  const { id, place } = await groupWith("Sara");
+  const remind = (from: typeof ali, memberId = place) =>
+    from.call("POST", `groups/${id}/remind`, { memberId });
+  assert.deepEqual((await remind(ali)).body, { sent: false });
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: true })).status, 200);
+  assert.equal((await remind(outsider)).status, 404);
+
+  const keys = { auth: "auth", p256dh: "p256dh" };
+  const subscribe = (endpoint: string) => sara.call("POST", "devices", { endpoint, keys });
+  for (const address of [
+    "https://example.com/push",
+    "http://fcm.googleapis.com/x",
+    "https://fcm.googleapis.com.example.com/x",
+    "https://127.0.0.1/x",
+  ]) {
+    assert.equal((await subscribe(address)).status, 422, address);
+  }
+  if (!(await sara.call("GET", "config")).body.push) return;
+  assert.deepEqual((await remind(ali)).body, { sent: false });
+  // These keys can't encrypt anything, so nothing leaves this computer.
+  const endpoint = "https://fcm.googleapis.com/fcm/send/smoke";
+  assert.equal((await subscribe(endpoint)).status, 200);
+  assert.deepEqual((await remind(ali)).body, { sent: true });
+  assert.equal((await remind(ali)).body.error, "reminded");
+  assert.equal((await sara.call("DELETE", "devices", { endpoint })).status, 200);
+  assert.deepEqual((await remind(ali)).body, { sent: false });
+});
+
 await check("exchange rates arrive and are kept", async () => {
   const { body, status } = await ali.call("GET", "rates/2026-12-01");
   assert.equal(status, 200);

@@ -14,8 +14,11 @@ const { count, size, warnings } = await generateSW({
     "**/{inter,archivo}-{cyrillic,greek,vietnamese,extra}*",
     // Only for people who scan a receipt. Kept after the first scan, see below.
     "assets/{ocr.worker,ort-wasm}*",
+    // The browser keeps it with the service worker.
+    "push.js",
   ],
   globPatterns: ["**/*.{html,js,css,woff2,png,wasm,webmanifest}"],
+  importScripts: ["/push.js"],
   inlineWorkboxRuntime: true,
   navigateFallback: "/index.html",
   navigateFallbackDenylist: [/^\/api\//, /^\/_serverFn\//],

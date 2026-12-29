@@ -27,6 +27,9 @@ export default defineConfig({
       // Leave both empty to hide the Google button.
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      // Leave both empty to go without notifications. `bun run push:keys` makes a pair.
+      VAPID_PUBLIC_KEY: bindings.secret(),
+      VAPID_PRIVATE_KEY: bindings.secret(),
     },
   },
 });

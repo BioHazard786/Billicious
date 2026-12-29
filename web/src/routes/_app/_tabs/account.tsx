@@ -12,6 +12,7 @@ import { ActionRow, actionRow } from "@/components/action-row";
 import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
+import { NotificationSwitch } from "@/components/notification-switch";
 import { Page, SearchButton } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -22,6 +23,8 @@ import { toggleTheme } from "@/lib/display";
 import { leaveApp } from "@/lib/session";
 import { useMe, useStore, useStoreStatus } from "@/lib/store/hooks";
 import { describeDevice } from "@/lib/user-agent";
+
+import type { Config } from "../../api/v1/config";
 
 export const Route = createFileRoute("/_app/_tabs/account")({ component: Account });
 
@@ -39,6 +42,12 @@ function Account() {
   const { online, pending } = useStoreStatus();
   const { user } = store;
   const me = useMe();
+  const [config, setConfig] = useState<Config | null>(null);
+
+  useEffect(() => {
+    // The rest of the page works without it.
+    if (online) api<Config>("GET", "config").then(setConfig, console.warn);
+  }, [online]);
 
   return (
     <Page narrow>
@@ -60,7 +69,13 @@ function Account() {
         </Link>
       ) : null}
 
-      {online ? <WaysToSignIn /> : null}
+      {online ? <WaysToSignIn hasGoogle={config?.google ?? false} /> : null}
+
+      {config?.push ? (
+        <Section title="Notifications">
+          <NotificationSwitch pushKey={config.push} userId={user.id} />
+        </Section>
+      ) : null}
 
       <Section title="Look">
         <div className="-mx-2">
@@ -101,20 +116,17 @@ function Account() {
   );
 }
 
-const WaysToSignIn = () => {
+const WaysToSignIn = ({ hasGoogle }: { hasGoogle: boolean }) => {
   const { data: passkeys, refetch } = authClient.useListPasskeys();
   const [google, setGoogle] = useState<"hidden" | "linked" | "unlinked">("hidden");
 
   useEffect(() => {
-    void Promise.all([api<{ google: boolean }>("GET", "config"), authClient.listAccounts()]).then(
-      ([config, { data }]) => {
-        if (!config.google || !data) return;
-        setGoogle(data.some((account) => account.providerId === "google") ? "linked" : "unlinked");
-      },
-      // The rest of the page works without it.
-      console.warn,
-    );
-  }, []);
+    if (!hasGoogle) return;
+    void authClient.listAccounts().then(({ data }) => {
+      if (!data) return;
+      setGoogle(data.some((account) => account.providerId === "google") ? "linked" : "unlinked");
+    });
+  }, [hasGoogle]);
 
   const addPasskey = async () => {
     const { error } = await authClient.passkey.addPasskey({

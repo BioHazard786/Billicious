@@ -1,0 +1,66 @@
+import { expect, test } from "bun:test";
+
+import type { ExpenseRow } from "@/db/schema";
+
+import { noticesOf, type News } from "./notices";
+
+const group = { currency: "INR", direct: false, id: "g", name: "Goa" };
+const members = [
+  { id: "a", leftAt: null, userId: "ali" },
+  { id: "s", leftAt: null, userId: "sara" },
+  { id: "o", leftAt: null, userId: null },
+  { id: "z", leftAt: 1, userId: "zoe" },
+  { id: "n", leftAt: null, userId: "nour" },
+];
+const actor = { id: "ali", name: "Ali" };
+const row = (extra: Partial<ExpenseRow> = {}) =>
+  ({
+    amount: 90_000,
+    currency: "INR",
+    groupAmount: 90_000,
+    id: "e",
+    kind: "expense",
+    owed: { a: 30_000, o: 30_000, s: 30_000 },
+    paid: { a: 90_000 },
+    title: "Dinner",
+    ...extra,
+  }) as ExpenseRow;
+const bodies = (news: News[], by: typeof actor | null = actor) =>
+  Object.fromEntries(
+    [...noticesOf({ actor: by, group, members, news })].map(([id, { body }]) => [id, body]),
+  );
+
+test("tells only the others who are part of it, and what it means for them", () => {
+  expect(bodies([{ row: row(), what: "added" }])).toEqual({
+    sara: "Ali added “Dinner”. You owe ₹300.",
+  });
+  expect(bodies([{ row: row({ paid: { s: 90_000 } }), what: "changed" }])).toEqual({
+    sara: "Ali changed “Dinner”. You lent ₹600.",
+  });
+  expect(bodies([{ row: row({ owed: { a: 45_000, z: 45_000 } }), what: "added" }])).toEqual({});
+});
+
+test("a payment says who got the money", () => {
+  const paid = row({ kind: "payment", owed: { s: 90_000 }, paid: { a: 90_000 } });
+  expect(bodies([{ row: paid, what: "added" }])).toEqual({
+    sara: "Ali recorded that you got ₹900.",
+  });
+});
+
+test("many changes make one notification, and a repeating one has no author", () => {
+  const news: News[] = [
+    { row: row(), what: "added" },
+    { row: row(), what: "deleted" },
+  ];
+  expect(bodies(news)).toEqual({ sara: "Ali made 2 changes you’re part of." });
+  expect(bodies([{ row: row(), what: "added" }], null)).toEqual({
+    ali: "“Dinner” was added. You lent ₹600.",
+    sara: "“Dinner” was added. You owe ₹300.",
+  });
+});
+
+test("an invite reaches someone who is not in the group", () => {
+  expect(bodies([{ userId: "maya", what: "invited" }])).toEqual({
+    maya: "Open Billicious to answer.",
+  });
+});

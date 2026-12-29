@@ -339,7 +339,10 @@ export const openStore = async (user: CachedUser) => {
 
 export type Store = Awaited<ReturnType<typeof openStore>>;
 
-/** Hears from the server when someone changes a shared group. Returns a function that stops it. */
+/**
+ * Hears from the server when someone changes a shared group. Returns a function that stops it.
+ * Connected only while the app is on screen: otherwise the server sends a notification instead.
+ */
 const listen = (onChange: () => void) => {
   let socket: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -348,9 +351,14 @@ const listen = (onChange: () => void) => {
 
   const connect = () => {
     clearTimeout(retry);
-    if (stopped || !navigator.onLine || (socket && socket.readyState <= WebSocket.OPEN)) return;
+    if (stopped || !navigator.onLine || document.visibilityState === "hidden") return;
+    if (socket && socket.readyState <= WebSocket.OPEN) return;
     socket = new WebSocket(`${location.origin.replace("http", "ws")}/api/v1/live`);
-    socket.onopen = () => (wait = 1000);
+    socket.onopen = () => {
+      wait = 1000;
+      // Something may have changed just before it opened.
+      onChange();
+    };
     socket.onmessage = ({ data }) => {
       if (data === "sync") onChange();
     };
@@ -366,6 +374,7 @@ const listen = (onChange: () => void) => {
   }, 45_000);
   const wake = () => {
     if (document.visibilityState === "visible") connect();
+    else socket?.close();
   };
   addEventListener("online", wake);
   document.addEventListener("visibilitychange", wake);

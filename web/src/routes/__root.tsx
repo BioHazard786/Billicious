@@ -5,6 +5,7 @@ import {
   ScriptOnce,
   Scripts,
   createRootRoute,
+  useRouter,
 } from "@tanstack/react-router";
 
 import { useEffect } from "react";
@@ -68,12 +69,22 @@ export const Route = createRootRoute({
 });
 
 function RootLayout() {
+  const router = useRouter();
   useEffect(() => {
     const system = matchMedia("(prefers-color-scheme: dark)");
     syncThemeColor();
     system.addEventListener("change", syncThemeColor);
     return () => system.removeEventListener("change", syncThemeColor);
   }, []);
+
+  // A tap on a notification while the app is open. See `public/push.js`.
+  useEffect(() => {
+    const open = ({ data }: MessageEvent<{ type?: string; url?: string } | null>) => {
+      if (data?.type === "open" && data.url) void router.navigate({ href: data.url });
+    };
+    navigator.serviceWorker?.addEventListener("message", open);
+    return () => navigator.serviceWorker?.removeEventListener("message", open);
+  }, [router]);
 
   useEffect(() => {
     if (!import.meta.env.PROD) return;

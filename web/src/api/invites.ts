@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { group, member, type GroupRow, type MemberRow } from "@/db/schema";
 
 import { ApiError, type SessionUser } from "./http";
-import { pingUsers } from "./hub";
+import { tellUsers } from "./hub";
 import { lockGroup, runBatch, withRetry } from "./lock";
 import { MAX_MEMBERS, NO_INVITE, isInvited } from "./ops";
 import { isOpenInvite } from "./people";
@@ -87,8 +87,20 @@ const enter = async (
   );
 };
 
-const tell = (members: MemberRow[], user: SessionUser) =>
-  pingUsers([...members.map((person) => person.userId), user.id]);
+/** Everyone's app syncs. Whoever sent the invite also hears that it worked. */
+const tell = (found: GroupRow, members: MemberRow[], user: SessionUser, joined: boolean) => {
+  const inviter = members.find((person) => isInvited(person, user.id))?.invitedBy;
+  const notice = {
+    body: found.direct ? "You can split bills together now." : `${user.name} joined.`,
+    tag: found.id,
+    title: found.direct ? `${user.name} said yes` : found.name,
+    url: `/groups/${found.id}`,
+  };
+  tellUsers(
+    [...members.map((person) => person.userId), user.id],
+    inviter && joined ? new Map([[inviter, notice]]) : undefined,
+  );
+};
 
 export const join = async (token: string, memberId: string | null, user: SessionUser) => {
   const { group: found, members } = await withRetry(async () => {
@@ -97,7 +109,7 @@ export const join = async (token: string, memberId: string | null, user: Session
     await enter(opened.group, opened.members, memberId ?? kept?.id ?? null, user);
     return opened;
   });
-  tell(members, user);
+  tell(found, members, user, true);
   return { groupId: found.id };
 };
 
@@ -129,6 +141,6 @@ export const answer = async (memberId: string, accept: boolean, user: SessionUse
     }
     return { group: asked.group, members: people };
   });
-  tell(members, user);
+  tell(found, members, user, accept);
   return { groupId: found.id };
 };

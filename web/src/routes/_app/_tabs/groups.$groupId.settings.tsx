@@ -28,7 +28,7 @@ import { toast } from "@/components/ui/toast";
 import { describeError } from "@/lib/api";
 import { exportCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/money/format";
-import { shareInvite } from "@/lib/share-invite";
+import { shareInvite } from "@/lib/share";
 import { showDate } from "@/lib/show-date";
 import { deleteRule, renameMember, updateGroup } from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";

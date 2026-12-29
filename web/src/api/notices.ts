@@ -1,0 +1,88 @@
+import type { ExpenseRow, GroupRow, MemberRow } from "@/db/schema";
+import { formatMoney } from "@/lib/money/format";
+import { netOf } from "@/lib/money/split";
+
+/** What a notification says, and what opens when it is tapped. */
+export interface Notice {
+  body: string;
+  /** A newer notification with the same tag takes the place of the older one. */
+  tag: string;
+  title: string;
+  url: string;
+}
+
+/** Something that happened in a group and that someone else may want to hear about. */
+export type News =
+  { row: ExpenseRow; what: "added" | "changed" | "deleted" } | { userId: string; what: "invited" };
+
+const sentence = (
+  { row, what }: Extract<News, { row: ExpenseRow }>,
+  memberId: string,
+  who: string | null,
+  currency: string,
+) => {
+  const net = netOf(row)[memberId] ?? 0;
+  const money = formatMoney(Math.abs(net), currency);
+  if (row.kind === "payment") {
+    const total = formatMoney(row.amount, row.currency);
+    if (what !== "added") return `${who} ${what} a payment of ${total}.`;
+    return net < 0
+      ? `${who} recorded that you got ${total}.`
+      : `${who} recorded that you paid ${total}.`;
+  }
+  const did = who ? `${who} ${what} “${row.title}”.` : `“${row.title}” was added.`;
+  if (what === "deleted" || net === 0) return did;
+  return `${did} You ${net > 0 ? "lent" : "owe"} ${money}.`;
+};
+
+/** One notification for each person who is part of what happened, never for whoever did it. */
+export const noticesOf = ({
+  actor,
+  group,
+  members,
+  news,
+}: {
+  /** Null when the app did it by itself. */
+  actor: { id: string; name: string } | null;
+  group: Pick<GroupRow, "currency" | "direct" | "id" | "name">;
+  members: Pick<MemberRow, "id" | "leftAt" | "userId">[];
+  news: News[];
+}) => {
+  const notices = new Map<string, Notice>();
+  const who = actor?.name ?? null;
+  // A tab between two people has no name worth showing: each of them calls it after the other.
+  const title = group.direct ? (who ?? "Billicious") : group.name;
+
+  for (const item of news) {
+    if (item.what === "invited") {
+      notices.set(item.userId, {
+        body: "Open Billicious to answer.",
+        tag: group.id,
+        title: group.direct
+          ? `${who} wants to share a tab with you`
+          : `${who} invites you to ${group.name}`,
+        url: "/",
+      });
+    }
+  }
+  const expenses = news.filter((item) => item.what !== "invited");
+  for (const { id, leftAt, userId } of members) {
+    if (!userId || leftAt !== null || userId === actor?.id) continue;
+    const mine = expenses.filter(({ row }) => id in row.paid || id in row.owed);
+    const [first, ...rest] = mine;
+    if (!first) continue;
+    const isAlone = rest.length === 0;
+    notices.set(userId, {
+      body: isAlone
+        ? sentence(first, id, who, group.currency)
+        : `${who ?? "Billicious"} made ${mine.length} changes you’re part of.`,
+      tag: group.id,
+      title,
+      url:
+        isAlone && first.what !== "deleted"
+          ? `/groups/${group.id}/expenses/${first.row.id}`
+          : `/groups/${group.id}`,
+    });
+  }
+  return notices;
+};

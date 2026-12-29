@@ -16,6 +16,7 @@
     "lint": "bun lint --no-script",
     "fmt": "bun fmt --no-script",
     "check": "bun check",
+    "push:keys": "bun scripts/push-keys.ts",
     "auth:generate": "auth generate --config src/lib/auth.cli.ts --output src/db/auth-schema.ts -y",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply $npm_package_config_d1 --local --dir drizzle --persist-to .cloudflare/state",
@@ -24,6 +25,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@better-auth/passkey": "^1.7.32",
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/inter": "^6.0.1",
     "@journeyapps/wa-sqlite": "1.7.2",
