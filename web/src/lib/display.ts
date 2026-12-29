@@ -17,11 +17,14 @@ const save = (key: string, value?: string) => {
   }
 };
 
-/** Matches the browser's own bar to the page. */
+/** Matches the browser's own bar to the page, or to the poster at the top of it. */
 export const syncThemeColor = () =>
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+    ?.setAttribute(
+      "content",
+      getComputedStyle(document.querySelector("[data-poster]") ?? document.body).backgroundColor,
+    );
 
 export const toggleTheme = () => {
   const { dataset } = document.documentElement;

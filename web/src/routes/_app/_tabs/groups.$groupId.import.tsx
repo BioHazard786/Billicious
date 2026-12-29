@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { EntityAvatar } from "@/components/entity-avatar";
 import { useCurrentGroup } from "@/components/group-context";
-import { GroupGate } from "@/components/group-gate";
-import { Page, TopBar } from "@/components/page";
+import { useLeave } from "@/components/overlay";
+import { BackBar, Page } from "@/components/page";
 import { Receipt } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,8 @@ import { showDate } from "@/lib/show-date";
 import { addExpenses, addMember } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
 
-export const Route = createFileRoute("/_app/groups/$groupId/import")({
-  component: () => (
-    <GroupGate>
-      <Import />
-    </GroupGate>
-  ),
+export const Route = createFileRoute("/_app/_tabs/groups/$groupId/import")({
+  component: Import,
 });
 
 const NEW = "new";
@@ -39,6 +35,7 @@ function Import() {
   const store = useStore();
   const navigate = useNavigate();
   const { active, expenses, group } = useCurrentGroup();
+  const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId/settings" });
   const [file, setFile] = useState<
     NonNullable<ReturnType<typeof readSplitwise>> & { fileName: string }
   >();
@@ -149,12 +146,8 @@ function Import() {
 
   return (
     <Page narrow>
-      <TopBar
-        back={{ params: { groupId: group.id }, to: "/groups/$groupId/settings" }}
-        close
-        title="Import from Splitwise"
-      />
-      <div className="mt-6 flex flex-col gap-8 pb-10">
+      <BackBar isForm leave={leave} title="Import from Splitwise" />
+      <div className="flex flex-col gap-8 pb-8">
         {/* The input covers the area, so a file can also be dropped on it. */}
         <div className="relative flex items-center gap-4 rounded-3xl border-2 border-dashed border-input p-5 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">

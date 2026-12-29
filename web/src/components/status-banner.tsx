@@ -58,7 +58,7 @@ export const StatusBanner = () => {
   const path = useLocation({ select: (location) => location.pathname });
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 *:mt-4 empty:hidden sm:px-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 *:mt-4 empty:hidden has-[+main>[data-poster]]:pb-4 sm:px-6">
       {broken ? (
         <Alert variant="destructive">
           <WarningIcon weight="fill" />

@@ -2,7 +2,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { BalanceText } from "@/components/balance-text";
-import NoContent from "@/components/cats/no-content";
+import Waving from "@/components/cats/waving";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { ListHeading, Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/u
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { groupTitle, useSummaries, type GroupSummary } from "@/lib/store/hooks";
 import type { Member } from "@/lib/store/store";
+
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/friends")({ component: Friends });
 
@@ -98,19 +100,20 @@ function Friends() {
     <Page>
       <PageTitle title="Friends">
         <Link
-          className={buttonVariants({ variant: "secondary" })}
-          search={{ friend: true }}
-          to="/groups/new"
+          aria-label="Add a friend"
+          className={cn(buttonVariants({ variant: "secondary" }), "max-sm:size-10 max-sm:p-0")}
+          search={{ open: "friend" }}
+          to="."
         >
-          <PlusIcon data-icon="inline-start" weight="bold" />
-          Add a friend
+          <PlusIcon weight="bold" />
+          <span className="max-sm:hidden">Add a friend</span>
         </Link>
       </PageTitle>
       {friends.length === 0 ? (
         <Empty className="py-16">
           <EmptyHeader>
             <EmptyMedia>
-              <NoContent className="h-40 text-forest dark:text-lime" />
+              <Waving className="h-40 text-forest dark:text-lime" />
             </EmptyMedia>
             <EmptyDescription>
               People you share expenses with show up here, with what’s open between you.

@@ -1,10 +1,9 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 
 import { CurrencySelect } from "@/components/currency-select";
-import { Page, TopBar } from "@/components/page";
+import { OverlayBar } from "@/components/overlay";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -21,13 +20,8 @@ import { MAX_OPS } from "@/lib/ops";
 import { createGroup } from "@/lib/store/actions";
 import { useStore, useSummaries } from "@/lib/store/hooks";
 
-export const Route = createFileRoute("/_app/groups/new")({
-  component: NewGroup,
-  validateSearch: z.object({ friend: z.boolean().optional().catch(undefined) }),
-});
-
-function NewGroup() {
-  const { friend: isFriend = false } = Route.useSearch();
+/** Starts a group, or a running tab with one friend. */
+export const NewGroup = ({ isFriend }: { isFriend: boolean }) => {
   const store = useStore();
   const navigate = useNavigate();
   const [latest] = useSummaries();
@@ -65,13 +59,9 @@ function NewGroup() {
   };
 
   return (
-    <Page narrow>
-      <TopBar
-        back={{ to: isFriend ? "/friends" : "/" }}
-        close
-        title={isFriend ? "Add a friend" : "New group"}
-      />
-      <form className="mt-8" onSubmit={submit}>
+    <>
+      <OverlayBar title={isFriend ? "Add a friend" : "New group"} />
+      <form className="px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]" onSubmit={submit}>
         <FieldGroup>
           {failure ? (
             <Alert variant="destructive">
@@ -162,6 +152,6 @@ function NewGroup() {
           </Button>
         </FieldGroup>
       </form>
-    </Page>
+    </>
   );
-}
+};

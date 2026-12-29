@@ -1,13 +1,13 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 
 import { AmountInput } from "@/components/amount-input";
 import { CurrencySelect } from "@/components/currency-select";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
-import { Page, TopBar } from "@/components/page";
+import { useLeave } from "@/components/overlay";
+import { BackBar, Page } from "@/components/page";
 import { Receipt, ReceiptLine, lineInput, lineSelect } from "@/components/receipt";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { SmartFill } from "@/components/smart-fill";
@@ -43,8 +43,11 @@ const SEVERAL = "several";
 /** Adds an expense, or changes a saved one or a repeating rule. */
 export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recurring }) => {
   const store = useStore();
-  const navigate = useNavigate();
   const { active, group, me, members } = useCurrentGroup();
+  const leave = useLeave({
+    params: { groupId: group.id },
+    to: rule ? "/groups/$groupId/settings" : "/groups/$groupId",
+  });
   const saved = before ?? rule;
   // Editing starts from what is saved now. If it changes meanwhile, saving reports the conflict.
   const [original] = useState(saved);
@@ -137,11 +140,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
         );
       }
       toast.add({ title: original ? "Changes saved" : "Expense added", type: "success" });
-      await navigate({
-        params: { groupId: group.id },
-        replace: true,
-        to: rule ? "/groups/$groupId/settings" : "/groups/$groupId",
-      });
+      leave();
     } catch (error) {
       setFailure(describeError(error));
       setBusy(false);
@@ -151,23 +150,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const title = rule ? "Repeating expense" : original ? "Edit expense" : "Add expense";
   return (
     <Page narrow>
-      <TopBar
-        back={
-          before
-            ? {
-                params: { expenseId: before.id, groupId: group.id },
-                to: "/groups/$groupId/expenses/$expenseId",
-              }
-            : {
-                params: { groupId: group.id },
-                to: rule ? "/groups/$groupId/settings" : "/groups/$groupId",
-              }
-        }
-        close
-        title={title}
-      />
+      <BackBar isForm leave={leave} title={title} />
 
-      <form className="mt-6 pb-40" noValidate onSubmit={submit} ref={form}>
+      <form noValidate onSubmit={submit} ref={form}>
         <FieldGroup className="gap-7">
           {original ? null : (
             <SmartFill
@@ -390,8 +375,8 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
           </Field>
         </FieldGroup>
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/90 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-xl flex-col gap-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="sticky bottom-0 z-30 -mx-2 pt-6 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col gap-2 rounded-[2rem] frosted p-2">
             {failure ? (
               <Alert variant="destructive">
                 <AlertTitle>{failure}</AlertTitle>
@@ -400,15 +385,15 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               <p
                 className={
                   tried
-                    ? "text-center text-sm font-medium text-destructive"
-                    : "text-center text-sm text-muted-foreground"
+                    ? "pt-1.5 text-center text-sm font-medium text-destructive"
+                    : "pt-1.5 text-center text-sm"
                 }
                 role="status"
               >
                 {problem.message}
               </p>
             ) : money ? (
-              <p className="text-center text-sm font-medium tabular-nums">
+              <p className="pt-1.5 text-center text-sm font-medium tabular-nums">
                 {net === 0
                   ? "Your balance stays the same"
                   : `You ${net > 0 ? "lend" : "borrow"} ${formatMoney(Math.abs(net), draft.currency)}`}

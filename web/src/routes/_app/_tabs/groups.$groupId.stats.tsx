@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Bar,
   BarChart,
@@ -10,11 +10,12 @@ import {
   type BarShapeProps,
 } from "recharts";
 
-import NoContent from "@/components/cats/no-content";
+import Sipping from "@/components/cats/sipping";
 import { Segments } from "@/components/choices";
-import { CategoryCircle } from "@/components/expense-row";
+import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
-import { Page, TopBar } from "@/components/page";
+import { useLeave } from "@/components/overlay";
+import { BackBar, Page } from "@/components/page";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -24,9 +25,12 @@ import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { allocate } from "@/lib/money/split";
 import { showMonth } from "@/lib/show-date";
 import type { Expense } from "@/lib/store/store";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/stats")({ component: Stats });
 
+/** From here a band is tall enough for its amount to go big. */
+const BIG_SHARE = 0.25;
 const FEWEST_MONTHS = 6;
 const MOST_MONTHS = 12;
 
@@ -48,6 +52,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent" });
 
 function Stats() {
   const { expenses, group, me } = useCurrentGroup();
+  const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId" });
   const [scope, setScope] = useState<"everyone" | "mine">("mine");
   const [picked, setPicked] = useState<string | null>(null);
   const money = (amount: number) => formatMoney(amount, group.currency);
@@ -77,19 +82,19 @@ function Stats() {
 
   return (
     <Page narrow>
-      <TopBar back={{ params: { groupId: group.id }, to: "/groups/$groupId" }} title="Spending" />
+      <BackBar leave={leave} title="Spending" />
       {costs.length === 0 ? (
         <Empty className="py-16">
           <EmptyHeader>
             <EmptyMedia>
-              <NoContent className="h-40 text-forest dark:text-lime" />
+              <Sipping className="h-40 text-forest dark:text-lime" />
             </EmptyMedia>
             <EmptyDescription>Add an expense to see where the money goes.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
         <>
-          <div className="mt-6">
+          <div>
             <Segments
               label="Whose spending"
               onChange={setScope}
@@ -102,7 +107,9 @@ function Stats() {
           </div>
 
           <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-            <p className="type-display text-5xl tabular-nums">{money(sum(shown))}</p>
+            <p className="@container min-w-60 flex-1">
+              <FitAmount size={3.5}>{money(sum(shown))}</FitAmount>
+            </p>
             {/* The chart is mouse and touch only, so this is also its keyboard and screen reader version. */}
             <NativeSelect
               aria-label="Period"
@@ -201,31 +208,43 @@ function Stats() {
             {categories.length === 0 ? (
               <p className="py-4 text-muted-foreground">Nothing spent this month.</p>
             ) : (
-              <ul className="mt-2">
-                {categories.map(({ amount, category }) => (
-                  <li className="flex items-center gap-4 py-3" key={category}>
-                    <CategoryCircle category={category} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">
-                        {CATEGORIES[category].label}
+              <ul
+                className="mt-4 flex flex-col overflow-hidden rounded-[2rem]"
+                // Each band has room for its text, and 16rem are shared out by what was spent.
+                style={{
+                  minHeight: `${categories.length * 3.5 + Math.min(categories.length * 4, 16)}rem`,
+                }}
+              >
+                {categories.map(({ amount, category }) => {
+                  const { color, icon: Icon, label } = CATEGORIES[category];
+                  const share = amount / sum(shown);
+                  const isBig = share > BIG_SHARE;
+                  return (
+                    <li
+                      className={cn(
+                        "flex justify-between gap-x-3 px-5 tone",
+                        isBig ? "flex-col py-4" : "items-center",
+                      )}
+                      key={category}
+                      style={{ "--tone": color, flex: `${amount} 0 3.5rem` } as CSSProperties}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5 font-semibold">
+                        <Icon className="size-5 shrink-0" weight="bold" />
+                        <span className="truncate">{label}</span>
+                        <span className={cn("font-normal tabular-nums", isBig && "ml-auto")}>
+                          {percent.format(share)}
+                        </span>
                       </span>
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 block h-2 min-w-2 rounded-full"
-                        style={{
-                          backgroundColor: CATEGORIES[category].color,
-                          width: `${(amount / (categories[0]?.amount ?? amount)) * 100}%`,
-                        }}
-                      />
-                    </span>
-                    <span className="min-w-20 text-right tabular-nums">
-                      <span className="block font-semibold">{money(amount)}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {percent.format(amount / sum(shown))}
-                      </span>
-                    </span>
-                  </li>
-                ))}
+                      {isBig ? (
+                        <span className="@container">
+                          <FitAmount size={3.5}>{money(amount)}</FitAmount>
+                        </span>
+                      ) : (
+                        <span className="type-display text-xl tabular-nums">{money(amount)}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

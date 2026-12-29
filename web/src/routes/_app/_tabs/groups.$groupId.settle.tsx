@@ -10,11 +10,11 @@ import { DebtList } from "@/components/debt-list";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { nameIn } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
-import { GroupGate } from "@/components/group-gate";
-import { Page, TopBar } from "@/components/page";
+import { OverlayBar, useClose } from "@/components/overlay";
 import { Receipt, ReceiptLine, ReceiptWithCat, lineInput, lineSelect } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -27,12 +27,8 @@ import { showDate } from "@/lib/show-date";
 import { paymentData, saveExpense } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
 
-export const Route = createFileRoute("/_app/groups/$groupId/settle")({
-  component: () => (
-    <GroupGate>
-      <Settle />
-    </GroupGate>
-  ),
+export const Route = createFileRoute("/_app/_tabs/groups/$groupId/settle")({
+  component: Settle,
   validateSearch: z.object({
     amount: z.int().positive().optional().catch(undefined),
     from: z.string().optional().catch(undefined),
@@ -46,20 +42,22 @@ function Settle() {
   const search = Route.useSearch();
   const { debts, group, me, members } = useCurrentGroup();
   const [done, setDone] = useState<Paid>();
-  const params = { groupId: group.id };
-  const back = { params, to: "/groups/$groupId" } as const;
+  const close = useClose();
 
   if (done) {
     const isEven = debts.length === 0;
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-lime px-4 pt-48 pb-10">
+      <div
+        className="flex min-h-full flex-col items-center justify-center overflow-hidden bg-lime px-4 pt-48 pb-10"
+        data-lime
+      >
         <ReceiptWithCat
           cat={isEven ? Party : Cash}
           className="duration-700 ease-out motion-safe:animate-in motion-safe:slide-in-from-bottom-full"
         >
-          <h1 className="mb-6 type-display text-5xl sm:text-6xl">
+          <DialogTitle className="mb-6 type-display font-black text-5xl sm:text-6xl">
             {isEven ? "All settled" : "Payment saved"}
-          </h1>
+          </DialogTitle>
           <ReceiptLine label="Paid by">
             <span className="truncate font-semibold">{nameIn(members, done.from, me.id)}</span>
           </ReceiptLine>
@@ -74,11 +72,11 @@ function Settle() {
               {formatMoney(done.amount, group.currency)}
             </span>
           </ReceiptLine>
-          <Link {...back} className={buttonVariants({ className: "mt-5 w-full", size: "lg" })}>
-            Back to the group
-          </Link>
+          <Button className="mt-5 w-full" onClick={close} size="lg">
+            Done
+          </Button>
         </ReceiptWithCat>
-      </main>
+      </div>
     );
   }
   if (search.from && search.to) {
@@ -93,27 +91,29 @@ function Settle() {
     );
   }
   return (
-    <Page narrow>
-      <TopBar back={back} title="Settle up" />
-      {debts.length === 0 ? (
-        <Empty className="py-14">
-          <EmptyHeader>
-            <EmptyMedia>
-              <Party className="h-48 text-forest dark:text-lime" />
-            </EmptyMedia>
-            <EmptyDescription>Nobody owes anything here.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <>
-          <p className="mt-6 mb-4 text-muted-foreground">
-            Pay outside the app, then record it here. Pick who paid.
-          </p>
-          <DebtList />
-        </>
-      )}
-      <AnyPayment />
-    </Page>
+    <>
+      <OverlayBar title="Settle up" />
+      <div className="px-5 pb-8">
+        {debts.length === 0 ? (
+          <Empty className="py-14">
+            <EmptyHeader>
+              <EmptyMedia>
+                <Party className="h-48 text-forest dark:text-lime" />
+              </EmptyMedia>
+              <EmptyDescription>Nobody owes anything here.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <>
+            <p className="mb-4 text-muted-foreground">
+              Pay outside the app, then record it here. Pick who paid.
+            </p>
+            <DebtList replace />
+          </>
+        )}
+        <AnyPayment />
+      </div>
+    </>
   );
 }
 
@@ -126,6 +126,7 @@ const AnyPayment = () => {
     <Link
       className={buttonVariants({ className: "mt-6 w-full", size: "lg", variant: "secondary" })}
       params={{ groupId: group.id }}
+      replace
       search={{ from: first.id, to: second.id }}
       to="/groups/$groupId/settle"
     >
@@ -197,13 +198,12 @@ const Payment = (given: {
   );
 
   return (
-    <Page narrow>
-      <TopBar
+    <>
+      <OverlayBar
         back={{ params: { groupId: group.id }, to: "/groups/$groupId/settle" }}
-        close
         title="Record a payment"
       />
-      <form className="mt-6 pb-10" onSubmit={submit}>
+      <form className="px-5 pb-8" onSubmit={submit}>
         <FieldGroup>
           <Receipt className="@container">
             <div className="flex items-center justify-center gap-4 pt-2">
@@ -253,6 +253,6 @@ const Payment = (given: {
           </Button>
         </FieldGroup>
       </form>
-    </Page>
+    </>
   );
 };

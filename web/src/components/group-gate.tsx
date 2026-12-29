@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import Stop from "@/components/cats/stop";
 import { GroupContext, useGroupId } from "@/components/group-context";
@@ -12,18 +12,35 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
-import { useGroup, useStoreStatus } from "@/lib/store/hooks";
+import { Loader } from "@/components/ui/loader";
+import { useGroup, useStoreStatus, useTones } from "@/lib/store/hooks";
 
-/** Gives the screens of the group in the address their data, or says why there is none. */
-export const GroupGate = ({ children }: { children: ReactNode }) => {
-  const data = useGroup(useGroupId() ?? "");
+/** Gives the screens of a group their data and color, or says why there is none. */
+export const GroupGate = ({
+  children,
+  id,
+}: {
+  children: ReactNode;
+  /** When it isn't the group in the address. */
+  id?: string;
+}) => {
+  const current = useGroupId() ?? "";
+  const data = useGroup(id ?? current);
   const { loaded, online } = useStoreStatus();
-  if (data) return <GroupContext value={data}>{children}</GroupContext>;
+  const tones = useTones();
+  if (data) {
+    return (
+      <GroupContext value={data}>
+        <div className="contents" style={{ "--tone": tones.get(data.group.id) } as CSSProperties}>
+          {children}
+        </div>
+      </GroupContext>
+    );
+  }
   if (!loaded && online) {
     return (
       <main className="grid min-h-[60dvh] place-items-center">
-        <Spinner className="size-6" />
+        <Loader />
       </main>
     );
   }

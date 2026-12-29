@@ -13,17 +13,9 @@ import type { CSSProperties, ReactNode } from "react";
 import Logo from "@/components/cats/logo";
 import { CommandPalette, palette } from "@/components/command-palette";
 import { useGroupId } from "@/components/group-context";
-import { GroupPicker } from "@/components/group-picker";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
 import {
   Sidebar,
   SidebarMenu,
@@ -31,7 +23,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { useSummaries } from "@/lib/store/hooks";
+import { groupTitle, useSummaries, useTones } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -46,14 +38,26 @@ const useAddLink = () => {
   const groupId = useGroupId();
   return groupId
     ? linkOptions({ params: { groupId }, to: "/groups/$groupId/add" })
-    : linkOptions({ to: "/add" });
+    : linkOptions({ search: { open: "add" }, to: "." });
 };
 
 const AppSidebar = () => {
   const path = useLocation({ select: (location) => location.pathname });
+  const groupId = useGroupId();
+  const groups = useSummaries().filter(({ group }) => !group.direct);
+  const tones = useTones();
   return (
-    <Sidebar className="sticky top-0 hidden h-svh gap-8 p-6 md:flex" collapsible="none">
-      <Logo className="h-11 shrink-0 self-start text-forest dark:text-lime" />
+    <Sidebar className="sticky top-0 hidden h-svh gap-6 px-4 py-6 md:flex" collapsible="none">
+      <Logo className="mx-2 h-11 shrink-0 self-start text-forest dark:text-lime" />
+      <Link
+        {...useAddLink()}
+        aria-keyshortcuts={SHORTCUTS.add}
+        className={buttonVariants({ size: "lg" })}
+      >
+        <PlusIcon data-icon="inline-start" weight="bold" />
+        Add expense
+        <Shortcut className="bg-forest/10 text-current" name="add" />
+      </Link>
       <nav aria-label="Main">
         <SidebarMenu className="gap-1">
           {TABS.map(({ icon: Icon, label, to }) => (
@@ -79,60 +83,65 @@ const AppSidebar = () => {
           </SidebarMenuItem>
         </SidebarMenu>
       </nav>
-      <Link
-        {...useAddLink()}
-        aria-keyshortcuts={SHORTCUTS.add}
-        className={buttonVariants({ size: "lg" })}
-      >
-        <PlusIcon data-icon="inline-start" weight="bold" />
-        Add expense
-        <Shortcut className="bg-forest/10 text-current" name="add" />
-      </Link>
+      {groups.length > 0 ? (
+        <nav aria-labelledby="sidebar-groups" className="flex min-h-0 flex-col">
+          <div className="flex items-center justify-between pb-1 pl-4">
+            <h2 className="text-sm font-medium" id="sidebar-groups">
+              Groups
+            </h2>
+            <Link
+              aria-label="New group"
+              className={cn(
+                buttonVariants({ size: "icon-sm", variant: "ghost" }),
+                "hover:bg-sidebar-accent",
+              )}
+              search={{ open: "group" }}
+              to="."
+            >
+              <PlusIcon weight="bold" />
+            </Link>
+          </div>
+          {/* The padding keeps the focus rings from being cut off. */}
+          <SidebarMenu className="-m-1 w-auto gap-1 overflow-y-auto p-1">
+            {groups.map((summary) => (
+              <SidebarMenuItem key={summary.group.id}>
+                <SidebarMenuButton
+                  isActive={summary.group.id === groupId}
+                  render={<Link params={{ groupId: summary.group.id }} to="/groups/$groupId" />}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-5 shrink-0 rounded-md"
+                    style={{ backgroundColor: tones.get(summary.group.id) }}
+                  />
+                  <span>{groupTitle(summary)}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </nav>
+      ) : null}
     </Sidebar>
   );
 };
 
-/** Asks which group in a drawer, unless there is only one answer. */
-const AddButton = () => {
-  const add = useAddLink();
-  const groupId = useGroupId();
-  const { length } = useSummaries();
-  const className = cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10");
-  const icon = <PlusIcon weight="bold" />;
-  if (groupId || length < 2) {
-    return (
-      <Link {...add} aria-label="Add expense" className={className}>
-        {icon}
-      </Link>
-    );
-  }
-  return (
-    <Drawer showSwipeHandle>
-      <DrawerTrigger aria-label="Add expense" className={className}>
-        {icon}
-      </DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader>
-          <DrawerTitle>Who’s it with?</DrawerTitle>
-        </DrawerHeader>
-        <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <GroupPicker />
-        </div>
-      </DrawerContent>
-    </Drawer>
-  );
-};
+const AddButton = () => (
+  <Link
+    {...useAddLink()}
+    aria-label="Add expense"
+    className={cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10")}
+  >
+    <PlusIcon weight="bold" />
+  </Link>
+);
 
 const BottomBar = () => (
-  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 bg-linear-to-t from-background from-40% px-4 pt-8 *:pointer-events-auto pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
-    <nav
-      aria-label="Main"
-      className="grid flex-1 grid-cols-4 rounded-full border bg-background/85 p-1 shadow-lg shadow-black/10 backdrop-blur-xl"
-    >
+  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 bg-linear-to-t from-background to-background/0 to-65% px-4 *:pointer-events-auto pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+    <nav aria-label="Main" className="grid flex-1 grid-cols-4 rounded-full frosted p-1">
       {TABS.map(({ icon: Icon, label, to }) => (
         <Link
           activeOptions={{ exact: true }}
-          activeProps={{ className: "bg-accent font-semibold text-foreground" }}
+          activeProps={{ className: "bg-foreground/10 font-semibold text-foreground" }}
           className="flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
           inactiveProps={{ className: "text-muted-foreground" }}
           key={to}
@@ -151,25 +160,43 @@ const BottomBar = () => (
   </div>
 );
 
+/** These have their own bar at the bottom, and a stray key must not leave them. */
+const FORMS = /^\/groups\/[^/]+\/(add|import|repeating\/.+|expenses\/.+\/edit)$/;
+
 /** A floating bar on phones, a sidebar on wider screens. */
 export const AppShell = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const groupId = useGroupId();
   const add = useAddLink();
-  useHotkey(SHORTCUTS.add, () => void navigate(add), { meta: { name: "Add expense" } });
+  const isForm = useLocation({ select: ({ pathname }) => FORMS.test(pathname) });
+  useHotkey(SHORTCUTS.add, () => void navigate(add), {
+    enabled: !isForm,
+    meta: { name: "Add expense" },
+  });
   useHotkey(
     SHORTCUTS.settle,
     () => {
       if (groupId) void navigate({ params: { groupId }, to: "/groups/$groupId/settle" });
     },
-    { enabled: groupId !== undefined, meta: { name: "Settle up" } },
+    { enabled: groupId !== undefined && !isForm, meta: { name: "Settle up" } },
   );
 
   return (
-    <SidebarProvider style={{ "--sidebar-width": "15rem" } as CSSProperties}>
+    <SidebarProvider
+      className="md:bg-sidebar"
+      style={{ "--sidebar-width": "16rem" } as CSSProperties}
+    >
       <AppSidebar />
-      <div className="min-w-0 flex-1 pb-32 md:pb-12">{children}</div>
-      <BottomBar />
+      {/* On wider screens the page is a sheet lying in the sidebar's frame. */}
+      <div
+        className={cn(
+          "min-w-0 flex-1 md:my-3 md:mr-3 md:overflow-clip md:rounded-[2rem] md:bg-background",
+          isForm ? "pb-2" : "pb-32 md:pb-12",
+        )}
+      >
+        {children}
+      </div>
+      {isForm ? null : <BottomBar />}
       <CommandPalette />
     </SidebarProvider>
   );

@@ -10,6 +10,8 @@ import {
   type MoneyMove,
 } from "@/lib/money/split";
 
+import { tonesOf } from "@/lib/tones";
+
 import type { Expense, Group, Member, Store } from "./store";
 
 export const StoreContext = createContext<Store | null>(null);
@@ -111,6 +113,17 @@ export const useSummaries = (): GroupSummary[] => {
       };
     })
     .toSorted((a, b) => b.lastUsed - a.lastUsed);
+};
+
+/** The color of each group. Friends are counted apart, so they never use up a color of a real group. */
+export const useTones = () => {
+  const store = useStore();
+  const { data: groups } = useLiveQuery({ query: (q) => q.from({ g: store.groups }) });
+  return new Map(
+    [true, false].flatMap((direct) => [
+      ...tonesOf(groups.filter((group) => group.direct === direct)),
+    ]),
+  );
 };
 
 /** The other person in a two-person group. */

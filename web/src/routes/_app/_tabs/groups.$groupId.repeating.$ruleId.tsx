@@ -2,14 +2,9 @@ import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 import { ExpenseEditor } from "@/components/expense-editor";
 import { useCurrentGroup } from "@/components/group-context";
-import { GroupGate } from "@/components/group-gate";
 
-export const Route = createFileRoute("/_app/groups/$groupId/repeating/$ruleId")({
-  component: () => (
-    <GroupGate>
-      <EditRule />
-    </GroupGate>
-  ),
+export const Route = createFileRoute("/_app/_tabs/groups/$groupId/repeating/$ruleId")({
+  component: EditRule,
 });
 
 function EditRule() {

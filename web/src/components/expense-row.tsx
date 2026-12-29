@@ -69,10 +69,8 @@ export const ExpenseRow = ({
     <Item
       className="-mx-2 w-auto"
       render={
-        <Link
-          params={{ expenseId: expense.id, groupId: expense.groupId }}
-          to="/groups/$groupId/expenses/$expenseId"
-        />
+        // Over whichever page the row is on.
+        <Link search={(now) => ({ ...now, expense: expense.id })} to="." />
       }
       size="sm"
     >

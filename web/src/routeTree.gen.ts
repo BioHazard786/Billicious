@@ -12,30 +12,27 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppTabsRouteImport } from './routes/_app/_tabs'
-import { Route as AppAddRouteImport } from './routes/_app/add'
 import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
 import { Route as AppTabsAccountRouteImport } from './routes/_app/_tabs/account'
 import { Route as AppTabsActivityRouteImport } from './routes/_app/_tabs/activity'
 import { Route as AppTabsFriendsRouteImport } from './routes/_app/_tabs/friends'
-import { Route as AppGroupsNewRouteImport } from './routes/_app/groups.new'
 import { Route as AppJoinTokenRouteImport } from './routes/_app/join.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
 import { Route as ApiV1OpsRouteImport } from './routes/api/v1/ops'
 import { Route as ApiV1SyncRouteImport } from './routes/api/v1/sync'
 import { Route as AppTabsGroupsGroupIdRouteImport } from './routes/_app/_tabs/groups.$groupId'
-import { Route as AppGroupsGroupIdAddRouteImport } from './routes/_app/groups.$groupId.add'
-import { Route as AppGroupsGroupIdImportRouteImport } from './routes/_app/groups.$groupId.import'
-import { Route as AppGroupsGroupIdSettleRouteImport } from './routes/_app/groups.$groupId.settle'
 import { Route as ApiV1AiParseRouteImport } from './routes/api/v1/ai/parse'
 import { Route as ApiV1InvitesTokenRouteImport } from './routes/api/v1/invites.$token'
 import { Route as ApiV1RatesDateRouteImport } from './routes/api/v1/rates.$date'
-import { Route as AppTabsGroupsGroupIdIndexRouteImport } from './routes/_app/_tabs/groups.$groupId.index'
+import { Route as AppTabsGroupsGroupIdAddRouteImport } from './routes/_app/_tabs/groups.$groupId.add'
+import { Route as AppTabsGroupsGroupIdImportRouteImport } from './routes/_app/_tabs/groups.$groupId.import'
 import { Route as AppTabsGroupsGroupIdSettingsRouteImport } from './routes/_app/_tabs/groups.$groupId.settings'
+import { Route as AppTabsGroupsGroupIdSettleRouteImport } from './routes/_app/_tabs/groups.$groupId.settle'
 import { Route as AppTabsGroupsGroupIdStatsRouteImport } from './routes/_app/_tabs/groups.$groupId.stats'
-import { Route as AppGroupsGroupIdRepeatingRuleIdRouteImport } from './routes/_app/groups.$groupId.repeating.$ruleId'
-import { Route as AppGroupsGroupIdExpensesExpenseIdEditRouteImport } from './routes/_app/groups.$groupId.expenses.$expenseId.edit'
+import { Route as AppTabsGroupsGroupIdRepeatingRuleIdRouteImport } from './routes/_app/_tabs/groups.$groupId.repeating.$ruleId'
 import { Route as AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport } from './routes/_app/_tabs/groups.$groupId.expenses.$expenseId.index'
+import { Route as AppTabsGroupsGroupIdExpensesExpenseIdEditRouteImport } from './routes/_app/_tabs/groups.$groupId.expenses.$expenseId.edit'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -48,11 +45,6 @@ const LoginRoute = LoginRouteImport.update({
 } as any)
 const AppTabsRoute = AppTabsRouteImport.update({
   id: '/_tabs',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAddRoute = AppAddRouteImport.update({
-  id: '/add',
-  path: '/add',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTabsIndexRoute = AppTabsIndexRouteImport.update({
@@ -74,11 +66,6 @@ const AppTabsFriendsRoute = AppTabsFriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
   getParentRoute: () => AppTabsRoute,
-} as any)
-const AppGroupsNewRoute = AppGroupsNewRouteImport.update({
-  id: '/groups/new',
-  path: '/groups/new',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppJoinTokenRoute = AppJoinTokenRouteImport.update({
   id: '/join/$token',
@@ -110,21 +97,6 @@ const AppTabsGroupsGroupIdRoute = AppTabsGroupsGroupIdRouteImport.update({
   path: '/groups/$groupId',
   getParentRoute: () => AppTabsRoute,
 } as any)
-const AppGroupsGroupIdAddRoute = AppGroupsGroupIdAddRouteImport.update({
-  id: '/groups/$groupId/add',
-  path: '/groups/$groupId/add',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppGroupsGroupIdImportRoute = AppGroupsGroupIdImportRouteImport.update({
-  id: '/groups/$groupId/import',
-  path: '/groups/$groupId/import',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppGroupsGroupIdSettleRoute = AppGroupsGroupIdSettleRouteImport.update({
-  id: '/groups/$groupId/settle',
-  path: '/groups/$groupId/settle',
-  getParentRoute: () => AppRoute,
-} as any)
 const ApiV1AiParseRoute = ApiV1AiParseRouteImport.update({
   id: '/api/v1/ai/parse',
   path: '/api/v1/ai/parse',
@@ -140,10 +112,15 @@ const ApiV1RatesDateRoute = ApiV1RatesDateRouteImport.update({
   path: '/api/v1/rates/$date',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppTabsGroupsGroupIdIndexRoute =
-  AppTabsGroupsGroupIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
+const AppTabsGroupsGroupIdAddRoute = AppTabsGroupsGroupIdAddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => AppTabsGroupsGroupIdRoute,
+} as any)
+const AppTabsGroupsGroupIdImportRoute =
+  AppTabsGroupsGroupIdImportRouteImport.update({
+    id: '/import',
+    path: '/import',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
 const AppTabsGroupsGroupIdSettingsRoute =
@@ -152,23 +129,23 @@ const AppTabsGroupsGroupIdSettingsRoute =
     path: '/settings',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
+const AppTabsGroupsGroupIdSettleRoute =
+  AppTabsGroupsGroupIdSettleRouteImport.update({
+    id: '/settle',
+    path: '/settle',
+    getParentRoute: () => AppTabsGroupsGroupIdRoute,
+  } as any)
 const AppTabsGroupsGroupIdStatsRoute =
   AppTabsGroupsGroupIdStatsRouteImport.update({
     id: '/stats',
     path: '/stats',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
-const AppGroupsGroupIdRepeatingRuleIdRoute =
-  AppGroupsGroupIdRepeatingRuleIdRouteImport.update({
-    id: '/groups/$groupId/repeating/$ruleId',
-    path: '/groups/$groupId/repeating/$ruleId',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppGroupsGroupIdExpensesExpenseIdEditRoute =
-  AppGroupsGroupIdExpensesExpenseIdEditRouteImport.update({
-    id: '/groups/$groupId/expenses/$expenseId/edit',
-    path: '/groups/$groupId/expenses/$expenseId/edit',
-    getParentRoute: () => AppRoute,
+const AppTabsGroupsGroupIdRepeatingRuleIdRoute =
+  AppTabsGroupsGroupIdRepeatingRuleIdRouteImport.update({
+    id: '/repeating/$ruleId',
+    path: '/repeating/$ruleId',
+    getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
 const AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute =
   AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport.update({
@@ -176,58 +153,59 @@ const AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute =
     path: '/expenses/$expenseId/',
     getParentRoute: () => AppTabsGroupsGroupIdRoute,
   } as any)
+const AppTabsGroupsGroupIdExpensesExpenseIdEditRoute =
+  AppTabsGroupsGroupIdExpensesExpenseIdEditRouteImport.update({
+    id: '/expenses/$expenseId/edit',
+    path: '/expenses/$expenseId/edit',
+    getParentRoute: () => AppTabsGroupsGroupIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppTabsIndexRoute
   '/login': typeof LoginRoute
-  '/add': typeof AppAddRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
-  '/groups/new': typeof AppGroupsNewRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
   '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
-  '/groups/$groupId/add': typeof AppGroupsGroupIdAddRoute
-  '/groups/$groupId/import': typeof AppGroupsGroupIdImportRoute
-  '/groups/$groupId/settle': typeof AppGroupsGroupIdSettleRoute
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
+  '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
+  '/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
-  '/groups/$groupId/repeating/$ruleId': typeof AppGroupsGroupIdRepeatingRuleIdRoute
-  '/groups/$groupId/': typeof AppTabsGroupsGroupIdIndexRoute
-  '/groups/$groupId/expenses/$expenseId/edit': typeof AppGroupsGroupIdExpensesExpenseIdEditRoute
+  '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/groups/$groupId/expenses/$expenseId/': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppTabsIndexRoute
   '/login': typeof LoginRoute
-  '/add': typeof AppAddRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
-  '/groups/new': typeof AppGroupsNewRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
-  '/groups/$groupId/add': typeof AppGroupsGroupIdAddRoute
-  '/groups/$groupId/import': typeof AppGroupsGroupIdImportRoute
-  '/groups/$groupId/settle': typeof AppGroupsGroupIdSettleRoute
+  '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
+  '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
+  '/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
-  '/groups/$groupId/repeating/$ruleId': typeof AppGroupsGroupIdRepeatingRuleIdRoute
-  '/groups/$groupId': typeof AppTabsGroupsGroupIdIndexRoute
-  '/groups/$groupId/expenses/$expenseId/edit': typeof AppGroupsGroupIdExpensesExpenseIdEditRoute
+  '/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/groups/$groupId/expenses/$expenseId': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
 export interface FileRoutesById {
@@ -235,11 +213,9 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/_tabs': typeof AppTabsRouteWithChildren
-  '/_app/add': typeof AppAddRoute
   '/_app/_tabs/account': typeof AppTabsAccountRoute
   '/_app/_tabs/activity': typeof AppTabsActivityRoute
   '/_app/_tabs/friends': typeof AppTabsFriendsRoute
-  '/_app/groups/new': typeof AppGroupsNewRoute
   '/_app/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
@@ -247,17 +223,16 @@ export interface FileRoutesById {
   '/api/v1/sync': typeof ApiV1SyncRoute
   '/_app/_tabs/': typeof AppTabsIndexRoute
   '/_app/_tabs/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
-  '/_app/groups/$groupId/add': typeof AppGroupsGroupIdAddRoute
-  '/_app/groups/$groupId/import': typeof AppGroupsGroupIdImportRoute
-  '/_app/groups/$groupId/settle': typeof AppGroupsGroupIdSettleRoute
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invites/$token': typeof ApiV1InvitesTokenRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
+  '/_app/_tabs/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
+  '/_app/_tabs/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
   '/_app/_tabs/groups/$groupId/settings': typeof AppTabsGroupsGroupIdSettingsRoute
+  '/_app/_tabs/groups/$groupId/settle': typeof AppTabsGroupsGroupIdSettleRoute
   '/_app/_tabs/groups/$groupId/stats': typeof AppTabsGroupsGroupIdStatsRoute
-  '/_app/groups/$groupId/repeating/$ruleId': typeof AppGroupsGroupIdRepeatingRuleIdRoute
-  '/_app/_tabs/groups/$groupId/': typeof AppTabsGroupsGroupIdIndexRoute
-  '/_app/groups/$groupId/expenses/$expenseId/edit': typeof AppGroupsGroupIdExpensesExpenseIdEditRoute
+  '/_app/_tabs/groups/$groupId/repeating/$ruleId': typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit': typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   '/_app/_tabs/groups/$groupId/expenses/$expenseId/': typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -265,53 +240,48 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/add'
     | '/account'
     | '/activity'
     | '/friends'
-    | '/groups/new'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
     | '/api/v1/ops'
     | '/api/v1/sync'
     | '/groups/$groupId'
-    | '/groups/$groupId/add'
-    | '/groups/$groupId/import'
-    | '/groups/$groupId/settle'
     | '/api/v1/ai/parse'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/groups/$groupId/add'
+    | '/groups/$groupId/import'
     | '/groups/$groupId/settings'
+    | '/groups/$groupId/settle'
     | '/groups/$groupId/stats'
     | '/groups/$groupId/repeating/$ruleId'
-    | '/groups/$groupId/'
     | '/groups/$groupId/expenses/$expenseId/edit'
     | '/groups/$groupId/expenses/$expenseId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/add'
     | '/account'
     | '/activity'
     | '/friends'
-    | '/groups/new'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
     | '/api/v1/ops'
     | '/api/v1/sync'
-    | '/groups/$groupId/add'
-    | '/groups/$groupId/import'
-    | '/groups/$groupId/settle'
+    | '/groups/$groupId'
     | '/api/v1/ai/parse'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/groups/$groupId/add'
+    | '/groups/$groupId/import'
     | '/groups/$groupId/settings'
+    | '/groups/$groupId/settle'
     | '/groups/$groupId/stats'
     | '/groups/$groupId/repeating/$ruleId'
-    | '/groups/$groupId'
     | '/groups/$groupId/expenses/$expenseId/edit'
     | '/groups/$groupId/expenses/$expenseId'
   id:
@@ -319,11 +289,9 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/_tabs'
-    | '/_app/add'
     | '/_app/_tabs/account'
     | '/_app/_tabs/activity'
     | '/_app/_tabs/friends'
-    | '/_app/groups/new'
     | '/_app/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
@@ -331,17 +299,16 @@ export interface FileRouteTypes {
     | '/api/v1/sync'
     | '/_app/_tabs/'
     | '/_app/_tabs/groups/$groupId'
-    | '/_app/groups/$groupId/add'
-    | '/_app/groups/$groupId/import'
-    | '/_app/groups/$groupId/settle'
     | '/api/v1/ai/parse'
     | '/api/v1/invites/$token'
     | '/api/v1/rates/$date'
+    | '/_app/_tabs/groups/$groupId/add'
+    | '/_app/_tabs/groups/$groupId/import'
     | '/_app/_tabs/groups/$groupId/settings'
+    | '/_app/_tabs/groups/$groupId/settle'
     | '/_app/_tabs/groups/$groupId/stats'
-    | '/_app/groups/$groupId/repeating/$ruleId'
-    | '/_app/_tabs/groups/$groupId/'
-    | '/_app/groups/$groupId/expenses/$expenseId/edit'
+    | '/_app/_tabs/groups/$groupId/repeating/$ruleId'
+    | '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit'
     | '/_app/_tabs/groups/$groupId/expenses/$expenseId/'
   fileRoutesById: FileRoutesById
 }
@@ -380,13 +347,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/add': {
-      id: '/_app/add'
-      path: '/add'
-      fullPath: '/add'
-      preLoaderRoute: typeof AppAddRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/_tabs/': {
       id: '/_app/_tabs/'
       path: '/'
@@ -414,13 +374,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/friends'
       preLoaderRoute: typeof AppTabsFriendsRouteImport
       parentRoute: typeof AppTabsRoute
-    }
-    '/_app/groups/new': {
-      id: '/_app/groups/new'
-      path: '/groups/new'
-      fullPath: '/groups/new'
-      preLoaderRoute: typeof AppGroupsNewRouteImport
-      parentRoute: typeof AppRoute
     }
     '/_app/join/$token': {
       id: '/_app/join/$token'
@@ -464,27 +417,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsGroupsGroupIdRouteImport
       parentRoute: typeof AppTabsRoute
     }
-    '/_app/groups/$groupId/add': {
-      id: '/_app/groups/$groupId/add'
-      path: '/groups/$groupId/add'
-      fullPath: '/groups/$groupId/add'
-      preLoaderRoute: typeof AppGroupsGroupIdAddRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/groups/$groupId/import': {
-      id: '/_app/groups/$groupId/import'
-      path: '/groups/$groupId/import'
-      fullPath: '/groups/$groupId/import'
-      preLoaderRoute: typeof AppGroupsGroupIdImportRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/groups/$groupId/settle': {
-      id: '/_app/groups/$groupId/settle'
-      path: '/groups/$groupId/settle'
-      fullPath: '/groups/$groupId/settle'
-      preLoaderRoute: typeof AppGroupsGroupIdSettleRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/api/v1/ai/parse': {
       id: '/api/v1/ai/parse'
       path: '/api/v1/ai/parse'
@@ -506,11 +438,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1RatesDateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/_tabs/groups/$groupId/': {
-      id: '/_app/_tabs/groups/$groupId/'
-      path: '/'
-      fullPath: '/groups/$groupId/'
-      preLoaderRoute: typeof AppTabsGroupsGroupIdIndexRouteImport
+    '/_app/_tabs/groups/$groupId/add': {
+      id: '/_app/_tabs/groups/$groupId/add'
+      path: '/add'
+      fullPath: '/groups/$groupId/add'
+      preLoaderRoute: typeof AppTabsGroupsGroupIdAddRouteImport
+      parentRoute: typeof AppTabsGroupsGroupIdRoute
+    }
+    '/_app/_tabs/groups/$groupId/import': {
+      id: '/_app/_tabs/groups/$groupId/import'
+      path: '/import'
+      fullPath: '/groups/$groupId/import'
+      preLoaderRoute: typeof AppTabsGroupsGroupIdImportRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
     '/_app/_tabs/groups/$groupId/settings': {
@@ -520,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsGroupsGroupIdSettingsRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
+    '/_app/_tabs/groups/$groupId/settle': {
+      id: '/_app/_tabs/groups/$groupId/settle'
+      path: '/settle'
+      fullPath: '/groups/$groupId/settle'
+      preLoaderRoute: typeof AppTabsGroupsGroupIdSettleRouteImport
+      parentRoute: typeof AppTabsGroupsGroupIdRoute
+    }
     '/_app/_tabs/groups/$groupId/stats': {
       id: '/_app/_tabs/groups/$groupId/stats'
       path: '/stats'
@@ -527,19 +473,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsGroupsGroupIdStatsRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
-    '/_app/groups/$groupId/repeating/$ruleId': {
-      id: '/_app/groups/$groupId/repeating/$ruleId'
-      path: '/groups/$groupId/repeating/$ruleId'
+    '/_app/_tabs/groups/$groupId/repeating/$ruleId': {
+      id: '/_app/_tabs/groups/$groupId/repeating/$ruleId'
+      path: '/repeating/$ruleId'
       fullPath: '/groups/$groupId/repeating/$ruleId'
-      preLoaderRoute: typeof AppGroupsGroupIdRepeatingRuleIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/groups/$groupId/expenses/$expenseId/edit': {
-      id: '/_app/groups/$groupId/expenses/$expenseId/edit'
-      path: '/groups/$groupId/expenses/$expenseId/edit'
-      fullPath: '/groups/$groupId/expenses/$expenseId/edit'
-      preLoaderRoute: typeof AppGroupsGroupIdExpensesExpenseIdEditRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AppTabsGroupsGroupIdRepeatingRuleIdRouteImport
+      parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
     '/_app/_tabs/groups/$groupId/expenses/$expenseId/': {
       id: '/_app/_tabs/groups/$groupId/expenses/$expenseId/'
@@ -548,20 +487,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRouteImport
       parentRoute: typeof AppTabsGroupsGroupIdRoute
     }
+    '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit': {
+      id: '/_app/_tabs/groups/$groupId/expenses/$expenseId/edit'
+      path: '/expenses/$expenseId/edit'
+      fullPath: '/groups/$groupId/expenses/$expenseId/edit'
+      preLoaderRoute: typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRouteImport
+      parentRoute: typeof AppTabsGroupsGroupIdRoute
+    }
   }
 }
 
 interface AppTabsGroupsGroupIdRouteChildren {
+  AppTabsGroupsGroupIdAddRoute: typeof AppTabsGroupsGroupIdAddRoute
+  AppTabsGroupsGroupIdImportRoute: typeof AppTabsGroupsGroupIdImportRoute
   AppTabsGroupsGroupIdSettingsRoute: typeof AppTabsGroupsGroupIdSettingsRoute
+  AppTabsGroupsGroupIdSettleRoute: typeof AppTabsGroupsGroupIdSettleRoute
   AppTabsGroupsGroupIdStatsRoute: typeof AppTabsGroupsGroupIdStatsRoute
-  AppTabsGroupsGroupIdIndexRoute: typeof AppTabsGroupsGroupIdIndexRoute
+  AppTabsGroupsGroupIdRepeatingRuleIdRoute: typeof AppTabsGroupsGroupIdRepeatingRuleIdRoute
+  AppTabsGroupsGroupIdExpensesExpenseIdEditRoute: typeof AppTabsGroupsGroupIdExpensesExpenseIdEditRoute
   AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute: typeof AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute
 }
 
 const AppTabsGroupsGroupIdRouteChildren: AppTabsGroupsGroupIdRouteChildren = {
+  AppTabsGroupsGroupIdAddRoute: AppTabsGroupsGroupIdAddRoute,
+  AppTabsGroupsGroupIdImportRoute: AppTabsGroupsGroupIdImportRoute,
   AppTabsGroupsGroupIdSettingsRoute: AppTabsGroupsGroupIdSettingsRoute,
+  AppTabsGroupsGroupIdSettleRoute: AppTabsGroupsGroupIdSettleRoute,
   AppTabsGroupsGroupIdStatsRoute: AppTabsGroupsGroupIdStatsRoute,
-  AppTabsGroupsGroupIdIndexRoute: AppTabsGroupsGroupIdIndexRoute,
+  AppTabsGroupsGroupIdRepeatingRuleIdRoute:
+    AppTabsGroupsGroupIdRepeatingRuleIdRoute,
+  AppTabsGroupsGroupIdExpensesExpenseIdEditRoute:
+    AppTabsGroupsGroupIdExpensesExpenseIdEditRoute,
   AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute:
     AppTabsGroupsGroupIdExpensesExpenseIdIndexRoute,
 }
@@ -590,27 +546,12 @@ const AppTabsRouteWithChildren =
 
 interface AppRouteChildren {
   AppTabsRoute: typeof AppTabsRouteWithChildren
-  AppAddRoute: typeof AppAddRoute
-  AppGroupsNewRoute: typeof AppGroupsNewRoute
   AppJoinTokenRoute: typeof AppJoinTokenRoute
-  AppGroupsGroupIdAddRoute: typeof AppGroupsGroupIdAddRoute
-  AppGroupsGroupIdImportRoute: typeof AppGroupsGroupIdImportRoute
-  AppGroupsGroupIdSettleRoute: typeof AppGroupsGroupIdSettleRoute
-  AppGroupsGroupIdRepeatingRuleIdRoute: typeof AppGroupsGroupIdRepeatingRuleIdRoute
-  AppGroupsGroupIdExpensesExpenseIdEditRoute: typeof AppGroupsGroupIdExpensesExpenseIdEditRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppTabsRoute: AppTabsRouteWithChildren,
-  AppAddRoute: AppAddRoute,
-  AppGroupsNewRoute: AppGroupsNewRoute,
   AppJoinTokenRoute: AppJoinTokenRoute,
-  AppGroupsGroupIdAddRoute: AppGroupsGroupIdAddRoute,
-  AppGroupsGroupIdImportRoute: AppGroupsGroupIdImportRoute,
-  AppGroupsGroupIdSettleRoute: AppGroupsGroupIdSettleRoute,
-  AppGroupsGroupIdRepeatingRuleIdRoute: AppGroupsGroupIdRepeatingRuleIdRoute,
-  AppGroupsGroupIdExpensesExpenseIdEditRoute:
-    AppGroupsGroupIdExpensesExpenseIdEditRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

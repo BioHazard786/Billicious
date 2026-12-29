@@ -16,9 +16,11 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
-import { Page, TopBar } from "@/components/page";
+import { useLeave } from "@/components/overlay";
+import { BackBar, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -35,6 +37,7 @@ import { shareInvite } from "@/lib/share-invite";
 import { showDate } from "@/lib/show-date";
 import { addMember, deleteRule, renameMember, updateGroup } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/settings")({
   component: Settings,
@@ -43,7 +46,7 @@ export const Route = createFileRoute("/_app/_tabs/groups/$groupId/settings")({
 const REPEATS = { monthly: "Every month", weekly: "Every week", yearly: "Every year" };
 
 const Section = ({ children, title }: { children: ReactNode; title: string }) => (
-  <section className="mt-9">
+  <section className="mt-9 first-of-type:mt-0">
     <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
     {children}
   </section>
@@ -51,17 +54,19 @@ const Section = ({ children, title }: { children: ReactNode; title: string }) =>
 
 /** A text box that saves when you leave it or press Enter. */
 const InlineName = ({
+  className,
   label,
   name,
   onSave,
 }: {
+  className?: string;
   label: string;
   name: string;
   onSave: (name: string) => Promise<unknown>;
 }) => (
-  <input
+  <Input
     aria-label={label}
-    className="-ml-2 h-10 w-full min-w-0 rounded-lg bg-transparent px-2 font-semibold outline-none hover:bg-muted focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring"
+    className={cn("font-semibold", className)}
     defaultValue={name}
     // Shows a rename from someone else, since the box keeps its own text.
     key={name}
@@ -88,6 +93,7 @@ function Settings() {
   const store = useStore();
   const navigate = useNavigate();
   const { active, expenses, group, me, members, rules } = useCurrentGroup();
+  const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId" });
   const [person, setPerson] = useState("");
   const isOwner = group.ownerId === store.user.id;
   const params = { groupId: group.id };
@@ -115,17 +121,14 @@ function Settings() {
 
   return (
     <Page narrow>
-      <TopBar back={{ params, to: "/groups/$groupId" }} title="Settings" />
-
+      <BackBar leave={leave} title="Settings" />
       {group.direct ? null : (
         <Section title="Group name">
-          <div className="rounded-xl border border-input px-4 py-1">
-            <InlineName
-              label="Group name"
-              name={group.name}
-              onSave={(name) => updateGroup(store, group.id, { name })}
-            />
-          </div>
+          <InlineName
+            label="Group name"
+            name={group.name}
+            onSave={(name) => updateGroup(store, group.id, { name })}
+          />
         </Section>
       )}
 
@@ -146,6 +149,8 @@ function Settings() {
                   </p>
                 ) : (
                   <InlineName
+                    // Looks like the other names until you point at it.
+                    className="-ml-2 h-10 border-transparent px-2 hover:bg-muted dark:bg-transparent"
                     label={`Name of ${member.name}`}
                     name={member.name}
                     onSave={(name) => renameMember(store, group.id, member.id, name)}

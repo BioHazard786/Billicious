@@ -17,7 +17,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { Spinner } from "@/components/ui/spinner";
+import { Loader } from "@/components/ui/loader";
 import { ApiFailure, api, describeError } from "@/lib/api";
 import { useStore } from "@/lib/store/hooks";
 
@@ -112,11 +112,7 @@ function Join() {
     </Alert>
   ) : null;
   if (!invite) {
-    return (
-      <main className="grid min-h-dvh place-items-center px-6">
-        {alert ?? <Spinner className="size-6" />}
-      </main>
-    );
+    return <main className="grid min-h-dvh place-items-center px-6">{alert ?? <Loader />}</main>;
   }
 
   const canJoinAsNew = !invite.direct;

@@ -4,7 +4,7 @@ Wise's clarity with a cat in it. Shared by the web app and, later, Android. On t
 
 ## Principles
 
-1. **One loud thing per screen.** The balance card or a big headline carries the personality. Everything around it is quiet.
+1. **One loud thing per screen.** A flood of color with a huge amount, or a big headline, carries the personality. Lists, forms and receipts around it are quiet.
 2. **Say who owes whom in words.** Color supports the words and never replaces them.
 3. **Billi reacts to the money.** The cat appears where it has an opinion: a balance, an empty list, an error. Never as decoration and never as someone's avatar.
 
@@ -26,43 +26,55 @@ Past expenses you borrowed in stay in text color, with the words "you borrowed".
 
 Lime is a fill, never text on white: it can't be read there. Links are normal text with a lime underline.
 
+**Every group has a color of its own** (`web/src/lib/tones.ts`): one of seven pastels, picked from its ID, so it is the same on every device. A new group takes a free color when its own is taken. Its tile, its page and your payments in it are painted with it. Lime is never a group's color: it belongs to the app.
+
+`tone` paints something in the pastel in `--tone` with `forest` text. In the dark theme the paint turns deep and the pastel becomes the text. `tone-flip` is the other way around, for buttons on a `tone` and for what you have to pay. On a `tone` there is no red or green: the words say who owes.
+
 Category circles are pastel with a `forest` icon in both themes. They are listed in `web/src/lib/categories.ts`.
 
 ## Type
 
 - **Inter** for everything people read or tap. Weights 400, 500 and 600. Amounts use tabular figures.
-- **Archivo**, weight 900, width 88%, uppercase, line height 0.88 (`type-display`): every big amount, the name on Account, and headlines on welcome, success, error and empty screens. Never for labels, buttons or amounts in a list.
-- Page titles are 30px, section titles 20px, both Inter 600. A page title sits under the back button. A form with a cross has a small centered title inside the bar.
-- `FitAmount` shows a big amount and `AmountInput` takes one. Both shrink to stay on one line.
+- **Archivo**, weight 900, width 88%, uppercase, line height 0.88 (`type-display`): every big amount, the titles of Friends and Activity, the name on Account, and headlines on welcome, success, error and empty screens. Never for labels, buttons or amounts in a list. The New group card is the one exception, because it stands among cards with big amounts.
+- Titles of pages with a back button are 30px, section titles 20px, both Inter 600. The page title sits beside the round back button (`BackBar`). An overlay has a 20px title in its bar.
+- `FitAmount` shows a big amount and `AmountInput` takes one. Both shrink to stay on one line. On a poster the amount fills the width.
 
 ## Shape and space
 
 - Buttons are pills: 48px high for the main action, 40px otherwise. The most common actions are 56px circles with a label below.
-- Cards have a 24px radius, the balance card 32px, inputs 14px. No shadows, except under the floating bar.
+- Cards have a 24px radius, the sheet over a poster 32px, inputs 14px. No shadows, except under the floating bars.
 - Page margin is 16px on phones and 24px above that. Content stops at 1024px wide.
 
 ## Patterns
 
-- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with the same four tabs, search and Add. It has no lines around it: space separates it from the page.
-- **Drawers:** on phones, search, picking a group and every question slide up from the bottom and can be swiped away. Wider screens use a dialog or a page.
+- **Frosted:** only what floats over the page (`frosted`): the phone's navigation bar and the save bar of the expense form. What scrolls behind shows through, blurred. Never on cards, receipts or lists.
+- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with Add, the same four tabs, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
+- **Page or overlay:** something you glance at or finish in one go lies over the page (`Overlay`): an expense, settling up, a new group, a new friend, picking a group. Something you work in or read at length is a page: adding and editing an expense, spending, group settings, import, a repeating expense. When in doubt, a page.
+- **Pages below a group:** a narrow column under `BackBar`, with an arrow to go back or a cross to leave a form. The sidebar stays. On phones a form hides the navigation bar, so only its own save bar floats.
+- **Overlays:** on phones a drawer that can be swiped away, on wider screens a 512px sheet at the right, or a dialog for something small (new group, new friend, picking a group). Each has its own address, takes one step in the history, and closes back to where you were. Once something is typed, only the cross closes it, never a slip. `OverlayBar` is its top: title, actions, cross, and an arrow when it was opened from another overlay.
+- **Questions and search:** also a drawer on phones and a dialog on wider screens.
 - **Search:** one palette finds expenses, groups and actions. It opens from the sidebar, from the round search button on phones, or with ⌘K / Ctrl K.
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
-- **Charts:** one color, `chart-1`, except that a category's bar has the category's color. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
-- **Balance card:** on Home only. Lime when you're owed or settled, forest when you owe. The amount shrinks to stay on one line and never touches the cat.
+- **Where the money went:** one block of bands in the category colors. A band is taller the more was spent, and never too low for its text, so it always says the percentage too.
+- **Charts:** one color, `chart-1`. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
+- **Poster:** Home and a group's page open with a flood of color from edge to edge, and the rest is a sheet with round corners pulled over it (`PosterPage`). It starts at the left: words, then the amount. Its buttons are a shade of its color (`roundButton`), and the browser's bar takes the color too. Only these two: a third would make it ordinary.
+- **Home's poster:** lime when you're owed or settled, forest when you owe. Billi sits on the edge of the sheet and never touches the amount.
 - **Receipt:** one bill or one payment is on paper with a torn edge (`Receipt`), with dashed lines between its parts (`ReceiptLine`: what it is, then the answer). It is used to add, read, pay and import. Never for balances, lists of groups or settings.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
 - **Adding an expense:** the line above the button says what it does to you: "You lend ₹1,800".
-- **Group tiles:** faces of the others and the name on top, "You owe" and the amount at the bottom. Two in a row on phones, three on wide screens.
-- **Group and expense headers:** centered, with the picture, the name and one big amount. An expense's header is the top of its receipt. A group's actions are 56px circles below it.
+- **Other currencies:** never added to the big amount. A pill below it says what and where: "You also owe €50 in Berlin weekend".
+- **Group tiles:** blocks in the group's color. Faces of the others and the name on top, "You owe" and the amount at the bottom. A cat grows out of the top edge in the same paint and line (`CardCat`): sunglasses when you're owed, a grimace when you owe, asleep on its paws when settled. Two in a row on phones, three on wide screens. The last card is New group, in lime, with three cats huddled on its bottom edge, each in a group's color. When it has a row to itself it lies down, and their ears stick out over the top. Only here do cats have a color other than what they sit on. The sidebar and "Who’s it with?" offer it too.
+- **Group header:** a poster with the name, the faces and the balance. The four actions are 56px `tone-flip` circles on it.
+- **Expense header:** centered on top of its receipt, with the category, the name and one big amount.
 - **Lists:** open rows on the page, not boxes. 48px circle, title with a muted second line, amount on the right with its meaning below ("you lent"). Days are headings with a thin line (`ListHeading`): Today, Yesterday, 19 March.
 - **Settings rows:** `ActionRow`: an outlined 48px circle, what it does, what it means, and an arrow.
-- **Who pays whom:** your own payments first, the rest under "Between others".
+- **Who pays whom:** your own payments first, as blocks with a big amount: `tone` when someone pays you, `tone-flip` when you pay. A cat grows out of each: thrilled when you get money, pleading when you pay, and others take turns when there are several. The rest are plain rows under "Between others".
 - **Two lists on one screen:** phones switch between them with `Segments`. Wide screens show both.
-- **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins.
+- **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins. On color they have a thin edge like a sticker, so a face never melts into its group.
 
 ## Billi
 
-Single-color line art in `web/src/components/cats/` that follows the text color: `forest` on lime or white, `lime` on forest or dark. It sits on the bottom edge of its container.
+Single-color line art in `web/src/components/cats/` that follows the text color: `forest` on lime or white, `lime` on forest or dark. It sits on the bottom edge of its container. The newer ones have a coat too, which only shows when `--fur` is set.
 
 | Cat | When |
 |---|---|
@@ -71,7 +83,12 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `cash` | you're owed, payment recorded |
 | `thinking` | you owe, AI at work |
 | `party` | all settled |
-| `no-content` | empty lists |
+| `no-content` | nothing yet on Home and in Activity |
+| `waving` | no friends yet |
+| `sipping` | nothing spent yet |
+| `waving`, `cheering`, `peeking` | together on the New group card |
+| `cool`, `grimacing`, `resting` | on a group's card: you're owed, you owe, settled |
+| `thrilled`, `pleading` | on a payment: to you, by you |
 | `sleeping` | offline |
 | `crying` | something broke |
 | `stop` | no access, dead invite link |
@@ -81,9 +98,13 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 
 Plain and short, sentence case. Buttons say what happens: "Add expense", "Settle up". Errors say what went wrong and what to do next. Headlines may be playful; anything about money is literal.
 
+## Loading
+
+A page with nothing to show yet has `Loader`: Billi's face in dots, with a wave running through it. A button that is busy has the small `Spinner`.
+
 ## Motion
 
-Only in answer to a tap: a round button presses in, a sheet slides up, the receipt of a saved payment slides in. Respect the reduced-motion setting.
+Besides the loader, only in answer to a tap: a round button presses in, a drawer slides up or a sheet slides in, the receipt of a saved payment slides in. Respect the reduced-motion setting.
 
 ## Not ours
 

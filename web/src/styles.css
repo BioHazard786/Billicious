@@ -85,11 +85,11 @@
   --input: light-dark(#868c80, #7b8275);
   --ring: light-dark(#163300, #9fe870);
   --chart-1: light-dark(#163300, #9fe870);
-  --sidebar: var(--background);
+  --sidebar: light-dark(#edefec, #1f221e);
   --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--muted);
+  --sidebar-accent: light-dark(#ffffff, #343831);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
@@ -130,4 +130,65 @@
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 0.5px) no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
       calc(2 * var(--tooth)) var(--tooth) round no-repeat;
+}
+
+/* Painted in `--tone`, a pastel. At night the pastel becomes the text and the paint turns deep. */
+@utility tone {
+  --surface: light-dark(var(--tone), oklch(from var(--tone) 0.35 c h));
+  background-color: var(--surface);
+  color: light-dark(var(--color-forest), var(--tone));
+}
+
+/* The other way around, for what must stand out on or next to a `tone`. */
+@utility tone-flip {
+  --surface: light-dark(var(--color-forest), var(--tone));
+  background-color: var(--surface);
+  color: light-dark(var(--tone), var(--color-forest));
+}
+
+/* Only for what floats over the page: it blurs and tints what scrolls behind it. */
+@utility frosted {
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--popover) 65%, transparent);
+  backdrop-filter: blur(16px) saturate(1.8);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+/* The motion of `Loader`: a wave through a grid of dots. */
+@utility dot-loader {
+  display: grid;
+  grid-template-columns: repeat(7, 0.3125rem);
+  gap: 0.1875rem;
+  width: max-content;
+
+  & > span {
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+
+  & > [data-active] {
+    background: currentColor;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: dot-wave 1.4s ease-in-out var(--delay) infinite backwards;
+    }
+  }
+}
+
+@keyframes dot-wave {
+  0%,
+  to {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  70% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
 }

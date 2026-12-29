@@ -12,7 +12,7 @@ import { ActionRow, actionRow } from "@/components/action-row";
 import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { Page, PageTitle } from "@/components/page";
+import { Page, SearchButton } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
@@ -41,12 +41,14 @@ function Account() {
 
   return (
     <Page narrow>
-      <PageTitle title="Account" />
-      <div className="mt-5 flex flex-col items-center rounded-[2rem] bg-card px-5 py-8 text-center">
+      <div className="flex items-start justify-between">
         <EntityAvatar className="size-20" id={user.id} image={user.image} />
-        <p className="mt-4 max-w-full type-display text-4xl break-words">{user.name}</p>
-        <p className="mt-2 max-w-full truncate text-sm text-muted-foreground">{user.email}</p>
+        <SearchButton />
       </div>
+      <h1 className="mt-5 type-display text-[min(3.25rem,13vw)] break-words md:text-7xl">
+        {user.name}
+      </h1>
+      <p className="mt-3 truncate text-muted-foreground">{user.email}</p>
 
       {online ? <WaysToSignIn /> : null}
 

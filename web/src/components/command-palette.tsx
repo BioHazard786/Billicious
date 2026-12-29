@@ -140,12 +140,7 @@ const Commands = () => {
               <CommandItem
                 key={expense.id}
                 keywords={[expense.title]}
-                onSelect={() =>
-                  go({
-                    params: { expenseId: expense.id, groupId: expense.groupId },
-                    to: "/groups/$groupId/expenses/$expenseId",
-                  })
-                }
+                onSelect={() => go({ search: { expense: expense.id }, to: "." })}
                 value={expense.id}
               >
                 <CategoryCircle
@@ -200,7 +195,7 @@ const Commands = () => {
 
         <CommandGroup heading="Actions">
           {groupId ? null : (
-            <CommandItem onSelect={() => go({ to: "/add" })}>
+            <CommandItem onSelect={() => go({ search: { open: "add" }, to: "." })}>
               <PlusIcon />
               Add expense
               <CommandShortcut>
@@ -208,11 +203,11 @@ const Commands = () => {
               </CommandShortcut>
             </CommandItem>
           )}
-          <CommandItem onSelect={() => go({ to: "/groups/new" })}>
+          <CommandItem onSelect={() => go({ search: { open: "group" }, to: "." })}>
             <UsersThreeIcon />
             New group
           </CommandItem>
-          <CommandItem onSelect={() => go({ search: { friend: true }, to: "/groups/new" })}>
+          <CommandItem onSelect={() => go({ search: { open: "friend" }, to: "." })}>
             <UserPlusIcon />
             Add a friend
           </CommandItem>

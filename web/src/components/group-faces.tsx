@@ -13,7 +13,7 @@ export const GroupFaces = ({
   const others = [...members.values()].filter(({ id, leftAt }) => id !== me.id && leftAt === null);
   if (others.length === 0) return <EntityAvatar className="size-11" id={group.id} kind="group" />;
   return (
-    <AvatarGroup className="*:data-[slot=avatar]:ring-card">
+    <AvatarGroup>
       {others.slice(0, MOST).map((member) => (
         <EntityAvatar
           className="size-11"
