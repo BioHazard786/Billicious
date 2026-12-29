@@ -1,0 +1,6 @@
+.agents
+.claude
+DESIGN.md
+drizzle
+src/routeTree.gen.ts
+src/db/auth-schema.ts

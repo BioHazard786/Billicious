@@ -1,0 +1,24 @@
+// Runs after `vite build`: writes the service worker that makes the app open offline.
+import { generateSW } from "workbox-build";
+
+const dir = ".cloudflare/output/v1/workers/default/assets";
+
+const { count, size, warnings } = await generateSW({
+  cleanupOutdatedCaches: true,
+  clientsClaim: true,
+  // Hashed file names never change content, so they need no extra revision.
+  dontCacheBustURLsMatching: /^assets\//,
+  globDirectory: dir,
+  // Latin only; other scripts still load on demand when online.
+  globIgnores: ["**/{inter,archivo}-{cyrillic,greek,vietnamese,extra}*"],
+  globPatterns: ["**/*.{html,js,css,woff2,png,webmanifest}"],
+  inlineWorkboxRuntime: true,
+  navigateFallback: "/index.html",
+  navigateFallbackDenylist: [/^\/api\//, /^\/_serverFn\//],
+  sourcemap: false,
+  swDest: `${dir}/sw.js`,
+});
+if (warnings.length > 0 || count === 0) {
+  throw new Error(`Service worker build: ${warnings.join("\n") || "no files found"}`);
+}
+console.log(`Service worker: ${count} files, ${(size / 1024).toFixed(0)} kB available offline`);

@@ -1,0 +1,68 @@
+{
+  "name": "billicious",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "build": "vite build && node scripts/build-sw.mjs",
+    "preview": "vite preview",
+    "deploy": "bun run build && cf deploy --prebuilt",
+    "test": "bun test",
+    "lint": "bun lint --no-script",
+    "fmt": "bun fmt --no-script",
+    "check": "bun check",
+    "auth:generate": "auth generate --config src/lib/auth.cli.ts --output src/db/auth-schema.ts -y",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "cf d1 migrations apply $npm_package_config_d1 --local --dir drizzle --persist-to .cloudflare/state",
+    "db:migrate:remote": "cf d1 migrations apply $npm_package_config_d1 --dir drizzle"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@better-auth/passkey": "^1.7.32",
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
+    "@tanstack/router-core": "1.173.1",
+    "better-auth": "^1.7.32",
+    "boring-avatars": "^2.0.4",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "drizzle-orm": "^0.45.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.1.18",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@rolldown/plugin-babel": "^0.2.3",
+    "@tanstack/intent": "0.5.7",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "auth": "^1.7.32",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "cf": "^1.4.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "workbox-build": "^7.4.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "config": {
+    "d1": "00000000-0000-4000-8000-000000000000"
+  }
+}
