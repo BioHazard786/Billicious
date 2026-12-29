@@ -1,0 +1,50 @@
+import { redirect } from "@tanstack/react-router";
+
+import { authClient } from "./auth-client";
+import { openStore, type CachedUser, type Store } from "./store/store";
+
+const KEY = "billicious-user";
+
+/** Who was last signed in here, so the app opens without a connection. */
+const readUser = (): CachedUser | null => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+export const rememberUser = ({ email, id, image, name }: CachedUser) =>
+  localStorage.setItem(KEY, JSON.stringify({ email, id, image, name }));
+
+let opening: Promise<Store> | undefined;
+
+/** Opens this person's data, or sends them to sign in and back to `path` afterwards. */
+export const enterApp = async (path: string): Promise<Store> => {
+  if (!opening) {
+    let user = readUser();
+    if (!user) {
+      const { data } = await authClient.getSession();
+      if (!data) throw redirect({ search: { redirect: path }, to: "/login" });
+      user = data.user;
+      rememberUser(user);
+    }
+    opening = openStore(user);
+    // Signing out in another tab must not leave this one open.
+    window.addEventListener("storage", (event) => {
+      if (event.key === KEY && event.newValue === null) location.assign("/login");
+    });
+  }
+  return opening;
+};
+
+/** Ends the session, then removes everything saved on this device. */
+export const leaveApp = async (store: Store) => {
+  const { error } = await authClient.signOut();
+  if (error) throw new Error(error.message);
+  localStorage.removeItem(KEY);
+  // Gives other tabs a moment to let go of the files.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await store.erase().catch(console.error);
+  location.assign("/login");
+};

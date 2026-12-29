@@ -1,0 +1,171 @@
+import {
+  FingerprintIcon,
+  GoogleLogoIcon,
+  MoonIcon,
+  SignOutIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { ConfirmButton } from "@/components/confirm-button";
+import { EntityAvatar } from "@/components/entity-avatar";
+import { Page, PageTitle } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { toggleTheme } from "@/lib/display";
+import { leaveApp } from "@/lib/session";
+import { useStore, useStoreStatus } from "@/lib/store/hooks";
+import { describeDevice } from "@/lib/user-agent";
+
+export const Route = createFileRoute("/_app/_tabs/account")({ component: Account });
+
+const Section = ({ children, title }: { children: ReactNode; title: string }) => (
+  <section className="mt-9">
+    <h2 className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
+    {children}
+  </section>
+);
+
+const fail = (title: string) => toast.add({ title, type: "error" });
+
+function Account() {
+  const store = useStore();
+  const { online, pending } = useStoreStatus();
+  const { user } = store;
+
+  return (
+    <Page narrow>
+      <PageTitle title="Account" />
+      <div className="mt-5 flex items-center gap-4 rounded-3xl bg-card p-4">
+        <EntityAvatar className="size-14" id={user.id} image={user.image} />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{user.name}</p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+        </div>
+      </div>
+
+      {online ? <WaysToSignIn /> : null}
+
+      <Section title="Look">
+        <Button onClick={toggleTheme} variant="secondary">
+          <MoonIcon weight="bold" />
+          Switch between light and dark
+        </Button>
+      </Section>
+
+      <div className="mt-12 border-t pt-6">
+        <ConfirmButton
+          action="Sign out"
+          description={
+            pending > 0
+              ? `${pending === 1 ? "1 change hasn’t" : `${pending} changes haven’t`} been sent yet and will be lost for good. Everything saved on this device is removed.`
+              : "Everything saved on this device is removed. It comes back when you sign in again."
+          }
+          disabled={!online}
+          onConfirm={() => leaveApp(store)}
+          title={pending > 0 ? "Sign out and lose changes?" : "Sign out?"}
+          variant="outline"
+        >
+          <SignOutIcon weight="bold" />
+          Sign out
+        </ConfirmButton>
+        {online ? null : <p className="mt-3 text-sm text-muted-foreground">Connect to sign out.</p>}
+      </div>
+    </Page>
+  );
+}
+
+const WaysToSignIn = () => {
+  const { data: passkeys, refetch } = authClient.useListPasskeys();
+  const [google, setGoogle] = useState<"hidden" | "linked" | "unlinked">("hidden");
+
+  useEffect(() => {
+    void Promise.all([api<{ google: boolean }>("GET", "config"), authClient.listAccounts()]).then(
+      ([config, { data }]) => {
+        if (!config.google || !data) return;
+        setGoogle(data.some((account) => account.providerId === "google") ? "linked" : "unlinked");
+      },
+      // The rest of the page works without it.
+      console.warn,
+    );
+  }, []);
+
+  const addPasskey = async () => {
+    const { error } = await authClient.passkey.addPasskey({
+      name: describeDevice(navigator.userAgent).label,
+    });
+    if (error) {
+      fail(
+        "code" in error && error.code === "SESSION_NOT_FRESH"
+          ? "For safety, sign out and sign in again before adding a passkey."
+          : error.message || "The passkey wasn’t added. Try again.",
+      );
+      return;
+    }
+    toast.add({ title: "Passkey added", type: "success" });
+    void refetch();
+  };
+
+  const linkGoogle = async () => {
+    const { error } = await authClient.linkSocial({
+      callbackURL: "/account",
+      errorCallbackURL: "/account",
+      provider: "google",
+    });
+    if (error) fail(error.message || "Google wasn’t connected. Try again.");
+  };
+
+  return (
+    <Section title="Ways to sign in">
+      {passkeys?.length ? (
+        <ul className="mb-3 rounded-3xl bg-card px-4 py-2">
+          {passkeys.map((passkey) => (
+            <li className="flex min-h-13 items-center gap-3" key={passkey.id}>
+              <FingerprintIcon className="size-6" />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {passkey.name || "Passkey"}
+              </span>
+              <ConfirmButton
+                action="Remove"
+                aria-label={`Remove ${passkey.name || "passkey"}`}
+                description="It stops working here. Delete it from your device or password manager too."
+                onConfirm={async () => {
+                  const { error } = await authClient.passkey.deletePasskey({ id: passkey.id });
+                  if (error) throw new Error(error.message);
+                  await refetch();
+                }}
+                size="icon-sm"
+                title="Remove this passkey?"
+                variant="ghost"
+              >
+                <TrashIcon />
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Add a passkey so a forgotten password doesn’t lock you out. We can’t reset passwords.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={addPasskey}>
+          <FingerprintIcon weight="bold" />
+          {passkeys?.length ? "Add another passkey" : "Add a passkey"}
+        </Button>
+        {google === "unlinked" ? (
+          <Button onClick={linkGoogle} variant="secondary">
+            <GoogleLogoIcon weight="bold" />
+            Connect Google
+          </Button>
+        ) : null}
+      </div>
+      {google === "linked" ? (
+        <p className="mt-3 text-sm text-muted-foreground">Google is connected.</p>
+      ) : null}
+    </Section>
+  );
+};

@@ -27,6 +27,9 @@ export const api = async <T>(method: "GET" | "POST", path: string, body?: unknow
   throw new ApiFailure(response.status, answer?.error ?? "unknown");
 };
 
+/** This tab cannot keep a change safe until there is a connection, because another one owns the queue. */
+export class SecondTabOffline extends Error {}
+
 const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   busy: "Too many people are changing this group right now. Try again.",
   conflict: "Someone else changed this first.",
@@ -41,6 +44,9 @@ const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
 };
 
 export const describeError = (error: unknown) =>
+  (error instanceof SecondTabOffline
+    ? "You’re offline, and another Billicious tab is the one that can save. Use that tab, or connect."
+    : undefined) ??
   (error instanceof ApiFailure ? MESSAGES[error.code] : undefined) ??
   (navigator.onLine
     ? "Something went wrong. Try again."

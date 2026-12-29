@@ -1,0 +1,230 @@
+import type { ExpenseData, MoneyData, Op, RecurringData } from "@/lib/ops";
+
+import type { Rejected } from "./rejected";
+import type { Expense, Recurring, Store } from "./store";
+
+const history = (store: Store, key: string) => {
+  const now = Date.now();
+  return {
+    createdAt: now,
+    createdBy: store.user.id,
+    deletedAt: null,
+    lastOpId: key,
+    updatedAt: now,
+    updatedBy: store.user.id,
+  };
+};
+
+export const createGroup = async (
+  store: Store,
+  {
+    currency,
+    direct,
+    name,
+    people,
+  }: {
+    currency: string;
+    direct: boolean;
+    name: string;
+    people: string[];
+  },
+) => {
+  const id = crypto.randomUUID();
+  const memberId = crypto.randomUUID();
+  const others = people.map((person) => ({ id: crypto.randomUUID(), name: person }));
+  const ops: Op[] = [
+    { currency, direct, memberId, name, type: "group.create" },
+    ...others.map((person): Op => ({ ...person, type: "member.add" })),
+  ];
+  await store.change(id, ops, () => {
+    store.groups.insert({
+      createdAt: Date.now(),
+      currency,
+      deletedAt: null,
+      direct,
+      id,
+      // Made by the server, so there is nothing to share until it has seen the group.
+      inviteToken: "",
+      name,
+      ownerId: store.user.id,
+      seq: 0,
+      simplify: true,
+    });
+    const shared = { groupId: id, leftAt: null };
+    store.members.insert([
+      {
+        ...shared,
+        id: memberId,
+        image: store.user.image ?? null,
+        name: store.user.name,
+        userId: store.user.id,
+      },
+      ...others.map((person) => ({ ...shared, ...person, image: null, userId: null })),
+    ]);
+  });
+  return id;
+};
+
+export const updateGroup = (
+  store: Store,
+  id: string,
+  change: { name?: string; simplify?: boolean },
+) =>
+  store.change(id, [{ ...change, type: "group.update" }], () =>
+    store.groups.update(id, (draft) => void Object.assign(draft, change)),
+  );
+
+export const addMember = async (store: Store, groupId: string, name: string) => {
+  const id = crypto.randomUUID();
+  await store.change(groupId, [{ id, name, type: "member.add" }], () =>
+    store.members.insert({ groupId, id, image: null, leftAt: null, name, userId: null }),
+  );
+  return id;
+};
+
+export const renameMember = (store: Store, groupId: string, id: string, name: string) =>
+  store.change(groupId, [{ id, name, type: "member.update" }], () =>
+    store.members.update(id, (draft) => {
+      draft.name = name;
+    }),
+  );
+
+const putExpense = (
+  store: Store,
+  { data, groupId, id }: { data: ExpenseData; groupId: string; id: string },
+  key: string,
+) => {
+  const stamp = history(store, key);
+  if (store.expenses.has(id)) {
+    const { createdAt: _, createdBy: __, ...touched } = stamp;
+    store.expenses.update(id, (draft) => void Object.assign(draft, data, touched));
+  } else {
+    store.expenses.insert({ ...data, ...stamp, groupId, id, seq: 0 });
+  }
+};
+
+const putRule = (
+  store: Store,
+  { data, groupId, id }: { data: RecurringData; groupId: string; id: string },
+  key: string,
+) => {
+  const stamp = history(store, key);
+  if (store.recurring.has(id)) {
+    const { createdAt: _, createdBy: __, ...touched } = stamp;
+    store.recurring.update(id, (draft) => void Object.assign(draft, data, touched));
+  } else {
+    store.recurring.insert({ ...data, ...stamp, groupId, id });
+  }
+};
+
+/** Saves an expense, and the rule that repeats it when there is one. */
+export const saveExpense = async (
+  store: Store,
+  groupId: string,
+  data: ExpenseData,
+  options: { before?: Expense; repeat?: Pick<RecurringData, "frequency" | "nextDate"> } = {},
+) => {
+  const id = options.before?.id ?? crypto.randomUUID();
+  const ops: Op[] = [{ base: options.before?.lastOpId ?? null, data, id, type: "expense.put" }];
+  const { date, ...money } = data;
+  const rule = options.repeat && {
+    data: { ...money, ...options.repeat, startDate: date },
+    groupId,
+    id: crypto.randomUUID(),
+  };
+  if (rule) ops.push({ base: null, data: rule.data, id: rule.id, type: "recurring.put" });
+  await store.change(groupId, ops, (key) => {
+    putExpense(store, { data, groupId, id }, key);
+    if (rule) putRule(store, rule, key);
+  });
+  return id;
+};
+
+/** Many at once, for imports. Rows that are already there stay as they are. */
+export const addExpenses = (
+  store: Store,
+  groupId: string,
+  rows: { data: ExpenseData; id: string }[],
+) =>
+  store.change(
+    groupId,
+    rows.map(({ data, id }) => ({ base: null, data, id, type: "expense.put" })),
+    (key) => {
+      for (const row of rows) {
+        if (!store.expenses.has(row.id)) putExpense(store, { ...row, groupId }, key);
+      }
+    },
+  );
+
+export const deleteExpense = (store: Store, { groupId, id, lastOpId }: Expense) =>
+  store.change(groupId, [{ base: lastOpId, id, type: "expense.delete" }], () =>
+    store.expenses.delete(id),
+  );
+
+export const saveRule = (store: Store, before: Recurring, data: RecurringData) =>
+  store.change(
+    before.groupId,
+    [{ base: before.lastOpId, data, id: before.id, type: "recurring.put" }],
+    (key) => putRule(store, { data, groupId: before.groupId, id: before.id }, key),
+  );
+
+export const deleteRule = (store: Store, { groupId, id, lastOpId }: Recurring) =>
+  store.change(groupId, [{ base: lastOpId, id, type: "recurring.delete" }], () =>
+    store.recurring.delete(id),
+  );
+
+/** Money handed over from one person to another. */
+export const paymentData = (payment: {
+  amount: number;
+  currency: string;
+  date: string;
+  from: string;
+  notes?: string;
+  to: string;
+}): ExpenseData => {
+  const money: MoneyData = {
+    amount: payment.amount,
+    category: "general",
+    currency: payment.currency,
+    groupAmount: payment.amount,
+    items: null,
+    kind: "payment",
+    notes: payment.notes ?? "",
+    owed: { [payment.to]: payment.amount },
+    paid: { [payment.from]: payment.amount },
+    splitMode: "exact",
+    title: "Payment",
+    weights: null,
+  };
+  return { ...money, date: payment.date };
+};
+
+/** Sends a refused change again, on top of whatever is there now. */
+export const reapply = async (store: Store, { groupId, key, ops }: Rejected) => {
+  const current = (op: Op) =>
+    op.type.startsWith("expense.") && "id" in op
+      ? store.expenses.get(op.id)
+      : op.type.startsWith("recurring.") && "id" in op
+        ? store.recurring.get(op.id)
+        : undefined;
+  const again = ops.flatMap((op): Op[] => {
+    if (!("base" in op)) return [op];
+    const row = current(op);
+    // Deleted meanwhile: an edit comes back as a new one, and there is nothing left to delete.
+    if (!row) {
+      return "data" in op ? [{ ...op, base: null, id: crypto.randomUUID() } as Op] : [];
+    }
+    return [{ ...op, base: row.lastOpId }];
+  });
+  if (again.length > 0) {
+    await store.change(groupId, again, (newKey) => {
+      for (const op of again) {
+        if (op.type === "expense.put") putExpense(store, { ...op, groupId }, newKey);
+        else if (op.type === "recurring.put") putRule(store, { ...op, groupId }, newKey);
+        else if (op.type === "expense.delete") store.expenses.delete(op.id);
+        else if (op.type === "recurring.delete") store.recurring.delete(op.id);
+      }
+    });
+  }
+  store.rejected.remove(key);
+};

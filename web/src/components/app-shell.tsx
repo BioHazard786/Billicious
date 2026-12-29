@@ -5,58 +5,69 @@ import {
   UserCircleIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import Logo from "@/components/cats/logo";
-import { Button } from "@/components/ui/button";
+import { useGroupId } from "@/components/group-context";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { icon: HouseSimpleIcon, id: "home", label: "Home" },
-  { icon: UsersIcon, id: "friends", label: "Friends" },
-  { icon: ClockCounterClockwiseIcon, id: "activity", label: "Activity" },
-  { icon: UserCircleIcon, id: "account", label: "Account" },
+  { icon: HouseSimpleIcon, label: "Home", to: "/" },
+  { icon: UsersIcon, label: "Friends", to: "/friends" },
+  { icon: ClockCounterClockwiseIcon, label: "Activity", to: "/activity" },
+  { icon: UserCircleIcon, label: "Account", to: "/account" },
 ] as const;
 
-export type Tab = (typeof TABS)[number]["id"];
+/** Inside a group it adds there. Anywhere else it asks which group first. */
+const AddLink = ({ children, className }: { children: ReactNode; className: string }) => {
+  const groupId = useGroupId();
+  return groupId ? (
+    <Link
+      aria-label="Add expense"
+      className={className}
+      params={{ groupId }}
+      to="/groups/$groupId/add"
+    >
+      {children}
+    </Link>
+  ) : (
+    <Link aria-label="Add expense" className={className} to="/add">
+      {children}
+    </Link>
+  );
+};
 
 /** A floating bar on phones, a sidebar on wider screens. */
-export const AppShell = ({
-  active,
-  children,
-  onAdd,
-  onSelect,
-}: {
-  active: Tab;
-  children: ReactNode;
-  onAdd: () => void;
-  onSelect: (tab: Tab) => void;
-}) => (
+export const AppShell = ({ children }: { children: ReactNode }) => (
   <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
     <div className="hidden md:block">
       <div className="sticky top-0 flex h-dvh flex-col gap-8 p-6">
         <Logo className="h-11 self-start text-forest dark:text-lime" />
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {TABS.map(({ icon: Icon, id, label }) => (
-            <button
-              aria-current={active === id ? "page" : undefined}
-              className={cn(
-                "flex h-11 items-center gap-3 rounded-full px-4 text-sm font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                active === id && "bg-muted font-semibold text-foreground",
-              )}
-              key={id}
-              onClick={() => onSelect(id)}
-              type="button"
+          {TABS.map(({ icon: Icon, label, to }) => (
+            <Link
+              activeOptions={{ exact: true }}
+              activeProps={{ className: "bg-muted font-semibold text-foreground" }}
+              className="flex h-11 items-center gap-3 rounded-full px-4 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              inactiveProps={{ className: "text-muted-foreground" }}
+              key={to}
+              to={to}
             >
-              <Icon className="size-5" weight={active === id ? "fill" : "regular"} />
-              {label}
-            </button>
+              {({ isActive }) => (
+                <>
+                  <Icon className="size-5" weight={isActive ? "fill" : "regular"} />
+                  {label}
+                </>
+              )}
+            </Link>
           ))}
         </nav>
-        <Button onClick={onAdd} size="lg">
+        <AddLink className={buttonVariants({ size: "lg" })}>
           <PlusIcon weight="bold" />
           Add expense
-        </Button>
+        </AddLink>
       </div>
     </div>
 
@@ -67,30 +78,29 @@ export const AppShell = ({
         aria-label="Main"
         className="grid flex-1 grid-cols-4 rounded-full border bg-background/85 p-1 shadow-lg shadow-black/10 backdrop-blur-xl"
       >
-        {TABS.map(({ icon: Icon, id, label }) => (
-          <button
-            aria-current={active === id ? "page" : undefined}
-            className={cn(
-              "flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active === id && "bg-accent font-semibold text-foreground",
-            )}
-            key={id}
-            onClick={() => onSelect(id)}
-            type="button"
+        {TABS.map(({ icon: Icon, label, to }) => (
+          <Link
+            activeOptions={{ exact: true }}
+            activeProps={{ className: "bg-accent font-semibold text-foreground" }}
+            className="flex h-13 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            inactiveProps={{ className: "text-muted-foreground" }}
+            key={to}
+            to={to}
           >
-            <Icon className="size-5.5" weight={active === id ? "fill" : "regular"} />
-            {label}
-          </button>
+            {({ isActive }) => (
+              <>
+                <Icon className="size-5.5" weight={isActive ? "fill" : "regular"} />
+                {label}
+              </>
+            )}
+          </Link>
         ))}
       </nav>
-      <Button
-        aria-label="Add expense"
-        className="size-15 shadow-lg shadow-black/10"
-        onClick={onAdd}
-        size="icon-lg"
+      <AddLink
+        className={cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10")}
       >
         <PlusIcon weight="bold" />
-      </Button>
+      </AddLink>
     </div>
   </div>
 );

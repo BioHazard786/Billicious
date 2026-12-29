@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/input-group";
 import { authClient } from "@/lib/auth-client";
 import { safePath } from "@/lib/safe-path";
+import { rememberUser } from "@/lib/session";
 
 export const Route = createFileRoute("/login")({
   component: Login,
@@ -60,7 +61,9 @@ function Login() {
 
   // A full load, because the target may be a server address or need fresh data.
   useEffect(() => {
-    if (session) location.replace(target);
+    if (!session) return;
+    rememberUser(session.user);
+    location.replace(target);
   }, [session, target]);
 
   const run = async (action: () => Promise<Result>) => {

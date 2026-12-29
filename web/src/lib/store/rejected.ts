@@ -19,7 +19,8 @@ export const createRejectedList = (storageKey: string) => {
     for (const listener of listeners) listener();
   };
   const write = (next: Rejected[]) => {
-    localStorage.setItem(storageKey, JSON.stringify(next));
+    if (next.length > 0) localStorage.setItem(storageKey, JSON.stringify(next));
+    else localStorage.removeItem(storageKey);
     refresh();
   };
   // Another tab may own the queue.

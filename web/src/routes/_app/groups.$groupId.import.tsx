@@ -1,0 +1,234 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { useCurrentGroup } from "@/components/group-context";
+import { GroupGate } from "@/components/group-gate";
+import { Page, TopBar } from "@/components/page";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { toast } from "@/components/ui/toast";
+import { describeError } from "@/lib/api";
+import { importId, importedExpense, readSplitwise } from "@/lib/csv";
+import { today } from "@/lib/dates";
+import { crossRate } from "@/lib/draft";
+import { currencyDigits, formatMoney } from "@/lib/money/format";
+import { convert } from "@/lib/money/split";
+import { MAX_OPS, type ExpenseData } from "@/lib/ops";
+import { loadRates } from "@/lib/rates";
+import { showDate } from "@/lib/show-date";
+import { addExpenses, addMember } from "@/lib/store/actions";
+import { useStore } from "@/lib/store/hooks";
+
+export const Route = createFileRoute("/_app/groups/$groupId/import")({
+  component: () => (
+    <GroupGate>
+      <Import />
+    </GroupGate>
+  ),
+});
+
+const NEW = "new";
+
+function Import() {
+  const store = useStore();
+  const navigate = useNavigate();
+  const { active, expenses, group } = useCurrentGroup();
+  const [file, setFile] = useState<NonNullable<ReturnType<typeof readSplitwise>>>();
+  /** Column by column: a member's id, or "new". */
+  const [matches, setMatches] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+
+  const open = async (picked: File | undefined) => {
+    setFailure("");
+    setFile(undefined);
+    if (!picked) return;
+    const read = readSplitwise(await picked.text());
+    if (!read) {
+      setFailure(
+        "That isn’t a Splitwise group export. On Splitwise, open the group and pick “Export as spreadsheet”.",
+      );
+      return;
+    }
+    const used = new Set<string>();
+    setMatches(
+      read.names.map((name) => {
+        const [first = ""] = name.toLowerCase().split(" ");
+        const free = active.filter((member) => !used.has(member.id));
+        const match =
+          free.find((member) => member.name.toLowerCase() === name.toLowerCase()) ??
+          free.find((member) => member.name.toLowerCase().split(" ")[0] === first);
+        if (match) used.add(match.id);
+        return match?.id ?? NEW;
+      }),
+    );
+    setFile(read);
+  };
+
+  const chosen = matches.filter((match) => match !== NEW);
+  const hasRepeat = new Set(chosen).size !== chosen.length;
+  const foreign = [
+    ...new Set(file?.rows.map((row) => row.currency).filter((code) => code !== group.currency)),
+  ];
+
+  const run = async () => {
+    if (!file) return;
+    setBusy(true);
+    setFailure("");
+    try {
+      // shortcut: today's rate for every old foreign expense, until someone needs the rate of each day.
+      const day = foreign.length > 0 ? await loadRates(today()) : null;
+      const rates = Object.fromEntries(
+        foreign.map((code) => [code, day && crossRate(day.rates, code, group.currency)]),
+      );
+      const missing = foreign.find((code) => !rates[code]);
+      if (missing) {
+        setFailure(`There is no exchange rate for ${missing} right now.`);
+        setBusy(false);
+        return;
+      }
+
+      const ids: string[] = [];
+      for (const [column, match] of matches.entries()) {
+        ids.push(
+          match === NEW ? await addMember(store, group.id, file.names[column] || "Someone") : match,
+        );
+      }
+      // If a later step fails, trying again must not add the same people twice.
+      setMatches(ids);
+
+      const seen = new Map<string, number>();
+      const rows: { data: ExpenseData; id: string }[] = [];
+      for (const row of file.rows) {
+        const same = JSON.stringify(row);
+        const occurrence = seen.get(same) ?? 0;
+        seen.set(same, occurrence + 1);
+        const rate = rates[row.currency];
+        const groupAmount = rate
+          ? Math.max(
+              1,
+              convert(
+                row.amount,
+                rate,
+                currencyDigits(row.currency),
+                currencyDigits(group.currency),
+              ),
+            )
+          : row.amount;
+        rows.push({
+          data: importedExpense(row, ids, groupAmount),
+          id: await importId(group.id, row, occurrence),
+        });
+      }
+      const known = new Set(expenses.map((expense) => expense.id));
+      const fresh = rows.filter((row) => !known.has(row.id));
+      for (let at = 0; at < fresh.length; at += MAX_OPS) {
+        await addExpenses(store, group.id, fresh.slice(at, at + MAX_OPS));
+      }
+      toast.add({
+        title:
+          fresh.length === 0
+            ? "Everything in that file is already here"
+            : `${fresh.length} added${fresh.length < rows.length ? `, ${rows.length - fresh.length} were already here` : ""}`,
+        type: "success",
+      });
+      await navigate({ params: { groupId: group.id }, replace: true, to: "/groups/$groupId" });
+    } catch (error) {
+      setFailure(describeError(error));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page narrow>
+      <TopBar
+        back={{ params: { groupId: group.id }, to: "/groups/$groupId/settings" }}
+        close
+        title="Import from Splitwise"
+      />
+      <FieldGroup className="mt-8 pb-10">
+        <Field>
+          <FieldLabel htmlFor="file">CSV file</FieldLabel>
+          <Input
+            accept=".csv,text/csv"
+            className="py-2.5"
+            id="file"
+            onChange={(event) => void open(event.currentTarget.files?.[0])}
+            type="file"
+          />
+        </Field>
+        {failure ? (
+          <Alert variant="destructive">
+            <AlertTitle>{failure}</AlertTitle>
+          </Alert>
+        ) : null}
+        {file ? (
+          <>
+            <section>
+              <h2 className="text-lg font-semibold tracking-tight">Who is who?</h2>
+              <ul className="mt-3 flex flex-col gap-3">
+                {file.names.map((name, column) => (
+                  // Columns never move.
+                  // eslint-disable-next-line react/no-array-index-key
+                  <li className="grid grid-cols-2 items-center gap-3" key={column}>
+                    <label className="truncate font-medium" htmlFor={`match-${column}`}>
+                      {name}
+                    </label>
+                    <NativeSelect
+                      id={`match-${column}`}
+                      onChange={(event) =>
+                        setMatches(matches.with(column, event.currentTarget.value))
+                      }
+                      value={matches[column]}
+                    >
+                      <NativeSelectOption value={NEW}>New person</NativeSelectOption>
+                      {active.map((member) => (
+                        <NativeSelectOption key={member.id} value={member.id}>
+                          {member.name}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </li>
+                ))}
+              </ul>
+              {hasRepeat ? (
+                <p className="mt-3 text-sm text-destructive">
+                  Two columns point to the same person.
+                </p>
+              ) : null}
+            </section>
+            <section className="rounded-3xl bg-card p-4">
+              <p className="font-semibold">
+                {file.rows.length === 1 ? "1 expense" : `${file.rows.length} expenses`} found
+              </p>
+              <ul className="mt-2 text-sm text-muted-foreground">
+                {file.rows.slice(0, 3).map((row, index) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <li className="truncate" key={index}>
+                    {showDate(row.date)}: {row.title}, {formatMoney(row.amount, row.currency)}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Balances come across exactly. The file doesn’t say who paid when several people did,
+                so that part is estimated.
+                {foreign.length > 0
+                  ? ` ${foreign.join(", ")} amounts are converted at today’s rate.`
+                  : ""}
+                {file.skipped > 0
+                  ? ` ${file.skipped === 1 ? "1 row" : `${file.skipped} rows`} couldn’t be read and will be left out.`
+                  : ""}
+              </p>
+            </section>
+            <Button disabled={busy || hasRepeat || file.rows.length === 0} onClick={run} size="lg">
+              Import {file.rows.length}
+            </Button>
+          </>
+        ) : null}
+      </FieldGroup>
+    </Page>
+  );
+}

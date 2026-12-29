@@ -13,7 +13,7 @@ import { createCollection, type SyncConfig } from "@tanstack/react-db";
 
 import type { SyncResponse } from "@/api/sync";
 import type { ExpenseRow, GroupRow, RecurringRow } from "@/db/schema";
-import { ApiFailure, api } from "@/lib/api";
+import { ApiFailure, SecondTabOffline, api } from "@/lib/api";
 import type { Op, OpsRequest } from "@/lib/ops";
 
 import { createRejectedList } from "./rejected";
@@ -33,9 +33,6 @@ export interface CachedUser {
 
 /** Raise this whenever the saved rows change shape. Devices then load everything again. */
 const SCHEMA_VERSION = 1;
-
-/** Thrown when this tab cannot keep a change safe until there is a connection. */
-export class SecondTabOffline extends Error {}
 
 const databaseName = (userId: string) => `billicious-${userId}.sqlite`;
 
@@ -301,6 +298,7 @@ export const openStore = async (user: CachedUser) => {
       await outbox.clearOutbox();
       await close();
       for (const { key } of rejected.get()) rejected.remove(key);
+      // Its entries are already gone. Safari can keep the empty database, because the library never closes it.
       indexedDB.deleteDatabase(`billicious-outbox-${user.id}`);
       const files = await navigator.storage?.getDirectory?.().catch(() => null);
       for await (const name of files?.keys() ?? []) {
