@@ -20,6 +20,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { safePath } from "@/lib/safe-path";
 import { rememberUser } from "@/lib/session";
@@ -176,6 +177,7 @@ function Login() {
               ) : null}
             </Field>
             <Button disabled={busy} size="lg" type="submit">
+              {busy ? <Spinner data-icon="inline-start" /> : null}
               {isNew ? "Create account" : "Sign in"}
             </Button>
 
@@ -195,7 +197,7 @@ function Login() {
                 size="lg"
                 variant="secondary"
               >
-                <GoogleLogoIcon weight="bold" />
+                <GoogleLogoIcon data-icon="inline-start" weight="bold" />
                 Continue with Google
               </Button>
             ) : null}
@@ -206,7 +208,7 @@ function Login() {
                 size="lg"
                 variant="secondary"
               >
-                <FingerprintIcon weight="bold" />
+                <FingerprintIcon data-icon="inline-start" weight="bold" />
                 Use a passkey
               </Button>
             )}

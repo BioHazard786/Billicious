@@ -1,7 +1,8 @@
-import { CloudSlashIcon, WarningIcon } from "@phosphor-icons/react";
+import { CloudSlashIcon, SignOutIcon, WarningIcon } from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiFailure, describeError } from "@/lib/api";
 import type { Op } from "@/lib/ops";
@@ -22,70 +23,85 @@ const RejectedChange = ({ change }: { change: Rejected }) => {
   const isGone = change.code === "not_found";
 
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-3xl bg-card p-4 text-sm">
-      <WarningIcon className="size-5 shrink-0 text-destructive" weight="fill" />
-      <p className="min-w-48 flex-1">
-        <span className="font-semibold">
-          {first ? describeOp(first) : "A change"}
-          {change.ops.length > 1 ? ` and ${change.ops.length - 1} more` : ""} wasn’t saved.
-        </span>{" "}
+    <Alert>
+      <WarningIcon className="text-destructive" weight="fill" />
+      <AlertTitle>
+        {first ? describeOp(first) : "A change"}
+        {change.ops.length > 1 ? ` and ${change.ops.length - 1} more` : ""} wasn’t saved.
+      </AlertTitle>
+      <AlertDescription>
         {failure || describeError(new ApiFailure(0, change.code as ApiFailure["code"]))}
-      </p>
-      <div className="flex gap-2">
-        {isGone ? null : (
-          <Button
-            onClick={() =>
-              reapply(store, change).catch((error: unknown) => setFailure(describeError(error)))
-            }
-            size="sm"
-          >
-            Save mine anyway
+        <div className="mt-3 flex flex-wrap gap-2">
+          {isGone ? null : (
+            <Button
+              onClick={() =>
+                reapply(store, change).catch((error: unknown) => setFailure(describeError(error)))
+              }
+              size="sm"
+            >
+              Save mine anyway
+            </Button>
+          )}
+          <Button onClick={() => store.rejected.remove(change.key)} size="sm" variant="outline">
+            Discard
           </Button>
-        )}
-        <Button onClick={() => store.rejected.remove(change.key)} size="sm" variant="outline">
-          Discard
-        </Button>
-      </div>
-    </li>
+        </div>
+      </AlertDescription>
+    </Alert>
   );
 };
 
 /** What the person should know about saving: offline, signed out, or a change that was refused. */
 export const StatusBanner = () => {
-  const { online, pending, signedOut } = useStoreStatus();
+  const { broken, online, pending, signedOut } = useStoreStatus();
   const rejected = useRejected();
   const path = useLocation({ select: (location) => location.pathname });
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 *:mt-4 empty:hidden sm:px-6">
-      {signedOut ? (
-        <div className="flex items-center gap-3 rounded-3xl bg-card p-4 text-sm" role="status">
-          <p className="flex-1">
-            Your session ended.{" "}
-            {pending > 0 ? "Sign in to send what you changed." : "Sign in to see what’s new."}
-          </p>
-          <Link className={buttonVariants({ size: "sm" })} search={{ redirect: path }} to="/login">
-            Sign in
-          </Link>
-        </div>
-      ) : online ? null : (
-        <p
-          className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
-          role="status"
-        >
-          <CloudSlashIcon className="size-5" />
-          {pending > 0
-            ? `Offline. ${pending === 1 ? "1 change is" : `${pending} changes are`} saved here and will be sent later.`
-            : "Offline. You can keep adding expenses."}
-        </p>
-      )}
-      {rejected.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {rejected.map((change) => (
-            <RejectedChange change={change} key={change.key} />
-          ))}
-        </ul>
+      {broken ? (
+        <Alert variant="destructive">
+          <WarningIcon weight="fill" />
+          <AlertTitle>Saving on this device stopped working</AlertTitle>
+          <AlertDescription>
+            <p>Reload before you add anything else.</p>
+            <Button className="mt-3" onClick={() => location.reload()} size="sm" variant="outline">
+              Reload
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
+      {signedOut ? (
+        <Alert role="status">
+          <SignOutIcon />
+          <AlertTitle>Your session ended</AlertTitle>
+          <AlertDescription>
+            <p>
+              {pending > 0 ? "Sign in to send what you changed." : "Sign in to see what’s new."}
+            </p>
+            <Link
+              className={buttonVariants({ className: "mt-3 no-underline!", size: "sm" })}
+              search={{ redirect: path }}
+              to="/login"
+            >
+              Sign in
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : online ? null : (
+        <Alert role="status">
+          <CloudSlashIcon />
+          <AlertTitle>Offline</AlertTitle>
+          <AlertDescription>
+            {pending > 0
+              ? `${pending === 1 ? "1 change is" : `${pending} changes are`} saved here and will be sent later.`
+              : "You can keep adding expenses."}
+          </AlertDescription>
+        </Alert>
+      )}
+      {rejected.map((change) => (
+        <RejectedChange change={change} key={change.key} />
+      ))}
     </div>
   );
 };

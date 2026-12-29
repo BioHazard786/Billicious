@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { describeError } from "@/lib/api";
 import { importId, importedExpense, readSplitwise } from "@/lib/csv";
@@ -224,6 +225,7 @@ function Import() {
               </p>
             </section>
             <Button disabled={busy || hasRepeat || file.rows.length === 0} onClick={run} size="lg">
+              {busy ? <Spinner data-icon="inline-start" /> : null}
               Import {file.rows.length}
             </Button>
           </>

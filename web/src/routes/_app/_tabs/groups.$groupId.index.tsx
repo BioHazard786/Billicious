@@ -18,6 +18,7 @@ import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
 import { AvatarGroup } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { toast } from "@/components/ui/toast";
 import { shareInvite } from "@/lib/share-invite";
 import { showMonth } from "@/lib/show-date";
@@ -123,16 +124,20 @@ function GroupHome() {
           </section>
         ) : null}
 
-        <div className="min-w-0">
+        <div className="min-w-0 lg:col-start-1">
           {months.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 py-8 text-center">
-              <Split className="h-36 text-forest dark:text-lime" />
-              <p className="max-w-xs text-balance text-muted-foreground">
-                {active.length === 1
-                  ? "Invite people, or add them by name in settings, then add the first expense."
-                  : "Nothing here yet. Add the first expense."}
-              </p>
-            </div>
+            <Empty className="py-8">
+              <EmptyHeader>
+                <EmptyMedia>
+                  <Split className="h-36 text-forest dark:text-lime" />
+                </EmptyMedia>
+                <EmptyDescription>
+                  {active.length === 1
+                    ? "Invite people, or add them by name in settings, then add the first expense."
+                    : "Nothing here yet. Add the first expense."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             months.map(([month, rows]) => (
               <section className="mb-8" key={month}>

@@ -1,11 +1,13 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 
-import { Segments, ToggleChip } from "@/components/choices";
+import { Segments } from "@/components/choices";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { newItem, type Draft, type DraftItem, type SplitMode } from "@/lib/draft";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits } from "@/lib/money/parse";
@@ -45,7 +47,6 @@ export const SplitEditor = ({
     <div className="flex flex-col gap-3">
       <Segments
         label="How to split"
-        name="split-mode"
         onChange={(mode) => onChange({ splitMode: mode })}
         options={MODES}
         value={splitMode}
@@ -175,33 +176,35 @@ const Items = ({
                 <TrashIcon />
               </Button>
             </div>
-            <div aria-label="Shared by" className="flex flex-wrap gap-2" role="group">
-              <ToggleChip
-                checked={members.every(({ id }) => item.members.includes(id))}
-                className="bg-background pl-3"
-                onChange={(checked) =>
-                  update(item.key, { members: checked ? members.map(({ id }) => id) : [] })
+            <div className="flex flex-wrap gap-2">
+              <Toggle
+                onPressedChange={(pressed) =>
+                  update(item.key, { members: pressed ? members.map(({ id }) => id) : [] })
                 }
+                pressed={members.every(({ id }) => item.members.includes(id))}
+                variant="outline"
               >
                 Everyone
-              </ToggleChip>
-              {members.map((member) => (
-                <ToggleChip
-                  checked={item.members.includes(member.id)}
-                  className="bg-background"
-                  key={member.id}
-                  onChange={(checked) =>
-                    update(item.key, {
-                      members: checked
-                        ? [...item.members, member.id]
-                        : item.members.filter((id) => id !== member.id),
-                    })
-                  }
-                >
-                  <Face className="size-7" member={member} />
-                  <span className="truncate">{nameOf(member)}</span>
-                </ToggleChip>
-              ))}
+              </Toggle>
+              <ToggleGroup
+                aria-label="Shared by"
+                className="contents"
+                multiple
+                onValueChange={(chosen) => update(item.key, { members: chosen })}
+                value={item.members}
+                variant="outline"
+              >
+                {members.map((member) => (
+                  <ToggleGroupItem
+                    className="max-w-full shrink pl-1 not-aria-pressed:[&_[data-slot=avatar]]:opacity-40"
+                    key={member.id}
+                    value={member.id}
+                  >
+                    <Face className="size-7" member={member} />
+                    <span className="truncate">{nameOf(member)}</span>
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
           </li>
         ))}
@@ -211,7 +214,7 @@ const Items = ({
         size="lg"
         variant="secondary"
       >
-        <PlusIcon weight="bold" />
+        <PlusIcon data-icon="inline-start" weight="bold" />
         Add item
       </Button>
       {itemized > 0 && total > 0 && rest !== 0 ? (

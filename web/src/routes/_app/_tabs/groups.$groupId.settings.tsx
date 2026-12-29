@@ -17,12 +17,14 @@ import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { describeError } from "@/lib/api";
@@ -203,7 +205,7 @@ function Settings() {
             disabled={!group.inviteToken}
             onClick={() => shareInvite(group.inviteToken, group.name)}
           >
-            <ShareNetworkIcon weight="bold" />
+            <ShareNetworkIcon data-icon="inline-start" weight="bold" />
             Share link
           </Button>
           {isOwner ? (
@@ -214,7 +216,7 @@ function Settings() {
               title="Replace the invite link?"
               variant="secondary"
             >
-              <ArrowsClockwiseIcon weight="bold" />
+              <ArrowsClockwiseIcon data-icon="inline-start" weight="bold" />
               Reset
             </ConfirmButton>
           ) : null}
@@ -223,20 +225,24 @@ function Settings() {
 
       {group.direct ? null : (
         <Section title="Balances">
-          <label className="flex items-center gap-4 rounded-3xl bg-card p-4">
-            <span className="flex-1">
-              <span className="block font-medium">Use the fewest payments</span>
-              <span className="mt-0.5 block text-sm text-muted-foreground">
+          <Field className="rounded-3xl bg-card p-4" orientation="horizontal">
+            <FieldContent>
+              <FieldLabel className="text-base font-semibold" htmlFor="simplify">
+                Use the fewest payments
+              </FieldLabel>
+              <FieldDescription id="simplify-hint">
                 Someone may pay a person they never borrowed from. Totals stay the same.
-              </span>
-            </span>
+              </FieldDescription>
+            </FieldContent>
             <Switch
+              aria-describedby="simplify-hint"
               checked={group.simplify}
+              id="simplify"
               onCheckedChange={(simplify) =>
                 void updateGroup(store, group.id, { simplify }).catch(fail)
               }
             />
-          </label>
+          </Field>
         </Section>
       )}
 
@@ -285,17 +291,18 @@ function Settings() {
             params={params}
             to="/groups/$groupId/import"
           >
-            <UploadSimpleIcon weight="bold" />
+            <UploadSimpleIcon data-icon="inline-start" weight="bold" />
             Import from Splitwise
           </Link>
           <Button disabled={expenses.length === 0} onClick={download} variant="secondary">
-            <DownloadSimpleIcon weight="bold" />
+            <DownloadSimpleIcon data-icon="inline-start" weight="bold" />
             Export CSV
           </Button>
         </div>
       </Section>
 
-      <div className="mt-12 flex flex-wrap gap-2 border-t pt-6">
+      <Separator className="mt-12 mb-6" />
+      <div className="flex flex-wrap gap-2">
         <ConfirmButton
           action="Leave"
           description="You must be settled up first. The invite link lets you come back."
@@ -306,7 +313,7 @@ function Settings() {
           title="Leave this group?"
           variant="outline"
         >
-          <SignOutIcon weight="bold" />
+          <SignOutIcon data-icon="inline-start" weight="bold" />
           Leave
         </ConfirmButton>
         {isOwner ? (
@@ -320,7 +327,7 @@ function Settings() {
             title={`Delete “${group.name}”?`}
             variant="destructive"
           >
-            <TrashIcon weight="bold" />
+            <TrashIcon data-icon="inline-start" weight="bold" />
             Delete group
           </ConfirmButton>
         ) : null}

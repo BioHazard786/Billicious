@@ -1,8 +1,23 @@
+<!-- intent-skills:start -->
+
+## Skill Loading
+
+Use the repository's installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
+Before editing files for a substantial task, from `web/`:
+
+- Run `bunx --no-install --package @tanstack/intent intent list` to see available local skills.
+- If a listed skill matches the task, run `bunx --no-install --package @tanstack/intent intent load <package>#<skill>` before changing files.
+- Use the loaded `SKILL.md` guidance while making the change.
+- Multiple matches: prefer the most specific skill for the package or concern you are changing; load more only when the task spans several.
+
+<!-- intent-skills:end -->
+
 # Billicious
 
 Offline-first expense splitting. The web app and its API live in `web/`. An Android app will join in `android/` and use the same API.
 
-- Follow `DESIGN.md` for anything visible.
+- Follow `DESIGN.md` for anything visible. Build it from the shadcn components in `web/src/components/ui/`, which already carry the look. Add a missing one with `bunx shadcn@latest add <name>` instead of writing your own.
+- Keyboard shortcuts use TanStack Hotkeys and are listed in `web/src/components/shortcut.tsx`.
 - Bun 1.5 installs, runs scripts, tests, lints, formats and type checks. Vite and `cf` must run on Node (>=22.18): never pass `--bun` to them, because `cloudflare.config.ts` cannot load on Bun.
 - Before pushing, from `web/`: `bun run check`, `bun run lint`, `bun run fmt`, `bun test`, `bun run build`. After changing the API, also `bun run smoke` while `bun run dev` runs.
 - Everything on screen comes from the local store in `web/src/lib/store/`. Change data through its `actions.ts`, never by calling the API from a screen.

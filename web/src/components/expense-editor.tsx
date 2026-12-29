@@ -1,15 +1,24 @@
-import { useEffect, useState } from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { CurrencySelect } from "@/components/currency-select";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
+import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { SmartFill } from "@/components/smart-fill";
 import { SplitEditor } from "@/components/split-editor";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +68,12 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+
+  const form = useRef<HTMLFormElement>(null);
+  useHotkey(SHORTCUTS.save, () => form.current?.requestSubmit(), {
+    enabled: !busy,
+    meta: { name: "Save" },
+  });
 
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
   const isForeign = draft.currency !== group.currency;
@@ -154,7 +169,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
         title={title}
       />
 
-      <form className="mt-6 pb-32" noValidate onSubmit={submit}>
+      <form className="mt-6 pb-32" noValidate onSubmit={submit} ref={form}>
         <FieldGroup className="gap-7">
           {original ? null : (
             <SmartFill
@@ -242,8 +257,10 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             />
           </Field>
 
-          <fieldset>
-            <legend className="mb-3 text-sm font-medium">Category</legend>
+          <FieldSet className="gap-3">
+            <FieldLegend className="mb-3" variant="label">
+              Category
+            </FieldLegend>
             <div className="grid grid-cols-5 gap-x-1 gap-y-3 sm:grid-cols-9">
               {Object.entries(CATEGORIES).map(([key, { label }]) => (
                 <label
@@ -265,7 +282,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 </label>
               ))}
             </div>
-          </fieldset>
+          </FieldSet>
 
           <div className="grid gap-5 sm:grid-cols-3">
             <Field>
@@ -321,8 +338,10 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
           </div>
 
           {draft.payer === null ? (
-            <fieldset>
-              <legend className="mb-3 text-sm font-medium">How much each person paid</legend>
+            <FieldSet className="gap-3">
+              <FieldLegend className="mb-3" variant="label">
+                How much each person paid
+              </FieldLegend>
               <div className="grid grid-cols-2 gap-3">
                 {people.map((member) => (
                   <Field key={member.id}>
@@ -345,7 +364,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                   </Field>
                 ))}
               </div>
-            </fieldset>
+            </FieldSet>
           ) : null}
 
           <section>
@@ -402,8 +421,14 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 {problem.message}
               </p>
             ) : null}
-            <Button disabled={busy} size="lg" type="submit">
+            <Button
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              disabled={busy}
+              size="lg"
+              type="submit"
+            >
               {original ? "Save changes" : "Add expense"}
+              <Shortcut className="bg-forest/10 text-current" name="save" />
             </Button>
           </div>
         </div>

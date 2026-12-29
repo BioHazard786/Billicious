@@ -1,6 +1,7 @@
 import { HandCoinsIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import { shareOf } from "@/lib/store/hooks";
@@ -65,26 +66,26 @@ export const ExpenseRow = ({
   const total = formatMoney(expense.amount, expense.currency);
 
   return (
-    <Link
-      className="-mx-2 flex items-center gap-4 rounded-2xl px-2 py-3 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-      params={{ expenseId: expense.id, groupId: expense.groupId }}
-      to="/groups/$groupId/expenses/$expenseId"
+    <Item
+      className="-mx-2 w-auto"
+      render={
+        <Link
+          params={{ expenseId: expense.id, groupId: expense.groupId }}
+          to="/groups/$groupId/expenses/$expenseId"
+        />
+      }
+      size="sm"
     >
-      <CategoryCircle category={expense.category} payment={isPayment} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">
-          {isPayment ? `${payer} paid ${receiver}` : expense.title}
-        </span>
-        <span
-          className={cn(
-            "text-sm text-muted-foreground",
-            second ? "line-clamp-2" : "block truncate",
-          )}
-        >
+      <ItemMedia>
+        <CategoryCircle category={expense.category} payment={isPayment} />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{isPayment ? `${payer} paid ${receiver}` : expense.title}</ItemTitle>
+        <ItemDescription className={second ? "line-clamp-none" : "line-clamp-1"}>
           {second ?? (isPayment ? "Payment" : `${payer} paid ${total}`)}
-        </span>
-      </span>
-      <span className="shrink-0 text-right tabular-nums">
+        </ItemDescription>
+      </ItemContent>
+      <span className="shrink-0 text-right text-base tabular-nums">
         {isPayment ? (
           <span className="font-semibold">{total}</span>
         ) : (
@@ -105,6 +106,6 @@ export const ExpenseRow = ({
           </>
         )}
       </span>
-    </Link>
+    </Item>
   );
 };

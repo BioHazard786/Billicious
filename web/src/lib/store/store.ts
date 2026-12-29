@@ -122,6 +122,8 @@ const replaceAll = <T extends { id: string }>(target: Synced<T>, rows: T[]) => {
 };
 
 export interface StoreStatus {
+  /** Saving on this device failed while running. Only opening the app again recovers. */
+  broken: boolean;
   /** False until this device has everything at least once. */
   loaded: boolean;
   online: boolean;
@@ -144,6 +146,7 @@ export const openStore = async (user: CachedUser) => {
   const rejected = createRejectedList(`billicious-rejected-${user.id}`);
   const listeners = new Set<() => void>();
   let status: StoreStatus = {
+    broken: false,
     loaded: expenses.readNote("cursors") !== undefined,
     online: navigator.onLine,
     pending: 0,
@@ -155,6 +158,11 @@ export const openStore = async (user: CachedUser) => {
     status = next;
     for (const listener of listeners) listener();
   };
+
+  for (const { collection } of [groups, members, expenses, recurring]) {
+    if (collection.status === "crashed") setStatus({ broken: true });
+    collection.on("status:crashed", () => setStatus({ broken: true }));
+  }
 
   const pullOnce = async () => {
     for (let more = true; more;) {

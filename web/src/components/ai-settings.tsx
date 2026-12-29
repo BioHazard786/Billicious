@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { browserModelStatus, downloadBrowserModel } from "@/lib/ai/browser-model";
@@ -26,16 +35,23 @@ export const AiSettings = () => {
       </p>
       <OwnServer onChange={(server) => change({ server })} server={settings.server} />
       <BrowserModel />
-      <label className="flex items-start gap-4 rounded-3xl bg-card p-4">
-        <span className="flex-1">
-          <span className="block font-semibold">Cloud AI</span>
-          <span className="mt-1 block text-sm text-muted-foreground">
+      <Field className="rounded-3xl bg-card p-4" orientation="horizontal">
+        <FieldContent>
+          <FieldLabel className="text-base font-semibold" htmlFor="ai-cloud">
+            Cloud AI
+          </FieldLabel>
+          <FieldDescription id="ai-cloud-hint">
             Sends the text of the receipt or your sentence, with the names in the group, to
             Cloudflare. Never the photo. Free, with a daily limit.
-          </span>
-        </span>
-        <Switch checked={settings.cloud} onCheckedChange={(cloud) => change({ cloud })} />
-      </label>
+          </FieldDescription>
+        </FieldContent>
+        <Switch
+          aria-describedby="ai-cloud-hint"
+          checked={settings.cloud}
+          id="ai-cloud"
+          onCheckedChange={(cloud) => change({ cloud })}
+        />
+      </Field>
     </div>
   );
 };
@@ -64,19 +80,30 @@ const BrowserModel = () => {
   };
 
   return (
-    <div className="rounded-3xl bg-card p-4">
-      <p className="font-semibold">This browser’s own model</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {status === "available"
-          ? "Ready. Nothing leaves this device."
-          : "Runs on this device and works offline. It takes several gigabytes of space."}
-      </p>
+    <Card>
+      <CardHeader>
+        <CardTitle>This browser’s own model</CardTitle>
+        <CardDescription>
+          {status === "available"
+            ? "Ready. Nothing leaves this device."
+            : "Runs on this device and works offline. It takes several gigabytes of space."}
+        </CardDescription>
+      </CardHeader>
       {status === "available" ? null : (
-        <Button className="mt-3" disabled={part !== null} onClick={download} variant="secondary">
-          {part === null ? "Download it" : `Downloading, ${Math.round(part * 100)}%`}
-        </Button>
+        <CardContent>
+          {part === null ? (
+            <Button onClick={download} variant="secondary">
+              Download it
+            </Button>
+          ) : (
+            <Progress value={Math.round(part * 100)}>
+              <ProgressLabel>Downloading</ProgressLabel>
+              <ProgressValue />
+            </Progress>
+          )}
+        </CardContent>
       )}
-    </div>
+    </Card>
   );
 };
 
@@ -117,93 +144,96 @@ const OwnServer = ({
   };
 
   return (
-    <form className="rounded-3xl bg-card p-4" onSubmit={connect}>
-      <p className="font-semibold">Your own AI server</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Ollama, LM Studio or anything else that speaks the OpenAI format. This browser talks to it
-        directly.
-      </p>
-      <FieldGroup className="mt-4 gap-4">
-        <Field>
-          <FieldLabel htmlFor="ai-url">Address</FieldLabel>
-          <Input
-            autoCapitalize="none"
-            className="bg-background"
-            id="ai-url"
-            onChange={(event) => setUrl(event.currentTarget.value.trim())}
-            placeholder="http://localhost:11434/v1"
-            required
-            spellCheck={false}
-            type="url"
-            value={url}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="ai-key">Key, if it needs one</FieldLabel>
-          <Input
-            autoComplete="off"
-            className="bg-background"
-            id="ai-key"
-            onChange={(event) => setKey(event.currentTarget.value.trim())}
-            type="password"
-            value={key}
-          />
-          <FieldDescription>
-            Stays on this device and is removed when you sign out.
-          </FieldDescription>
-        </Field>
-        {server ? (
-          <>
+    <Card>
+      <CardHeader>
+        <CardTitle>Your own AI server</CardTitle>
+        <CardDescription>
+          Ollama, LM Studio or anything else that speaks the OpenAI format. This browser talks to it
+          directly.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={connect}>
+          <FieldGroup className="gap-4">
             <Field>
-              <FieldLabel htmlFor="ai-model">Model</FieldLabel>
-              <NativeSelect
-                className="[&>select]:bg-background"
-                id="ai-model"
-                onChange={(event) => onChange({ ...server, model: event.currentTarget.value })}
-                value={server.model}
-              >
-                {models.map((id) => (
-                  <NativeSelectOption key={id} value={id}>
-                    {id}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-            <label className="flex items-center gap-4">
-              <span className="flex-1 text-sm">
-                This model can look at photos, so send it the receipt itself
-              </span>
-              <Switch
-                checked={server.sees}
-                onCheckedChange={(sees) => onChange({ ...server, sees })}
+              <FieldLabel htmlFor="ai-url">Address</FieldLabel>
+              <Input
+                autoCapitalize="none"
+                className="bg-background"
+                id="ai-url"
+                onChange={(event) => setUrl(event.currentTarget.value.trim())}
+                placeholder="http://localhost:11434/v1"
+                required
+                spellCheck={false}
+                type="url"
+                value={url}
               />
-            </label>
-          </>
-        ) : null}
-        {failure ? (
-          <p className="text-sm font-medium text-destructive" role="alert">
-            {failure}
-          </p>
-        ) : null}
-        <div className="flex gap-2">
-          <Button disabled={busy} type="submit">
-            {server ? "Check again" : "Connect"}
-          </Button>
-          {server ? (
-            <Button
-              onClick={() => {
-                onChange(null);
-                setUrl("");
-                setKey("");
-                setModels([]);
-              }}
-              variant="ghost"
-            >
-              Disconnect
-            </Button>
-          ) : null}
-        </div>
-      </FieldGroup>
-    </form>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="ai-key">Key, if it needs one</FieldLabel>
+              <Input
+                autoComplete="off"
+                className="bg-background"
+                id="ai-key"
+                onChange={(event) => setKey(event.currentTarget.value.trim())}
+                type="password"
+                value={key}
+              />
+              <FieldDescription>
+                Stays on this device and is removed when you sign out.
+              </FieldDescription>
+            </Field>
+            {server ? (
+              <>
+                <Field>
+                  <FieldLabel htmlFor="ai-model">Model</FieldLabel>
+                  <NativeSelect
+                    className="[&>select]:bg-background"
+                    id="ai-model"
+                    onChange={(event) => onChange({ ...server, model: event.currentTarget.value })}
+                    value={server.model}
+                  >
+                    {models.map((id) => (
+                      <NativeSelectOption key={id} value={id}>
+                        {id}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field orientation="horizontal">
+                  <FieldLabel className="font-normal" htmlFor="ai-sees">
+                    This model can look at photos, so send it the receipt itself
+                  </FieldLabel>
+                  <Switch
+                    checked={server.sees}
+                    id="ai-sees"
+                    onCheckedChange={(sees) => onChange({ ...server, sees })}
+                  />
+                </Field>
+              </>
+            ) : null}
+            {failure ? <FieldError>{failure}</FieldError> : null}
+            <div className="flex gap-2">
+              <Button disabled={busy} type="submit">
+                {server ? "Check again" : "Connect"}
+              </Button>
+              {server ? (
+                <Button
+                  onClick={() => {
+                    onChange(null);
+                    setUrl("");
+                    setKey("");
+                    setModels([]);
+                  }}
+                  variant="ghost"
+                >
+                  Disconnect
+                </Button>
+              ) : null}
+            </div>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   );
 };

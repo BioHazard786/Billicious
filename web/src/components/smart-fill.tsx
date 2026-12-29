@@ -1,7 +1,9 @@
 import { CameraIcon, MicrophoneIcon, SparkleIcon, StopIcon } from "@phosphor-icons/react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
 import Thinking from "@/components/cats/thinking";
+import { SHORTCUTS } from "@/components/shortcut";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +39,7 @@ export const SmartFill = ({
   const [speech, setSpeech] = useState<Awaited<ReturnType<typeof speechSupport>>>("none");
   const [stop, setStop] = useState<(() => void) | null>(null);
   const isOpen = useRef(true);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     isOpen.current = true;
@@ -101,6 +104,18 @@ export const SmartFill = ({
     setStop(() => end);
   };
 
+  const canFillIn = isDescribing && !step && text.trim() !== "" && stop === null;
+  const fillIn = () => {
+    setStep("thinking");
+    void run("text", () => readSentence(text.trim(), context));
+  };
+  // On the box itself, so that the form around it is not saved.
+  useHotkey(SHORTCUTS.save, () => canFillIn && fillIn(), {
+    enabled: isDescribing && !step,
+    meta: { name: "Fill in" },
+    target: box,
+  });
+
   if (step) {
     return (
       <div className="flex items-center gap-4 rounded-[2rem] bg-lime p-5 text-forest" role="status">
@@ -119,7 +134,7 @@ export const SmartFill = ({
             "cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
           )}
         >
-          <CameraIcon weight="bold" />
+          <CameraIcon data-icon="inline-start" weight="bold" />
           Scan receipt
           <input
             accept="image/*"
@@ -142,7 +157,7 @@ export const SmartFill = ({
           size="lg"
           variant="secondary"
         >
-          <SparkleIcon weight="bold" />
+          <SparkleIcon data-icon="inline-start" weight="bold" />
           Describe it
         </Button>
       </div>
@@ -155,24 +170,22 @@ export const SmartFill = ({
             className="min-h-20 rounded-xl bg-background px-4 py-3 text-base"
             maxLength={500}
             onChange={(event) => setText(event.currentTarget.value)}
+            ref={box}
             placeholder={`Dinner 2400 paid by ${members.find(({ id }) => id !== meId)?.name ?? "me"}, split with everyone`}
             value={text}
           />
           <div className="flex gap-2">
             {speech === "none" ? null : (
               <Button onClick={stop ?? listen} variant={stop ? "destructive" : "outline"}>
-                {stop ? <StopIcon weight="fill" /> : <MicrophoneIcon weight="bold" />}
+                {stop ? (
+                  <StopIcon data-icon="inline-start" weight="fill" />
+                ) : (
+                  <MicrophoneIcon data-icon="inline-start" weight="bold" />
+                )}
                 {stop ? "Stop" : "Speak"}
               </Button>
             )}
-            <Button
-              className="flex-1"
-              disabled={text.trim() === "" || stop !== null}
-              onClick={() => {
-                setStep("thinking");
-                void run("text", () => readSentence(text.trim(), context));
-              }}
-            >
+            <Button className="flex-1" disabled={!canFillIn} onClick={fillIn}>
               Fill in
             </Button>
           </div>

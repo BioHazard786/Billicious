@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import NoContent from "@/components/cats/no-content";
 import { ExpenseRow } from "@/components/expense-row";
 import { Page, PageTitle } from "@/components/page";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { showTime } from "@/lib/show-date";
 import { groupTitle, useStore, useSummaries } from "@/lib/store/hooks";
 
@@ -26,12 +27,14 @@ function Activity() {
     <Page>
       <PageTitle title="Activity" />
       {latest.length === 0 ? (
-        <div className="flex flex-col items-center gap-5 py-16 text-center">
-          <NoContent className="h-40 text-forest dark:text-lime" />
-          <p className="text-muted-foreground">
-            Expenses and payments show up here as they happen.
-          </p>
-        </div>
+        <Empty className="py-16">
+          <EmptyHeader>
+            <EmptyMedia>
+              <NoContent className="h-40 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyDescription>Expenses and payments show up here as they happen.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <ul className="mt-4">
           {latest.map((expense) => {

@@ -14,6 +14,7 @@ import { Page, TopBar } from "@/components/page";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -77,10 +78,14 @@ function Settle() {
     <Page narrow>
       <TopBar back={back} title="Settle up" />
       {debts.length === 0 ? (
-        <div className="flex flex-col items-center gap-5 py-14 text-center">
-          <Party className="h-48 text-forest dark:text-lime" />
-          <p className="text-muted-foreground">Nobody owes anything here.</p>
-        </div>
+        <Empty className="py-14">
+          <EmptyHeader>
+            <EmptyMedia>
+              <Party className="h-48 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyDescription>Nobody owes anything here.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           <p className="mt-6 mb-4 text-muted-foreground">

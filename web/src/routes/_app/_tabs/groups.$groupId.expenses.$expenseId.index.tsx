@@ -71,7 +71,7 @@ function ExpenseDetail() {
             params={{ expenseId, groupId }}
             to="/groups/$groupId/expenses/$expenseId/edit"
           >
-            <PencilSimpleIcon weight="bold" />
+            <PencilSimpleIcon data-icon="inline-start" weight="bold" />
             Edit
           </Link>
         )}

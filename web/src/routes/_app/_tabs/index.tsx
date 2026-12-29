@@ -8,6 +8,15 @@ import Sleeping from "@/components/cats/sleeping";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { formatMoney } from "@/lib/money/format";
 import { groupTitle, useStoreStatus, useSummaries, type GroupSummary } from "@/lib/store/hooks";
@@ -49,7 +58,7 @@ function Home() {
     <Page>
       <PageTitle title="Home">
         <Link className={buttonVariants({ variant: "secondary" })} to="/groups/new">
-          <PlusIcon weight="bold" />
+          <PlusIcon data-icon="inline-start" weight="bold" />
           New group
         </Link>
       </PageTitle>
@@ -95,52 +104,66 @@ const GroupCard = ({ summary }: { summary: GroupSummary }) => {
   const people = [...members.values()].filter((member) => member.leftAt === null).length;
   return (
     <li>
-      <Link
-        className="flex items-center gap-4 rounded-3xl bg-card p-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-        params={{ groupId: group.id }}
-        to="/groups/$groupId"
-      >
-        <EntityAvatar className="size-12" id={group.id} kind="group" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{groupTitle(summary)}</span>
-          <span className="block text-sm text-muted-foreground">
-            {people === 1 ? "Only you" : `${people} people`}
-          </span>
-        </span>
+      <Item render={<Link params={{ groupId: group.id }} to="/groups/$groupId" />} variant="muted">
+        <ItemMedia>
+          <EntityAvatar className="size-12" id={group.id} kind="group" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{groupTitle(summary)}</ItemTitle>
+          <ItemDescription>{people === 1 ? "Only you" : `${people} people`}</ItemDescription>
+        </ItemContent>
         <BalanceText amount={balance} currency={group.currency} />
-      </Link>
+      </Item>
     </li>
   );
 };
 
 const Welcome = () => (
-  <main className="flex min-h-[85dvh] flex-col items-center justify-center gap-6 px-6 text-center">
-    <NoContent className="h-48 text-forest dark:text-lime" />
-    <h1 className="type-display text-5xl sm:text-6xl">No bills yet</h1>
-    <p className="max-w-sm text-balance text-muted-foreground">
-      Start a group for a trip or a flat, or keep a running tab with one friend.
-    </p>
-    <div className="flex flex-wrap justify-center gap-3">
-      <Link className={buttonVariants({ size: "lg" })} to="/groups/new">
-        New group
-      </Link>
-      <Link
-        className={buttonVariants({ size: "lg", variant: "secondary" })}
-        search={{ friend: true }}
-        to="/groups/new"
-      >
-        Add a friend
-      </Link>
-    </div>
+  <main className="flex min-h-[85dvh]">
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <NoContent className="h-48 text-forest dark:text-lime" />
+        </EmptyMedia>
+        <EmptyTitle>
+          <h1 className="type-display text-5xl sm:text-6xl">No bills yet</h1>
+        </EmptyTitle>
+        <EmptyDescription>
+          Start a group for a trip or a flat, or keep a running tab with one friend.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link className={buttonVariants({ size: "lg" })} to="/groups/new">
+            New group
+          </Link>
+          <Link
+            className={buttonVariants({ size: "lg", variant: "secondary" })}
+            search={{ friend: true }}
+            to="/groups/new"
+          >
+            Add a friend
+          </Link>
+        </div>
+      </EmptyContent>
+    </Empty>
   </main>
 );
 
 const NothingSaved = () => (
-  <main className="flex min-h-[85dvh] flex-col items-center justify-center gap-6 px-6 text-center">
-    <Sleeping className="h-44 text-forest dark:text-lime" />
-    <h1 className="type-display text-5xl">You’re offline</h1>
-    <p className="max-w-sm text-balance text-muted-foreground">
-      Nothing is saved on this device yet. Your groups appear once you connect.
-    </p>
+  <main className="flex min-h-[85dvh]">
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <Sleeping className="h-44 text-forest dark:text-lime" />
+        </EmptyMedia>
+        <EmptyTitle>
+          <h1 className="type-display text-5xl">You’re offline</h1>
+        </EmptyTitle>
+        <EmptyDescription>
+          Nothing is saved on this device yet. Your groups appear once you connect.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   </main>
 );

@@ -13,6 +13,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Page, PageTitle } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -56,12 +57,13 @@ function Account() {
 
       <Section title="Look">
         <Button onClick={toggleTheme} variant="secondary">
-          <MoonIcon weight="bold" />
+          <MoonIcon data-icon="inline-start" weight="bold" />
           Switch between light and dark
         </Button>
       </Section>
 
-      <div className="mt-12 border-t pt-6">
+      <Separator className="mt-12 mb-6" />
+      <div>
         <ConfirmButton
           action="Sign out"
           description={
@@ -74,7 +76,7 @@ function Account() {
           title={pending > 0 ? "Sign out and lose changes?" : "Sign out?"}
           variant="outline"
         >
-          <SignOutIcon weight="bold" />
+          <SignOutIcon data-icon="inline-start" weight="bold" />
           Sign out
         </ConfirmButton>
         {online ? null : <p className="mt-3 text-sm text-muted-foreground">Connect to sign out.</p>}
@@ -158,12 +160,12 @@ const WaysToSignIn = () => {
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={addPasskey}>
-          <FingerprintIcon weight="bold" />
+          <FingerprintIcon data-icon="inline-start" weight="bold" />
           {passkeys?.length ? "Add another passkey" : "Add a passkey"}
         </Button>
         {google === "unlinked" ? (
           <Button onClick={linkGoogle} variant="secondary">
-            <GoogleLogoIcon weight="bold" />
+            <GoogleLogoIcon data-icon="inline-start" weight="bold" />
             Connect Google
           </Button>
         ) : null}

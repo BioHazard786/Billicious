@@ -6,6 +6,7 @@ import NoContent from "@/components/cats/no-content";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { groupTitle, useSummaries, type GroupSummary } from "@/lib/store/hooks";
 import type { Member } from "@/lib/store/store";
 
@@ -55,17 +56,21 @@ function Friends() {
           search={{ friend: true }}
           to="/groups/new"
         >
-          <PlusIcon weight="bold" />
+          <PlusIcon data-icon="inline-start" weight="bold" />
           Add a friend
         </Link>
       </PageTitle>
       {friends.length === 0 ? (
-        <div className="flex flex-col items-center gap-5 py-16 text-center">
-          <NoContent className="h-40 text-forest dark:text-lime" />
-          <p className="max-w-xs text-balance text-muted-foreground">
-            People you share expenses with show up here, with what’s open between you.
-          </p>
-        </div>
+        <Empty className="py-16">
+          <EmptyHeader>
+            <EmptyMedia>
+              <NoContent className="h-40 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyDescription>
+              People you share expenses with show up here, with what’s open between you.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <ul className="mt-5 grid items-start gap-3 sm:grid-cols-2">
           {friends.map(({ open, person }) => (

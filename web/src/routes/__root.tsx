@@ -11,7 +11,9 @@ import { useEffect } from "react";
 
 import Error404 from "@/components/cats/404";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { registerServiceWorker } from "@/lib/app-update";
 import { cn } from "@/lib/utils";
 import { DISPLAY_SCRIPT, syncThemeColor } from "@/lib/display";
@@ -82,23 +84,35 @@ function RootLayout() {
   }, []);
 
   return (
-    <Toaster>
-      <Outlet />
-    </Toaster>
+    <TooltipProvider>
+      <Toaster>
+        <Outlet />
+      </Toaster>
+    </TooltipProvider>
   );
 }
 
 function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-lime px-6 text-center text-forest">
-      <Error404 className="h-52" />
-      <h1 className="type-display text-5xl">This page wandered off</h1>
-      <Link
-        className={cn(buttonVariants({ size: "lg" }), "bg-forest text-lime hover:bg-forest/90")}
-        to="/"
-      >
-        Go home
-      </Link>
+    <main className="flex min-h-dvh bg-lime text-forest">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <Error404 className="h-52" />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h1 className="type-display text-5xl">This page wandered off</h1>
+          </EmptyTitle>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link
+            className={cn(buttonVariants({ size: "lg" }), "bg-forest text-lime hover:bg-forest/90")}
+            to="/"
+          >
+            Go home
+          </Link>
+        </EmptyContent>
+      </Empty>
     </main>
   );
 }

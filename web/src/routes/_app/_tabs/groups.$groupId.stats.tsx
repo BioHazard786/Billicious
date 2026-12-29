@@ -1,19 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Rectangle,
+  XAxis,
+  YAxis,
+  type BarShapeProps,
+} from "recharts";
 
 import NoContent from "@/components/cats/no-content";
 import { Segments } from "@/components/choices";
-import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { today } from "@/lib/dates";
-import { formatMoney } from "@/lib/money/format";
+import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { allocate } from "@/lib/money/split";
 import { showMonth } from "@/lib/show-date";
 import type { Expense } from "@/lib/store/store";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/stats")({ component: Stats });
 
@@ -32,6 +41,22 @@ const lastMonths = (first: string) => {
     (months.length < MOST_MONTHS && (months[0] ?? "") > first)
   );
   return months;
+};
+
+const CATEGORY_ROW = 48;
+
+/** The category's circle and name, in front of its bar. */
+const CategoryTick = ({ payload, y }: { payload: { value: Category }; y: number | string }) => {
+  const { color, icon: Icon, label } = CATEGORIES[payload.value];
+  return (
+    <g transform={`translate(0 ${y})`}>
+      <circle cx={16} cy={0} fill={color} r={16} />
+      <Icon className="text-forest" height={16} width={16} x={8} y={-8} />
+      <text className="fill-foreground! text-sm font-semibold" dominantBaseline="central" x={42}>
+        {label}
+      </text>
+    </g>
+  );
 };
 
 function Stats() {
@@ -57,28 +82,29 @@ function Stats() {
     amount: sum(costs.filter((row) => row.month === month)),
     month,
   }));
-  const tallest = Math.max(1, ...months.map(({ amount }) => amount));
   const shown = picked ? costs.filter((row) => row.month === picked) : costs;
   const categories = [...Map.groupBy(shown, (row) => row.category)]
     .map(([category, rows]) => ({ amount: sum(rows), category }))
     .filter(({ amount }) => amount > 0)
     .toSorted((a, b) => b.amount - a.amount);
-  const largest = Math.max(1, ...categories.map(({ amount }) => amount));
 
   return (
     <Page narrow>
       <TopBar back={{ params: { groupId: group.id }, to: "/groups/$groupId" }} title="Spending" />
       {costs.length === 0 ? (
-        <div className="flex flex-col items-center gap-5 py-16 text-center">
-          <NoContent className="h-40 text-forest dark:text-lime" />
-          <p className="text-muted-foreground">Add an expense to see where the money goes.</p>
-        </div>
+        <Empty className="py-16">
+          <EmptyHeader>
+            <EmptyMedia>
+              <NoContent className="h-40 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyDescription>Add an expense to see where the money goes.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           <div className="mt-6">
             <Segments
               label="Whose spending"
-              name="scope"
               onChange={setScope}
               options={[
                 { label: "Your share", value: "mine" },
@@ -88,81 +114,162 @@ function Stats() {
             />
           </div>
 
-          <p className="mt-8 text-sm font-medium text-muted-foreground">
-            {picked ? showMonth(`${picked}-01`) : "All time"}
-          </p>
-          <p className="mt-2 type-display text-5xl tabular-nums sm:text-6xl">{money(sum(shown))}</p>
-
-          <section aria-label="By month" className="mt-8">
-            {/* Each column is a button that filters the list below, so its hit area is full height. */}
-            <ul className="flex h-44 items-stretch gap-1">
-              {months.map(({ amount, month }) => (
-                <li className="flex max-w-20 min-w-0 flex-1" key={month}>
-                  <button
-                    aria-label={`${showMonth(`${month}-01`)}: ${money(amount)}`}
-                    aria-pressed={picked === month}
-                    className="group/column flex w-full flex-col items-center justify-end gap-2 rounded-xl px-0.5 pt-1 pb-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => setPicked(picked === month ? null : month)}
-                    title={money(amount)}
-                    type="button"
-                  >
-                    <span className="flex w-full flex-1 items-end justify-center border-b">
-                      <span
-                        className={cn(
-                          "w-full max-w-7 rounded-t bg-forest dark:bg-lime",
-                          picked && picked !== month && "opacity-30",
-                        )}
-                        style={{
-                          height: amount ? `max(3px, ${(amount / tallest) * 100}%)` : 0,
-                        }}
-                      />
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs text-muted-foreground",
-                        picked === month && "font-semibold text-foreground",
-                      )}
-                    >
-                      {new Intl.DateTimeFormat(undefined, {
-                        month: months.length > 8 ? "narrow" : "short",
-                        timeZone: "UTC",
-                      }).format(Date.parse(`${month}-01`))}
-                    </span>
-                  </button>
-                </li>
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+            <p className="type-display text-5xl tabular-nums sm:text-6xl">{money(sum(shown))}</p>
+            {/* The chart is mouse and touch only, so this is also its keyboard and screen reader version. */}
+            <NativeSelect
+              aria-label="Period"
+              className="w-auto shrink-0"
+              onChange={(event) => setPicked(event.currentTarget.value || null)}
+              value={picked ?? ""}
+            >
+              <NativeSelectOption value="">All time</NativeSelectOption>
+              {months.toReversed().map(({ amount, month }) => (
+                <NativeSelectOption
+                  aria-label={`${showMonth(`${month}-01`)}, ${money(amount)}`}
+                  key={month}
+                  value={month}
+                >
+                  {showMonth(`${month}-01`)}
+                </NativeSelectOption>
               ))}
-            </ul>
-          </section>
+            </NativeSelect>
+          </div>
+
+          <ChartContainer
+            aria-hidden="true"
+            className="mt-8 aspect-auto h-52 w-full"
+            config={{ amount: { color: "var(--chart-1)", label: "Spent" } }}
+          >
+            <BarChart
+              accessibilityLayer={false}
+              className="cursor-pointer"
+              data={months}
+              margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
+              onClick={({ activeLabel }) => {
+                const month = String(activeLabel ?? "");
+                if (month) setPicked(picked === month ? null : month);
+              }}
+            >
+              <CartesianGrid vertical={false} />
+              <XAxis
+                axisLine={false}
+                dataKey="month"
+                interval={0}
+                tickFormatter={(month: string) =>
+                  new Intl.DateTimeFormat(undefined, {
+                    month: months.length > 8 ? "narrow" : "short",
+                    timeZone: "UTC",
+                  }).format(Date.parse(`${month}-01`))
+                }
+                tickLine={false}
+                tickMargin={8}
+              />
+              <YAxis
+                axisLine={false}
+                tickCount={4}
+                tickFormatter={(amount: number) =>
+                  new Intl.NumberFormat(undefined, {
+                    currency: group.currency,
+                    currencyDisplay: "narrowSymbol",
+                    maximumFractionDigits: 1,
+                    minimumFractionDigits: 0,
+                    notation: "compact",
+                    style: "currency",
+                  }).format(amount / 10 ** currencyDigits(group.currency))
+                }
+                tickLine={false}
+                width="auto"
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    formatter={(amount) => (
+                      <span className="font-medium tabular-nums">{money(Number(amount))}</span>
+                    )}
+                    labelFormatter={(_, [row]) => showMonth(`${row?.payload.month}-01`)}
+                  />
+                }
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="amount"
+                fill="var(--color-amount)"
+                isAnimationActive={false}
+                maxBarSize={28}
+                minPointSize={(amount) => (amount ? 3 : 0)}
+                radius={[4, 4, 0, 0]}
+                shape={(bar: BarShapeProps) => (
+                  <Rectangle
+                    {...bar}
+                    fillOpacity={picked && picked !== bar.payload.month ? 0.3 : 1}
+                  />
+                )}
+              />
+            </BarChart>
+          </ChartContainer>
 
           <section className="mt-8">
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold tracking-tight">By category</h2>
-              {picked ? (
-                <Button onClick={() => setPicked(null)} size="sm" variant="secondary">
-                  Show all time
-                </Button>
-              ) : null}
-            </div>
+            <h2 className="text-lg font-semibold tracking-tight">By category</h2>
             {categories.length === 0 ? (
               <p className="py-4 text-muted-foreground">Nothing spent this month.</p>
             ) : (
-              <ul className="mt-2">
-                {categories.map(({ amount, category }) => (
-                  <li className="flex items-center gap-4 py-2.5" key={category}>
-                    <CategoryCircle category={category} />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex justify-between gap-3">
-                        <span className="font-semibold">{CATEGORIES[category].label}</span>
-                        <span className="font-semibold tabular-nums">{money(amount)}</span>
-                      </p>
-                      <div
-                        className="mt-2 h-2 rounded-r bg-forest dark:bg-lime"
-                        style={{ width: `max(3px, ${(amount / largest) * 100}%)` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="sr-only">
+                  {categories.map(({ amount, category }) => (
+                    <li key={category}>
+                      {CATEGORIES[category].label}: {money(amount)}
+                    </li>
+                  ))}
+                </ul>
+                <ChartContainer
+                  aria-hidden="true"
+                  className="mt-2 aspect-auto w-full"
+                  config={{ amount: { color: "var(--chart-1)", label: "Spent" } }}
+                  style={{ height: categories.length * CATEGORY_ROW }}
+                >
+                  <BarChart
+                    accessibilityLayer={false}
+                    data={categories}
+                    layout="vertical"
+                    margin={{ bottom: 0, left: 0, right: 0, top: 0 }}
+                  >
+                    <XAxis hide type="number" />
+                    <YAxis
+                      axisLine={false}
+                      dataKey="category"
+                      interval={0}
+                      tick={CategoryTick}
+                      tickLine={false}
+                      type="category"
+                      width={132}
+                    />
+                    <Bar
+                      barSize={12}
+                      dataKey="amount"
+                      fill="var(--color-amount)"
+                      isAnimationActive={false}
+                      minPointSize={3}
+                      radius={[0, 4, 4, 0]}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      dataKey="category"
+                      interval={0}
+                      orientation="right"
+                      tick={{ className: "fill-foreground! text-sm font-semibold tabular-nums" }}
+                      tickFormatter={(_, index) => money(categories[index]?.amount ?? 0)}
+                      tickLine={false}
+                      type="category"
+                      // Measuring by itself runs before the font has loaded and cuts amounts off.
+                      width={
+                        16 + 9 * Math.max(...categories.map(({ amount }) => money(amount).length))
+                      }
+                      yAxisId="amounts"
+                    />
+                  </BarChart>
+                </ChartContainer>
+              </>
             )}
           </section>
         </>

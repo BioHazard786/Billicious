@@ -7,6 +7,15 @@ import Stop from "@/components/cats/stop";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiFailure, api, describeError } from "@/lib/api";
 import { useStore } from "@/lib/store/hooks";
@@ -73,15 +82,25 @@ function Join() {
 
   if (isDead) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
-        <Stop className="h-48 text-forest dark:text-lime" />
-        <h1 className="type-display text-5xl">This link expired</h1>
-        <p className="max-w-sm text-balance text-muted-foreground">
-          Someone replaced it, or the group is gone. Ask for a new link.
-        </p>
-        <Link className={buttonVariants({ size: "lg" })} to="/">
-          Go home
-        </Link>
+      <main className="flex min-h-dvh">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <Stop className="h-48 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyTitle>
+              <h1 className="type-display text-5xl">This link expired</h1>
+            </EmptyTitle>
+            <EmptyDescription>
+              Someone replaced it, or the group is gone. Ask for a new link.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Link className={buttonVariants({ size: "lg" })} to="/">
+              Go home
+            </Link>
+          </EmptyContent>
+        </Empty>
       </main>
     );
   }
@@ -116,21 +135,24 @@ function Join() {
           <p className="mb-3 text-sm text-muted-foreground">
             You take over that name’s expenses and balance.
           </p>
-          <ul className="flex flex-col gap-2">
+          <ItemGroup>
             {invite.places.map((place) => (
               <li key={place.id}>
-                <button
-                  className="flex w-full items-center gap-4 rounded-3xl bg-card p-4 text-left font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                  disabled={busy}
-                  onClick={() => join(place.id)}
-                  type="button"
+                <Item
+                  className="text-left hover:bg-accent disabled:opacity-50"
+                  render={<button disabled={busy} onClick={() => join(place.id)} type="button" />}
+                  variant="muted"
                 >
-                  <EntityAvatar className="size-11" id={place.id} />
-                  <span className="truncate">{place.name}</span>
-                </button>
+                  <ItemMedia>
+                    <EntityAvatar className="size-11" id={place.id} />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>{place.name}</ItemTitle>
+                  </ItemContent>
+                </Item>
               </li>
             ))}
-          </ul>
+          </ItemGroup>
         </section>
       ) : null}
       {canJoinAsNew ? (
