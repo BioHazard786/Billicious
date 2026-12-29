@@ -20,6 +20,7 @@ import { ApiFailure, api, describeError } from "@/lib/api";
 import { formatMoney } from "@/lib/money/format";
 import { inviteLink, shareReminder } from "@/lib/share";
 import type { GroupData } from "@/lib/store/hooks";
+import type { Group, Member } from "@/lib/store/store";
 import { cn } from "@/lib/utils";
 
 /** They take turns when there are several blocks. */
@@ -101,31 +102,39 @@ const OwnDebt = ({
           <FitAmount size={2.75}>{formatMoney(amount, group.currency)}</FitAmount>
         </span>
       </Item>
-      {isPaying ? null : <RemindButton memberId={from} />}
+      {isPaying || !other ? null : (
+        <RemindButton className="absolute bottom-5 left-5 tone-flip" group={group} person={other} />
+      )}
     </li>
   );
 };
 
-/** Lies on top of the block, because a link can't hold a button. */
-const RemindButton = ({ memberId }: { memberId: string }) => {
-  const { group, members } = useCurrentGroup();
-  const other = members.get(memberId);
+/** Asks someone to settle up in one group. In a block it lies on top, because a link can't hold it. */
+export const RemindButton = ({
+  className,
+  group,
+  person,
+}: {
+  className: string;
+  group: Group;
+  person: Member;
+}) => {
   const [state, setState] = useState<"busy" | "done" | "ready">("ready");
 
   const remind = async () => {
     setState("busy");
     try {
-      const { sent } = other?.userId
-        ? await api<{ sent: boolean }>("POST", `groups/${group.id}/remind`, { memberId })
+      const { sent } = person.userId
+        ? await api<{ sent: boolean }>("POST", `groups/${group.id}/remind`, { memberId: person.id })
         : { sent: false };
       if (sent) {
-        toast.add({ title: `${other?.name} got a reminder`, type: "success" });
+        toast.add({ title: `${person.name} got a reminder`, type: "success" });
         setState("done");
         return;
       }
       await shareReminder(
         group.direct ? "Could you settle up?" : `Could you settle up in “${group.name}”?`,
-        other?.userId ? `${location.origin}/groups/${group.id}` : inviteLink(group.inviteToken),
+        person.userId ? `${location.origin}/groups/${group.id}` : inviteLink(group.inviteToken),
       );
       setState("ready");
     } catch (error) {
@@ -137,8 +146,8 @@ const RemindButton = ({ memberId }: { memberId: string }) => {
 
   return (
     <Button
-      aria-label={`Remind ${other?.name}`}
-      className="absolute bottom-5 left-5 tone-flip"
+      aria-label={`Remind ${person.name}`}
+      className={className}
       disabled={state !== "ready"}
       onClick={remind}
       variant={null}

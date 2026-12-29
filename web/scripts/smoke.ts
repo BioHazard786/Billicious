@@ -9,6 +9,8 @@ import { addDays, today } from "../src/lib/dates";
 import type { ExpenseData, Op, RecurringData } from "../src/lib/ops";
 
 const BASE = "http://localhost:3000";
+// The server counts days in UTC. Without this, the check on repeating expenses fails after midnight in India.
+process.env.TZ = "UTC";
 const run = Date.now();
 
 const usernameOf = (name: string) => `${name}_${run.toString(36)}`.toLowerCase();
@@ -452,6 +454,25 @@ await check("reminders go to people with a device, once a day", async () => {
   assert.equal((await remind(ali)).body.error, "reminded");
   assert.equal((await sara.call("DELETE", "devices", { endpoint })).status, 200);
   assert.deepEqual((await remind(ali)).body, { sent: false });
+});
+
+await check("a UPI ID reaches the people in your groups and nobody else", async () => {
+  const setUpi = (upiId: string) =>
+    fetch(`${BASE}/api/auth/update-user`, {
+      body: JSON.stringify({ upiId }),
+      headers: { ...ali.headers, "Content-Type": "application/json", Origin: BASE },
+      method: "POST",
+    });
+  assert.equal((await setUpi("ali@okaxis&am=1")).status, 400);
+  assert.equal((await setUpi("ali@okaxis")).status, 200);
+  const { id, place } = await groupWith("Sara");
+  assert.equal((await ali.sync()).me?.upiId, "ali@okaxis");
+  assert.ok(!JSON.stringify((await sara.sync()).invites).includes("okaxis"));
+  const found = await sara.call("GET", `users/${usernameOf("Ali")}`);
+  assert.ok(!JSON.stringify(found.body).includes("okaxis"));
+  assert.equal((await sara.call("POST", `invitations/${place}`, { accept: true })).status, 200);
+  const seen = (await sara.sync()).members.find((row) => row.groupId === id && row.upiId);
+  assert.equal(seen?.upiId, "ali@okaxis");
 });
 
 await check("exchange rates arrive and are kept", async () => {

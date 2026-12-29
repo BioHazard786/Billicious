@@ -22,6 +22,7 @@ import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
 import { Route as ApiV1DevicesRouteImport } from './routes/api/v1/devices'
 import { Route as ApiV1OpsRouteImport } from './routes/api/v1/ops'
 import { Route as ApiV1SyncRouteImport } from './routes/api/v1/sync'
+import { Route as AppTabsFriendsFriendIdRouteImport } from './routes/_app/_tabs/friends_.$friendId'
 import { Route as AppTabsGroupsGroupIdRouteImport } from './routes/_app/_tabs/groups.$groupId'
 import { Route as ApiV1AiParseRouteImport } from './routes/api/v1/ai/parse'
 import { Route as ApiV1InvitationsMemberIdRouteImport } from './routes/api/v1/invitations.$memberId'
@@ -100,6 +101,11 @@ const ApiV1SyncRoute = ApiV1SyncRouteImport.update({
   id: '/api/v1/sync',
   path: '/api/v1/sync',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppTabsFriendsFriendIdRoute = AppTabsFriendsFriendIdRouteImport.update({
+  id: '/friends_/$friendId',
+  path: '/friends/$friendId',
+  getParentRoute: () => AppTabsRoute,
 } as any)
 const AppTabsGroupsGroupIdRoute = AppTabsGroupsGroupIdRouteImport.update({
   id: '/groups/$groupId',
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/devices': typeof ApiV1DevicesRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
+  '/friends/$friendId': typeof AppTabsFriendsFriendIdRoute
   '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/api/v1/devices': typeof ApiV1DevicesRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
+  '/friends/$friendId': typeof AppTabsFriendsFriendIdRoute
   '/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
   '/_app/_tabs/': typeof AppTabsIndexRoute
+  '/_app/_tabs/friends_/$friendId': typeof AppTabsFriendsFriendIdRoute
   '/_app/_tabs/groups/$groupId': typeof AppTabsGroupsGroupIdRouteWithChildren
   '/api/v1/ai/parse': typeof ApiV1AiParseRoute
   '/api/v1/invitations/$memberId': typeof ApiV1InvitationsMemberIdRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/api/v1/devices'
     | '/api/v1/ops'
     | '/api/v1/sync'
+    | '/friends/$friendId'
     | '/groups/$groupId'
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/api/v1/devices'
     | '/api/v1/ops'
     | '/api/v1/sync'
+    | '/friends/$friendId'
     | '/groups/$groupId'
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/api/v1/ops'
     | '/api/v1/sync'
     | '/_app/_tabs/'
+    | '/_app/_tabs/friends_/$friendId'
     | '/_app/_tabs/groups/$groupId'
     | '/api/v1/ai/parse'
     | '/api/v1/invitations/$memberId'
@@ -470,6 +482,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/sync'
       preLoaderRoute: typeof ApiV1SyncRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/_tabs/friends_/$friendId': {
+      id: '/_app/_tabs/friends_/$friendId'
+      path: '/friends/$friendId'
+      fullPath: '/friends/$friendId'
+      preLoaderRoute: typeof AppTabsFriendsFriendIdRouteImport
+      parentRoute: typeof AppTabsRoute
     }
     '/_app/_tabs/groups/$groupId': {
       id: '/_app/_tabs/groups/$groupId'
@@ -612,6 +631,7 @@ interface AppTabsRouteChildren {
   AppTabsActivityRoute: typeof AppTabsActivityRoute
   AppTabsFriendsRoute: typeof AppTabsFriendsRoute
   AppTabsIndexRoute: typeof AppTabsIndexRoute
+  AppTabsFriendsFriendIdRoute: typeof AppTabsFriendsFriendIdRoute
   AppTabsGroupsGroupIdRoute: typeof AppTabsGroupsGroupIdRouteWithChildren
 }
 
@@ -620,6 +640,7 @@ const AppTabsRouteChildren: AppTabsRouteChildren = {
   AppTabsActivityRoute: AppTabsActivityRoute,
   AppTabsFriendsRoute: AppTabsFriendsRoute,
   AppTabsIndexRoute: AppTabsIndexRoute,
+  AppTabsFriendsFriendIdRoute: AppTabsFriendsFriendIdRoute,
   AppTabsGroupsGroupIdRoute: AppTabsGroupsGroupIdRouteWithChildren,
 }
 

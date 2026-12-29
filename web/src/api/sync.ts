@@ -34,6 +34,8 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
         ...getTableColumns(member),
         image: pictureOf(user),
         name: sql<string>`coalesce(${user.name}, ${member.name})`,
+        // Only while they are in the group with you.
+        upiId: sql<string | null>`CASE WHEN ${member.leftAt} IS NULL THEN ${user.upiId} END`,
       })
       .from(member)
       .leftJoin(user, eq(user.id, member.userId))
@@ -76,7 +78,13 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
       .innerJoin(inviter, eq(inviter.id, member.invitedBy))
       .where(and(eq(member.invitedUserId, userId), isOpenInvite, isNull(group.deletedAt))),
     db
-      .select({ id: user.id, image: pictureOf(user), name: user.name, username: user.username })
+      .select({
+        id: user.id,
+        image: pictureOf(user),
+        name: user.name,
+        upiId: user.upiId,
+        username: user.username,
+      })
       .from(user)
       .where(eq(user.id, userId)),
   ]);

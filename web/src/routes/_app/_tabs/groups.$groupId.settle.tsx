@@ -18,6 +18,7 @@ import { DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { UpiPay } from "@/components/upi-pay";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { describeError } from "@/lib/api";
 import { today } from "@/lib/dates";
@@ -150,6 +151,11 @@ const Payment = (given: {
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [wentToPay, setWentToPay] = useState(false);
+  const other = members.get(to);
+  const units = parseUnits(text, digits);
+  const canUseUpi =
+    from === me.id && to !== me.id && group.currency === "INR" && other?.upiId && units;
 
   const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -243,13 +249,21 @@ const Payment = (given: {
               />
             </ReceiptLine>
           </Receipt>
+          {canUseUpi ? (
+            <UpiPay amount={units} onOpen={() => setWentToPay(true)} person={other} />
+          ) : null}
           {failure ? (
             <Alert variant="destructive">
               <AlertTitle>{failure}</AlertTitle>
             </Alert>
           ) : null}
-          <Button disabled={busy} size="lg" type="submit">
-            Save payment
+          <Button
+            disabled={busy}
+            size="lg"
+            type="submit"
+            variant={canUseUpi && !wentToPay ? "secondary" : "default"}
+          >
+            {wentToPay ? "It went through, save it" : "Save payment"}
           </Button>
         </FieldGroup>
       </form>

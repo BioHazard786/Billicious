@@ -22,6 +22,13 @@
       "when": 1798571270804,
       "tag": "0002_acoustic_malcolm_colcord",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798572183668,
+      "tag": "0003_flat_meteorite",
+      "breakpoints": true
     }
   ]
 }

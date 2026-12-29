@@ -3,6 +3,7 @@ import type { ExpenseData, MoneyData, Op, RecurringData } from "@/lib/ops";
 import type { Rejected } from "./rejected";
 import { api } from "@/lib/api";
 
+import { paymentsFor, type FriendTotal } from "./friends";
 import type { Expense, Member, Recurring, Store } from "./store";
 
 const history = (store: Store, key: string) => {
@@ -33,6 +34,7 @@ const newPlace = (store: Store, groupId: string, id: string, person: NewPerson):
   invitedUserId: person.userId ?? null,
   leftAt: null,
   name: person.name,
+  upiId: null,
   userId: null,
 });
 
@@ -243,6 +245,16 @@ export const paymentData = (payment: {
     weights: null,
   };
   return { ...money, date: payment.date };
+};
+
+/** Evens out every group you share with someone, all in one currency. */
+export const settleFriend = async (store: Store, total: FriendTotal, date: string) => {
+  // Nobody in one group should learn about another, so the note names none.
+  const notes = total.open.length > 1 ? "Settled across several groups at once" : "";
+  for (const { groupId, ...payment } of paymentsFor(total)) {
+    // oxlint-disable-next-line no-await-in-loop -- in order, so a failure leaves the rest open
+    await saveExpense(store, groupId, paymentData({ ...payment, date, notes }));
+  }
 };
 
 /** Sends a refused change again, on top of whatever is there now. */

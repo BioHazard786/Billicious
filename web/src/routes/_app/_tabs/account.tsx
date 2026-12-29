@@ -1,5 +1,6 @@
 import {
   FingerprintIcon,
+  CurrencyInrIcon,
   GoogleLogoIcon,
   MoonIcon,
   SignOutIcon,
@@ -21,7 +22,7 @@ import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { toggleTheme } from "@/lib/display";
 import { leaveApp } from "@/lib/session";
-import { useMe, useStore, useStoreStatus } from "@/lib/store/hooks";
+import { useMe, useStore, useStoreStatus, useSummaries } from "@/lib/store/hooks";
 import { describeDevice } from "@/lib/user-agent";
 
 import type { Config } from "../../api/v1/config";
@@ -42,6 +43,7 @@ function Account() {
   const { online, pending } = useStoreStatus();
   const { user } = store;
   const me = useMe();
+  const usesRupees = useSummaries().some(({ group }) => group.currency === "INR");
   const [config, setConfig] = useState<Config | null>(null);
 
   useEffect(() => {
@@ -60,13 +62,25 @@ function Account() {
       </h1>
       <p className="mt-3 truncate text-muted-foreground">{user.email}</p>
       {me ? (
-        <Link
-          className={buttonVariants({ className: "mt-4", variant: "secondary" })}
-          search={{ open: "username" }}
-          to="."
-        >
-          {me.username ? `@${me.username}` : "Pick your username"}
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            className={buttonVariants({ variant: "secondary" })}
+            search={{ open: "username" }}
+            to="."
+          >
+            {me.username ? `@${me.username}` : "Pick your username"}
+          </Link>
+          {me.upiId || usesRupees ? (
+            <Link
+              className={buttonVariants({ className: "max-w-full", variant: "secondary" })}
+              search={{ open: "upi" }}
+              to="."
+            >
+              <CurrencyInrIcon data-icon="inline-start" weight="bold" />
+              <span className="truncate">{me.upiId ?? "Add your UPI ID"}</span>
+            </Link>
+          ) : null}
+        </div>
       ) : null}
 
       {online ? <WaysToSignIn hasGoogle={config?.google ?? false} /> : null}

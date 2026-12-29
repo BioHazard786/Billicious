@@ -2,11 +2,13 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { bearer, username } from "better-auth/plugins";
+import { z } from "zod";
 
 // Relative, because the auth CLI cannot resolve "@/".
 import * as authSchema from "../db/auth-schema";
 import type { Db } from "@/db/client";
 
+import { isUpiId } from "./upi";
 import { USERNAME_MAX } from "./username";
 import { hashPassword, verifyPassword } from "./password-hash";
 
@@ -50,4 +52,16 @@ export const createAuth = (config: AuthConfig) =>
     // 400 days is the longest browsers keep a cookie; each day of use renews it.
     session: { expiresIn: DAY * 400, updateAge: DAY },
     socialProviders: config.google ? { google: config.google } : {},
+    user: {
+      additionalFields: {
+        /** Where friends in India can pay this person. Null when they haven't said. */
+        upiId: {
+          required: false,
+          type: "string",
+          validator: {
+            input: z.string().refine(isUpiId, "That isn’t a UPI ID").nullable(),
+          },
+        },
+      },
+    },
   });

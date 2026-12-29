@@ -8,75 +8,56 @@ import { ListHeading, Page, PageTitle } from "@/components/page";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { groupTitle, useSummaries, type GroupSummary } from "@/lib/store/hooks";
-import type { Member } from "@/lib/store/store";
+import { friendsOf, totalsWith, type Friend } from "@/lib/store/friends";
+import { groupTitle, useSummaries } from "@/lib/store/hooks";
 
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/friends")({ component: Friends });
 
-interface Friend {
-  /** What is open between the two of you, group by group. */
-  open: { amount: number; summary: GroupSummary }[];
-  person: Member;
-}
-
-/** Everyone this person shares a group with. Someone who has joined is one friend across groups. */
-const friendsOf = (summaries: GroupSummary[]) => {
-  const friends = new Map<string, Friend>();
-  for (const summary of summaries) {
-    const { debts, me, members } = summary;
-    for (const person of members.values()) {
-      if (person.id === me.id) continue;
-      const amount = debts.reduce(
-        (all, debt) =>
-          debt.from === person.id && debt.to === me.id
-            ? all + debt.amount
-            : debt.from === me.id && debt.to === person.id
-              ? all - debt.amount
-              : all,
-        0,
-      );
-      if (person.leftAt !== null && amount === 0) continue;
-      const key = person.userId ?? person.id;
-      const friend = friends.get(key) ?? { open: [], person };
-      if (amount !== 0 || summary.group.direct) friend.open.push({ amount, summary });
-      friends.set(key, friend);
-    }
-  }
-  return [...friends.values()].toSorted(
-    (a, b) => b.open.length - a.open.length || a.person.name.localeCompare(b.person.name),
-  );
-};
-
-/** One balance with one person. It opens the group it is in. */
-const FriendRow = ({ entry, person }: { entry?: Friend["open"][number]; person: Member }) => {
-  const summary = entry?.summary;
+/** Someone you share one group with opens that group. With more there is a page for the two of you. */
+const FriendRow = ({ friend }: { friend: Friend }) => {
+  const { id, person, shared } = friend;
+  const [first] = shared;
+  if (!first) return null;
+  const { group } = first.summary;
   return (
     <li>
       <Item
         className="-mx-2 w-auto"
         render={
-          summary ? (
-            <Link params={{ groupId: summary.group.id }} to="/groups/$groupId" />
-          ) : undefined
+          shared.length === 1 ? (
+            <Link params={{ groupId: group.id }} to="/groups/$groupId" />
+          ) : (
+            <Link params={{ friendId: id }} to="/friends/$friendId" />
+          )
         }
         size="sm"
       >
         <ItemMedia>
-          <EntityAvatar className="size-12" id={person.userId ?? person.id} image={person.image} />
+          <EntityAvatar className="size-12" id={id} image={person.image} />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>{person.name}</ItemTitle>
-          {summary ? (
-            <ItemDescription className="line-clamp-1">
-              {summary.group.direct ? "Just the two of you" : groupTitle(summary)}
-            </ItemDescription>
-          ) : null}
+          <ItemDescription className="line-clamp-1">
+            {shared.length > 1
+              ? `${shared.length} groups together`
+              : group.direct
+                ? "Just the two of you"
+                : groupTitle(first.summary)}
+          </ItemDescription>
         </ItemContent>
-        {entry?.amount ? (
-          <BalanceText amount={entry.amount} currency={entry.summary.group.currency} />
-        ) : null}
+        <span className="flex flex-col gap-2">
+          {totalsWith(friend).map(({ amount, currency, open }) =>
+            amount === 0 ? (
+              <span className="text-right text-sm text-muted-foreground" key={currency}>
+                even over {open.length} groups
+              </span>
+            ) : (
+              <BalanceText amount={amount} currency={currency} key={currency} />
+            ),
+          )}
+        </span>
       </Item>
     </li>
   );
@@ -84,18 +65,11 @@ const FriendRow = ({ entry, person }: { entry?: Friend["open"][number]; person: 
 
 function Friends() {
   const friends = friendsOf(useSummaries());
-  const open = friends.flatMap(({ open: groups, person }) =>
-    groups
-      .filter(({ amount }) => amount !== 0)
-      .map((entry) => (
-        <FriendRow entry={entry} key={person.id + entry.summary.group.id} person={person} />
-      )),
+  const [open, settled] = [true, false].map((isOpen) =>
+    friends
+      .filter((friend) => friend.shared.some(({ amount }) => amount !== 0) === isOpen)
+      .map((friend) => <FriendRow friend={friend} key={friend.id} />),
   );
-  const settled = friends
-    .filter((friend) => friend.open.every(({ amount }) => amount === 0))
-    .map(({ open: [entry], person }) => (
-      <FriendRow entry={entry} key={person.id} person={person} />
-    ));
   return (
     <Page>
       <PageTitle title="Friends">
@@ -125,7 +99,7 @@ function Friends() {
           { rows: open, title: "Open" },
           { rows: settled, title: "All settled" },
         ].map(({ rows, title }) =>
-          rows.length === 0 ? null : (
+          !rows?.length ? null : (
             <section className="mt-6" key={title}>
               <ListHeading>{title}</ListHeading>
               <ul className="mt-1">{rows}</ul>
