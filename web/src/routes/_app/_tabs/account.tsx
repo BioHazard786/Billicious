@@ -8,6 +8,7 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { Page, PageTitle } from "@/components/page";
@@ -48,6 +49,10 @@ function Account() {
       </div>
 
       {online ? <WaysToSignIn /> : null}
+
+      <Section title="Reading receipts and sentences">
+        <AiSettings />
+      </Section>
 
       <Section title="Look">
         <Button onClick={toggleTheme} variant="secondary">

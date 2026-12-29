@@ -21,6 +21,7 @@ export default defineConfig({
     env: {
       // The ID lives in package.json, shared with the db:migrate scripts.
       DB: bindings.d1({ id: pkg.config.d1, name: "billicious" }),
+      AI: bindings.ai(),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.secret(),
       // Leave both empty to hide the Google button.

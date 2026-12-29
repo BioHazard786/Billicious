@@ -176,6 +176,15 @@ const Items = ({
               </Button>
             </div>
             <div aria-label="Shared by" className="flex flex-wrap gap-2" role="group">
+              <ToggleChip
+                checked={members.every(({ id }) => item.members.includes(id))}
+                className="bg-background pl-3"
+                onChange={(checked) =>
+                  update(item.key, { members: checked ? members.map(({ id }) => id) : [] })
+                }
+              >
+                Everyone
+              </ToggleChip>
               {members.map((member) => (
                 <ToggleChip
                   checked={item.members.includes(member.id)}

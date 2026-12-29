@@ -2,9 +2,18 @@
 
 Split expenses with friends, with or without a connection. Free, open source, and yours to host on a free Cloudflare account.
 
-**This is a rewrite in progress.** So far there is sign-in and the design. The old Next.js app is on the [`legacy`](../../tree/legacy) branch.
+- Groups and one-to-one tabs, split equally, by exact amount, percent, shares or item by item
+- Works offline: read everything, add and change expenses, and they are sent when you reconnect. If someone changed the same expense first, you are asked instead of either version being lost
+- Friends don't need an account. Add them by name, and an invite link lets them take their place later
+- Scan a receipt or describe an expense ("Dinner 2400 paid by Sara, split with me")
+- Any currency, repeating expenses, spending charts, fewest payments to settle up
+- Import a Splitwise group, export to CSV
 
-TanStack Start, Better Auth, shadcn/ui, Drizzle and D1 on Cloudflare Workers.
+The Android app isn't here yet. The old Next.js app is on the [`legacy`](../../tree/legacy) branch.
+
+## Host your own
+
+See [docs/self-hosting.md](docs/self-hosting.md). It takes about ten minutes and fits in Cloudflare's free plan.
 
 ## Run it
 
@@ -18,8 +27,23 @@ bun run db:migrate:local
 bun run dev
 ```
 
-Google sign-in stays hidden until both Google values are set. `/preview` shows the group screen with sample data.
+Google sign-in stays hidden until both Google values are set. Offline use needs a production build: `bun run build && bun run preview --port 3000`.
+
+## AI and your privacy
+
+Receipts and sentences are read without any AI account. A model makes the result better. In this order, the app uses:
+
+1. **Your own server**, if you add one under Account: Ollama, LM Studio or anything else with an OpenAI-style API. Your browser talks to it directly.
+2. **The model built into desktop Chrome**, once you have downloaded it under Account.
+3. **Workers AI**, only if you switch on "Cloud AI". It gets the text and the names in the group, never the photo.
+4. **Plain rules**, on your device.
+
+The text on a photo is read on your device, unless your own server's model can look at photos. The result only fills in the form. For now the reader knows Latin letters only.
+
+## How it is built
+
+`web/` is a TanStack Start app on Cloudflare Workers, with D1, Drizzle, Better Auth and shadcn/ui. TanStack DB keeps a copy in the browser and queues changes. The API is plain JSON under `/api/v1`. `shared/split-cases.json` holds money cases that every app must get right.
 
 ## License
 
-MIT
+MIT. The receipt reader's models in `web/public/ocr/` are [PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR), under Apache 2.0.

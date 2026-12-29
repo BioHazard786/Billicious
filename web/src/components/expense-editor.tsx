@@ -5,6 +5,7 @@ import { CurrencySelect } from "@/components/currency-select";
 import { CategoryCircle } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { Page, TopBar } from "@/components/page";
+import { SmartFill } from "@/components/smart-fill";
 import { SplitEditor } from "@/components/split-editor";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -155,6 +156,18 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
 
       <form className="mt-6 pb-32" noValidate onSubmit={submit}>
         <FieldGroup className="gap-7">
+          {original ? null : (
+            <SmartFill
+              currency={draft.currency}
+              meId={me.id}
+              members={people}
+              onFill={(part) => {
+                setRateIsMine(false);
+                setIsCategoryMine(false);
+                change({ ...part, rate: "" });
+              }}
+            />
+          )}
           <div className="@container rounded-[2rem] bg-card p-5">
             <div className="flex items-center justify-between gap-3">
               <label className="text-sm font-semibold" htmlFor="amount">

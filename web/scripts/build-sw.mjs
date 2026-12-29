@@ -10,11 +10,22 @@ const { count, size, warnings } = await generateSW({
   dontCacheBustURLsMatching: /^assets\//,
   globDirectory: dir,
   // Latin only; other scripts still load on demand when online.
-  globIgnores: ["**/{inter,archivo}-{cyrillic,greek,vietnamese,extra}*"],
+  globIgnores: [
+    "**/{inter,archivo}-{cyrillic,greek,vietnamese,extra}*",
+    // Only for people who scan a receipt. Kept after the first scan, see below.
+    "assets/{ocr.worker,ort-wasm}*",
+  ],
   globPatterns: ["**/*.{html,js,css,woff2,png,wasm,webmanifest}"],
   inlineWorkboxRuntime: true,
   navigateFallback: "/index.html",
   navigateFallbackDenylist: [/^\/api\//, /^\/_serverFn\//],
+  runtimeCaching: [
+    {
+      handler: "CacheFirst",
+      options: { cacheName: "receipt-reader" },
+      urlPattern: /\/(ocr\/|assets\/(ocr\.worker|ort-wasm))/,
+    },
+  ],
   sourcemap: false,
   swDest: `${dir}/sw.js`,
 });

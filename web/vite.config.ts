@@ -36,10 +36,19 @@ const config = defineConfig({
     // The import cycle it reports is inside TanStack Start's own packages.
     rolldownOptions: { checks: { ineffectiveChunkOptimization: false } },
   },
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    // The default build is twice the size, for graphics cards, and too big for Cloudflare's free plan.
+    alias: [{ find: /^onnxruntime-web$/, replacement: "onnxruntime-web/wasm" }],
+    tsconfigPaths: true,
+  },
+  worker: { format: "es" },
   plugins: [
     removeServiceWorker,
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // Cloud AI has no local version. Without this, `bun run dev` would need a Cloudflare login.
+    cloudflare({
+      remoteBindings: process.env.CLOUD_AI === "1",
+      viteEnvironment: { name: "ssr" },
+    }),
     tailwindcss(),
     tanstackStart({
       spa: { enabled: true, prerender: { outputPath: "/index.html" } },

@@ -1,6 +1,7 @@
 import handler from "@tanstack/react-start/server-entry";
 import { exports } from "cloudflare:workers";
 
+import { forgetOldUsage } from "@/api/ai";
 import { addDueExpenses } from "@/api/recurring";
 import { auth } from "@/lib/auth";
 
@@ -20,5 +21,7 @@ const live = async (request: Request) => {
 export default {
   fetch: (request) =>
     new URL(request.url).pathname === "/api/v1/live" ? live(request) : handler.fetch(request),
-  scheduled: () => addDueExpenses(),
+  scheduled: async () => {
+    await Promise.all([addDueExpenses(), forgetOldUsage()]);
+  },
 } satisfies ExportedHandler<Env>;

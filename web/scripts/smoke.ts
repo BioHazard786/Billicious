@@ -330,4 +330,25 @@ await check("exchange rates arrive and are kept", async () => {
   assert.equal((await ali.call("GET", "rates/yesterday")).status, 422);
 });
 
+await check("cloud AI refuses bad requests and stops at the daily limit", async () => {
+  const ask = {
+    currency: "INR",
+    kind: "sentence",
+    people: ["Ali"],
+    text: "Tea 20",
+    today: today(),
+  };
+  assert.equal((await fetch(`${BASE}/api/v1/ai/parse`, { method: "POST" })).status, 401);
+  assert.equal(
+    (await outsider.call("POST", "ai/parse", { ...ask, text: "a".repeat(6001) })).status,
+    422,
+  );
+  // 200 with a Cloudflare login, 503 without one.
+  assert.ok([200, 503].includes((await outsider.call("POST", "ai/parse", ask)).status));
+  const answers = await Promise.all(
+    Array.from({ length: 25 }, () => outsider.call("POST", "ai/parse", ask)),
+  );
+  assert.equal(answers.filter(({ status }) => status === 429).length, 1);
+});
+
 process.exit();

@@ -1,5 +1,6 @@
 import { redirect } from "@tanstack/react-router";
 
+import { clearAiSettings } from "./ai/settings";
 import { authClient } from "./auth-client";
 import { openStore, type CachedUser, type Store } from "./store/store";
 
@@ -43,6 +44,7 @@ export const leaveApp = async (store: Store) => {
   const { error } = await authClient.signOut();
   if (error) throw new Error(error.message);
   localStorage.removeItem(KEY);
+  clearAiSettings();
   // Gives other tabs a moment to let go of the files.
   await new Promise((resolve) => setTimeout(resolve, 300));
   await store.erase().catch(console.error);
