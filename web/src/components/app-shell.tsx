@@ -8,29 +8,30 @@ import {
 } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link, linkOptions, useLocation, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import Logo from "@/components/cats/logo";
 import { CommandPalette, palette } from "@/components/command-palette";
-import { EntityAvatar } from "@/components/entity-avatar";
 import { useGroupId } from "@/components/group-context";
+import { GroupPicker } from "@/components/group-picker";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
 import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
+import {
   Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
-  SidebarRail,
 } from "@/components/ui/sidebar";
-import { friendIn, groupTitle, useSummaries } from "@/lib/store/hooks";
+import { useSummaries } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -48,107 +49,77 @@ const useAddLink = () => {
     : linkOptions({ to: "/add" });
 };
 
-/** The sidebar lists the groups used last. Home and search have them all. */
-const MOST_GROUPS = 8;
-
 const AppSidebar = () => {
   const path = useLocation({ select: (location) => location.pathname });
-  const current = useGroupId();
-  const groups = useSummaries().slice(0, MOST_GROUPS);
-  const add = useAddLink();
-
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader className="gap-3 pt-5">
-        <Logo className="mx-3 mb-2 h-11 self-start text-forest group-data-[collapsible=icon]:hidden dark:text-lime" />
-        <SidebarMenu className="gap-2">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              aria-keyshortcuts={SHORTCUTS.add}
-              className="bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/85 hover:text-sidebar-primary-foreground active:bg-sidebar-primary/85 active:text-sidebar-primary-foreground"
-              render={<Link {...add} />}
-              tooltip="Add expense"
-            >
-              <PlusIcon weight="bold" />
-              <span className="group-data-[collapsible=icon]:hidden">Add expense</span>
-              <Shortcut
-                className="ml-auto bg-forest/10 text-current group-data-[collapsible=icon]:hidden"
-                name="add"
-              />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+    <Sidebar className="sticky top-0 hidden h-svh gap-8 p-6 md:flex" collapsible="none">
+      <Logo className="h-11 shrink-0 self-start text-forest dark:text-lime" />
+      <nav aria-label="Main">
+        <SidebarMenu className="gap-1">
+          {TABS.map(({ icon: Icon, label, to }) => (
+            <SidebarMenuItem key={to}>
+              <SidebarMenuButton
+                isActive={path === to}
+                render={<Link activeOptions={{ exact: true }} to={to} />}
+              >
+                <Icon weight={path === to ? "fill" : "regular"} />
+                {label}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
           <SidebarMenuItem>
             <SidebarMenuButton
               aria-keyshortcuts="Control+K Meta+K"
               render={<DialogTrigger handle={palette} />}
-              tooltip="Search"
-              variant="outline"
             >
               <MagnifyingGlassIcon />
-              <span className="group-data-[collapsible=icon]:hidden">Search</span>
-              <Shortcut className="ml-auto group-data-[collapsible=icon]:hidden" name="search" />
+              Search
+              <Shortcut className="ml-auto" name="search" />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <nav aria-label="Main">
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-1">
-                {TABS.map(({ icon: Icon, label, to }) => (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      isActive={path === to}
-                      render={<Link activeOptions={{ exact: true }} to={to} />}
-                      tooltip={label}
-                    >
-                      <Icon weight={path === to ? "fill" : "regular"} />
-                      <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </nav>
-        {groups.length > 0 ? (
-          <nav aria-label="Groups and friends">
-            <SidebarGroup>
-              <SidebarGroupLabel>Recent</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1">
-                  {groups.map((summary) => {
-                    const { group } = summary;
-                    const friend = group.direct ? friendIn(summary) : undefined;
-                    return (
-                      <SidebarMenuItem key={group.id}>
-                        <SidebarMenuButton
-                          isActive={current === group.id}
-                          render={<Link params={{ groupId: group.id }} to="/groups/$groupId" />}
-                          tooltip={groupTitle(summary)}
-                        >
-                          <EntityAvatar
-                            className="size-5"
-                            id={friend ? (friend.userId ?? friend.id) : group.id}
-                            image={friend?.image}
-                            kind={friend ? undefined : "group"}
-                          />
-                          <span className="group-data-[collapsible=icon]:hidden">
-                            {groupTitle(summary)}
-                          </span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </nav>
-        ) : null}
-      </SidebarContent>
-      <SidebarRail />
+      </nav>
+      <Link
+        {...useAddLink()}
+        aria-keyshortcuts={SHORTCUTS.add}
+        className={buttonVariants({ size: "lg" })}
+      >
+        <PlusIcon data-icon="inline-start" weight="bold" />
+        Add expense
+        <Shortcut className="bg-forest/10 text-current" name="add" />
+      </Link>
     </Sidebar>
+  );
+};
+
+/** Asks which group in a drawer, unless there is only one answer. */
+const AddButton = () => {
+  const add = useAddLink();
+  const groupId = useGroupId();
+  const { length } = useSummaries();
+  const className = cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10");
+  const icon = <PlusIcon weight="bold" />;
+  if (groupId || length < 2) {
+    return (
+      <Link {...add} aria-label="Add expense" className={className}>
+        {icon}
+      </Link>
+    );
+  }
+  return (
+    <Drawer showSwipeHandle>
+      <DrawerTrigger aria-label="Add expense" className={className}>
+        {icon}
+      </DrawerTrigger>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>Who’s it with?</DrawerTitle>
+        </DrawerHeader>
+        <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <GroupPicker />
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 };
 
@@ -176,13 +147,7 @@ const BottomBar = () => (
         </Link>
       ))}
     </nav>
-    <Link
-      {...useAddLink()}
-      aria-label="Add expense"
-      className={cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10")}
-    >
-      <PlusIcon weight="bold" />
-    </Link>
+    <AddButton />
   </div>
 );
 
@@ -201,8 +166,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    // The sidebar saves its state in this cookie but leaves reading it to us.
-    <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
+    <SidebarProvider style={{ "--sidebar-width": "15rem" } as CSSProperties}>
       <AppSidebar />
       <div className="min-w-0 flex-1 pb-32 md:pb-12">{children}</div>
       <BottomBar />

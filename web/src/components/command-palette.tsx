@@ -1,4 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import {
   ChartBarIcon,
   ClockCounterClockwiseIcon,
@@ -31,6 +32,8 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toggleTheme } from "@/lib/display";
 import { formatMoney } from "@/lib/money/format";
 import { showDate } from "@/lib/show-date";
@@ -38,6 +41,13 @@ import { friendIn, groupTitle, useStore, useSummaries } from "@/lib/store/hooks"
 
 /** Lets any button open the palette: `<DialogTrigger handle={palette}>`. */
 export const palette = Dialog.createHandle();
+/** The same on phones, with `DrawerTrigger`. */
+export const paletteDrawer = DrawerPrimitive.createHandle();
+
+const closePalette = () => {
+  palette.close();
+  paletteDrawer.close();
+};
 
 const MOST_EXPENSES = 8;
 
@@ -51,18 +61,36 @@ const hasWords = (text: string, search: string) => {
 
 /** Search and every main action, one shortcut away. */
 export const CommandPalette = () => {
-  useHotkey(SHORTCUTS.search, () => (palette.isOpen ? palette.close() : palette.open(null)), {
-    meta: { name: "Search" },
-  });
+  const isMobile = useIsMobile();
+  useHotkey(
+    SHORTCUTS.search,
+    () => {
+      if (palette.isOpen || paletteDrawer.isOpen) closePalette();
+      else (isMobile ? paletteDrawer : palette).open(null);
+    },
+    { meta: { name: "Search" } },
+  );
   return (
-    <CommandDialog
-      className="top-4 sm:top-1/3 sm:max-w-lg"
-      description="Find an expense, group or action"
-      handle={palette}
-      title="Search"
-    >
-      <Commands />
-    </CommandDialog>
+    <>
+      <CommandDialog
+        className="sm:max-w-lg"
+        description="Find an expense, group or action"
+        handle={palette}
+        title="Search"
+      >
+        <Commands />
+      </CommandDialog>
+      <Drawer handle={paletteDrawer} showSwipeHandle>
+        {/* A fixed height, so it doesn't jump while the results change. */}
+        <DrawerContent className="[--drawer-content-height:calc(100dvh-4rem)]">
+          <DrawerTitle className="sr-only">Search</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Find an expense, group or action
+          </DrawerDescription>
+          <Commands />
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 };
 
@@ -77,7 +105,7 @@ const Commands = () => {
   });
 
   const run = (action: () => unknown) => {
-    palette.close();
+    closePalette();
     void action();
   };
   const go = (to: NavigateOptions) => run(() => navigate(to));
@@ -94,6 +122,7 @@ const Commands = () => {
 
   return (
     <Command
+      className="in-data-[slot=drawer-content]:bg-background in-data-[slot=drawer-content]:px-3 in-data-[slot=drawer-content]:pt-3"
       filter={(value, typed, keywords) =>
         hasWords(keywords?.join(" ") || value, typed.trim()) ? 1 : 0
       }
@@ -103,7 +132,7 @@ const Commands = () => {
         placeholder="Search expenses, groups and actions"
         value={search}
       />
-      <CommandList>
+      <CommandList className="in-data-[slot=drawer-content]:max-h-none in-data-[slot=drawer-content]:flex-1 in-data-[slot=drawer-content]:pb-[env(safe-area-inset-bottom)]">
         <CommandEmpty>Nothing matches “{search.trim()}”.</CommandEmpty>
         {found.length > 0 ? (
           <CommandGroup heading="Expenses">

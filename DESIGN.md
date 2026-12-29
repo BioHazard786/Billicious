@@ -39,7 +39,8 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 
 ## Patterns
 
-- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with Add, search, the same four tabs and the groups used last. Its edge folds it down to icons.
+- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with the same four tabs, search and Add. It has no lines around it: space separates it from the page.
+- **Drawers:** on phones, search, picking a group and every question slide up from the bottom and can be swiped away. Wider screens use a dialog or a page.
 - **Search:** one palette finds expenses, groups and actions. It opens from the sidebar, from the round search button on phones, or with ⌘K / Ctrl K.
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
 - **Charts:** one color, `chart-1`. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.

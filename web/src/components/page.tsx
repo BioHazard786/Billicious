@@ -2,9 +2,9 @@ import { ArrowLeftIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { palette } from "@/components/command-palette";
+import { paletteDrawer } from "@/components/command-palette";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DialogTrigger } from "@/components/ui/dialog";
+import { DrawerTrigger } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 
 /** `narrow` is for forms, which read badly when stretched. */
@@ -51,13 +51,13 @@ export const PageTitle = ({ children, title }: { children?: ReactNode; title: st
     <h1 className="flex-1 text-2xl font-semibold tracking-tight">{title}</h1>
     {children}
     {/* On wider screens the sidebar has it. */}
-    <DialogTrigger
+    <DrawerTrigger
       aria-label="Search"
       className="bg-muted md:hidden"
-      handle={palette}
+      handle={paletteDrawer}
       render={<Button size="icon" variant="ghost" />}
     >
       <MagnifyingGlassIcon weight="bold" />
-    </DialogTrigger>
+    </DrawerTrigger>
   </div>
 );
