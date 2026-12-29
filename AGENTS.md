@@ -23,5 +23,9 @@ Offline-first expense splitting. The web app and its API live in `web/`. An Andr
 - Everything on screen comes from the local store in `web/src/lib/store/`. Change data through its `actions.ts`, never by calling the API from a screen.
 - `/api/v1/ops` and `/api/v1/sync` are the contract with the Android app. Add fields, never change or remove them.
 - Money is a whole number of minor units (paise, cents). Never a decimal.
+- Two parts of a group are read from the API when opened, not from the store: an expense's history and a group's deleted expenses. Keep it at those two, so phones stay light.
+- `UserHub` (`web/src/api/hub.ts`) is one Durable Object per person. Tell people about a change through `tellUsers`. It syncs their open apps, or sends a notification when none is on screen.
+- Photos go through `web/src/api/photos.ts`, which checks who may see them. Never hand out a bucket address. Only Google's photo host and our own may appear as someone's picture (`pictureOf`).
+- Google sign-in, notifications and photos are optional. Without their secrets, `/api/v1/config` says so and the screens hide them.
 - The app's API is plain JSON under `/api/v1`, not TanStack server functions, so Android can call it.
 - The app runs on Cloudflare's free plan. Workers AI has no local version, so `bun run dev` answers 503 for cloud AI. To try it, log in with `bunx cf auth login` and run `CLOUD_AI=1 bun run dev`. Password hashing must stay on WebCrypto: scrypt exceeds its CPU limit.

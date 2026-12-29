@@ -70,7 +70,13 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 - **Settings rows:** `ActionRow`: an outlined 48px circle, what it does, what it means, and an arrow.
 - **Who pays whom:** your own payments first, as blocks with a big amount: `tone` when someone pays you, `tone-flip` when you pay. A cat grows out of each: thrilled when you get money, pleading when you pay, and others take turns when there are several. The rest are plain rows under "Between others".
 - **Two lists on one screen:** phones switch between them with `Segments`. Wide screens show both.
-- **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins. On color they have a thin edge like a sticker, so a face never melts into its group.
+- **Invites:** at the top of Home as a card with a cat, with Accept and Decline. The Home tab gets a dot. Picking someone always goes in the same order: people you know, then @username, then a link.
+- **One friend:** a page of its own. One total per currency, never added together, and the groups behind it. Settling says how many groups it covers.
+- **Paying by UPI:** a button on phones, a QR code on wider screens, and always "Copy UPI ID". The app can't see whether it worked, so it asks.
+- **Below the bill:** the photo, the comments, then the history, each under a `ListHeading`.
+- **History:** what changed, in words: "Amount ₹500 → ₹650". Deleting an expense offers Undo in the toast, and group settings keep the deleted ones.
+- **Receipt photos:** the top part with rounded corners, and a tap shows all of it. Others are told when a photo hasn't been sent yet. "Keep the photo" is off until someone chooses it.
+- **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins: your own first, then Google's. On color they have a thin edge like a sticker, so a face never melts into its group.
 
 ## Billi
 

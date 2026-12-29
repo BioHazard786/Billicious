@@ -26,16 +26,65 @@ bun run db:migrate:remote
 
 ## 3. Set the secrets
 
-Put these in `web/.env.production.local`, which git ignores. The secret is the output of `openssl rand -hex 32`. The address has no slash at the end.
+Put these in `web/.env.production.local`, which git ignores. Keep every line, even the ones you leave empty. The secret is the output of `openssl rand -hex 32`. The address has no slash at the end.
 
 ```bash
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=https://split.example.com
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+S3_ENDPOINT=
+S3_REGION=
+S3_BUCKET=
+S3_KEY_ID=
+S3_SECRET=
 ```
 
-Leave the Google values empty to hide Google sign-in. To offer it, make an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://split.example.com/api/auth/callback/google`.
+Only the first two are needed. The rest switch on extras, and what you leave empty stays hidden in the app.
+
+### Google sign-in
+
+Make an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect address `https://split.example.com/api/auth/callback/google`.
+
+People's Google photos come along. Google also hands out plain letters as photos. To show our own avatars instead, enable the [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) in the same project. Sign-in works without it.
+
+### Notifications
+
+Run `bun run push:keys` and copy the two lines it prints. Do this once: with new keys, everyone has to switch notifications on again.
+
+On an iPhone, notifications only work after adding the app to the home screen. The app explains this.
+
+### Photos
+
+Photos of people and receipts need a bucket. Keep it private: the app checks who may see a photo and passes it on. Choose one of these.
+
+**Cloudflare R2.** Switch on R2 in the dashboard, then make a bucket:
+
+```bash
+bunx cf r2 buckets create --name billicious-photos
+```
+
+Put its name in `web/package.json`, under `config.r2`, and leave the `S3_` lines empty.
+
+**Any bucket that speaks S3**, such as Oracle, Backblaze, MinIO or AWS. Leave `config.r2` empty and fill in the `S3_` lines. The endpoint is the address without the bucket's name.
+
+For Oracle Cloud:
+
+1. Make a private bucket under Storage > Buckets. Its page shows your namespace.
+2. Open your profile menu > User settings > Customer secret keys, and generate a key. Copy the secret right away, because it is shown only once. The access key is in the list afterwards.
+3. Fill in the lines. The region is its identifier, such as `ap-mumbai-1`.
+
+```bash
+S3_ENDPOINT=https://<namespace>.compat.objectstorage.<region>.oci.customer-oci.com
+S3_REGION=<region>
+S3_BUCKET=<bucket>
+S3_KEY_ID=<access key>
+S3_SECRET=<secret key>
+```
+
+The key can do whatever its user can, so a separate user with access to only this bucket is safer. Oracle's free plan allows 50,000 requests a month. Browsers keep the photos they have loaded, so they rarely ask twice.
 
 ## 4. Deploy
 
@@ -55,12 +104,14 @@ bun run db:migrate:remote
 bun run deploy
 ```
 
+If an update adds lines to step 3, add them to your file and deploy as in step 4 instead.
+
 ## Good to know
 
 - **Forgotten passwords can't be reset**, because no email is sent. Ask people to add a passkey.
 - **Cost:** the free plan allows 100,000 requests and 100,000 written rows a day. Adding an expense writes only a few rows. When a limit is reached, the app keeps working offline and sends the changes later.
 - **Cloud AI** uses Workers AI's free daily share, and only for people who switch it on. The limits are at the top of `web/src/api/ai.ts`.
-- **Backups:** D1 keeps 7 days of history on the free plan. For a copy of your own, use "Export CSV" in a group's settings.
+- **Backups:** D1 keeps 7 days of history on the free plan. Photos are not part of it. For a copy of your own, use "Export CSV" in a group's settings.
 
 ## Use your own AI server
 
