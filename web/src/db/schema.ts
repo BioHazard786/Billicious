@@ -74,7 +74,6 @@ const historyColumns = {
   updatedAt: integer("updated_at").notNull(),
   /** The change that last wrote this row. An edit names the one it was based on. */
   lastOpId: text("last_op_id").notNull(),
-  seq: integer("seq").notNull(),
   deletedAt: integer("deleted_at"),
 };
 
@@ -87,6 +86,8 @@ export const expense = sqliteTable(
       .references(() => group.id),
     /** A calendar day, yyyy-mm-dd, the same in every time zone. */
     date: text("date").notNull(),
+    /** The group's `seq` when this was last written, so a device can ask for what is newer. */
+    seq: integer("seq").notNull(),
     ...moneyColumns,
     ...historyColumns,
   },
@@ -108,7 +109,7 @@ export const recurring = sqliteTable(
     ...historyColumns,
   },
   (table) => [
-    index("recurring_group_seq_idx").on(table.groupId, table.seq),
+    index("recurring_group_idx").on(table.groupId),
     index("recurring_next_idx").on(table.nextDate),
   ],
 );

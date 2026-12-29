@@ -38,7 +38,7 @@ const addOne = (ruleId: string, day: string) =>
         .onConflictDoNothing(),
       db
         .update(recurring)
-        .set({ nextDate: nextOccurrence(startDate, frequency, nextDate), seq })
+        .set({ nextDate: nextOccurrence(startDate, frequency, nextDate) })
         .where(eq(recurring.id, id)),
     );
     return found.group.id;

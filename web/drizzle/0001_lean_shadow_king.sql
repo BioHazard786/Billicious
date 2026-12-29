@@ -9,6 +9,7 @@ CREATE TABLE `expense` (
 	`id` text PRIMARY KEY NOT NULL,
 	`group_id` text NOT NULL,
 	`date` text NOT NULL,
+	`seq` integer NOT NULL,
 	`kind` text NOT NULL,
 	`title` text NOT NULL,
 	`category` text NOT NULL,
@@ -26,7 +27,6 @@ CREATE TABLE `expense` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	`last_op_id` text NOT NULL,
-	`seq` integer NOT NULL,
 	`deleted_at` integer,
 	FOREIGN KEY (`group_id`) REFERENCES `group`(`id`) ON UPDATE no action ON DELETE no action
 );
@@ -88,10 +88,9 @@ CREATE TABLE `recurring` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	`last_op_id` text NOT NULL,
-	`seq` integer NOT NULL,
 	`deleted_at` integer,
 	FOREIGN KEY (`group_id`) REFERENCES `group`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE INDEX `recurring_group_seq_idx` ON `recurring` (`group_id`,`seq`);--> statement-breakpoint
+CREATE INDEX `recurring_group_idx` ON `recurring` (`group_id`);--> statement-breakpoint
 CREATE INDEX `recurring_next_idx` ON `recurring` (`next_date`);

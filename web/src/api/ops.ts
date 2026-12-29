@@ -77,7 +77,6 @@ const history = (change: Change, before?: ExpenseRow | RecurringRow) => ({
   createdBy: before?.createdBy ?? change.user.id,
   deletedAt: null,
   lastOpId: change.key,
-  seq: change.seq,
   updatedAt: change.now,
   updatedBy: change.user.id,
 });
@@ -178,7 +177,13 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       if (!before && op.base !== null) throw new ApiError("not_found");
       if (before) checkBase(before, op.base);
       checkMoney(state, op.data, before);
-      const row = { ...op.data, ...history(change, before), groupId, id: op.id };
+      const row = {
+        ...op.data,
+        ...history(change, before),
+        groupId,
+        id: op.id,
+        seq: change.seq,
+      };
       state.expenses.set(op.id, row);
       return [
         before
@@ -213,14 +218,16 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       const changed = {
         deletedAt: now,
         lastOpId: key,
-        seq: change.seq,
         updatedAt: now,
         updatedBy: user.id,
       };
       Object.assign(row, changed);
       return [
         isExpense
-          ? db.update(expense).set(changed).where(eq(expense.id, op.id))
+          ? db
+              .update(expense)
+              .set({ ...changed, seq: change.seq })
+              .where(eq(expense.id, op.id))
           : db.update(recurring).set(changed).where(eq(recurring.id, op.id)),
       ];
     }

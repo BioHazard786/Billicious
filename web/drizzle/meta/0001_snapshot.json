@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3ba8c2c5-7bb8-4e39-b297-bcc4da59d811",
+  "id": "494a07b0-f312-4668-926d-4475fbc57cc5",
   "prevId": "2587083e-4b22-470b-bbe3-5c42319a9b59",
   "tables": {
     "account": {
@@ -581,6 +581,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -696,13 +703,6 @@
         "last_op_id": {
           "name": "last_op_id",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "seq": {
-          "name": "seq",
-          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1122,13 +1122,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "seq": {
-          "name": "seq",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "integer",
@@ -1138,11 +1131,10 @@
         }
       },
       "indexes": {
-        "recurring_group_seq_idx": {
-          "name": "recurring_group_seq_idx",
+        "recurring_group_idx": {
+          "name": "recurring_group_idx",
           "columns": [
-            "group_id",
-            "seq"
+            "group_id"
           ],
           "isUnique": false
         },

@@ -11,7 +11,7 @@ const { count, size, warnings } = await generateSW({
   globDirectory: dir,
   // Latin only; other scripts still load on demand when online.
   globIgnores: ["**/{inter,archivo}-{cyrillic,greek,vietnamese,extra}*"],
-  globPatterns: ["**/*.{html,js,css,woff2,png,webmanifest}"],
+  globPatterns: ["**/*.{html,js,css,woff2,png,wasm,webmanifest}"],
   inlineWorkboxRuntime: true,
   navigateFallback: "/index.html",
   navigateFallbackDenylist: [/^\/api\//, /^\/_serverFn\//],

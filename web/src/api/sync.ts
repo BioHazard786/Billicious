@@ -7,7 +7,8 @@ import { expense, group, member, recurring } from "@/db/schema";
 const PAGE = 500;
 
 /**
- * Every group and member the person can see, and the expenses newer than what their device has.
+ * Every group, member and repeating rule the person can see, which are few, and only the expenses
+ * newer than what their device has.
  * Groups missing from the answer are ones they left or that were deleted.
  */
 export const pull = async (userId: string, cursors: Record<string, number>) => {
@@ -17,11 +18,7 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
     .innerJoin(group, eq(group.id, member.groupId))
     .where(and(eq(member.userId, userId), isNull(member.leftAt), isNull(group.deletedAt)));
   const known = JSON.stringify(cursors);
-  const newer = (table: typeof expense | typeof recurring) => {
-    const cursor = sql<number>`coalesce(json_extract(${known}, '$."' || ${group.id} || '"'), 0)`;
-    // A new device has no use for what was already deleted.
-    return and(gt(table.seq, cursor), or(isNull(table.deletedAt), gt(cursor, 0)));
-  };
+  const cursor = sql<number>`coalesce(json_extract(${known}, '$."' || ${group.id} || '"'), 0)`;
 
   const [groups, members, rows, rules] = await db.batch([
     db
@@ -41,14 +38,20 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
       .select(getTableColumns(expense))
       .from(group)
       .innerJoin(expense, eq(expense.groupId, group.id))
-      .where(and(sql`${group.id} IN ${mine}`, newer(expense)))
+      .where(
+        and(
+          sql`${group.id} IN ${mine}`,
+          gt(expense.seq, cursor),
+          // A new device has no use for what was already deleted.
+          or(isNull(expense.deletedAt), gt(cursor, 0)),
+        ),
+      )
       .orderBy(asc(expense.groupId), asc(expense.seq))
       .limit(PAGE + 1),
     db
-      .select(getTableColumns(recurring))
-      .from(group)
-      .innerJoin(recurring, eq(recurring.groupId, group.id))
-      .where(and(sql`${group.id} IN ${mine}`, newer(recurring))),
+      .select()
+      .from(recurring)
+      .where(and(sql`${recurring.groupId} IN ${mine}`, isNull(recurring.deletedAt))),
   ]);
 
   const more = rows.length > PAGE;
