@@ -228,10 +228,7 @@ const QuickForm = ({ groups }: { groups: GroupSummary[] }) => {
           Refund
         </Toggle>
       </OverlayBar>
-      <form
-        className="flex flex-col gap-4 px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-        onSubmit={submit}
-      >
+      <form className="flex flex-col gap-4 px-5 pt-1" onSubmit={submit}>
         <InputGroup className="rounded-2xl">
           <InputGroupTextarea
             aria-describedby="quick-result"
@@ -294,7 +291,7 @@ const QuickForm = ({ groups }: { groups: GroupSummary[] }) => {
                     </p>
                     <p className="text-sm">
                       {describeDraft(draft, into)}
-                      {draft.date === today() ? "" : `, ${showDate(draft.date)}`}
+                      {draft.date === today() ? "" : ` on ${showDate(draft.date)}`}
                     </p>
                   </div>
                 </>
@@ -350,9 +347,12 @@ const QuickForm = ({ groups }: { groups: GroupSummary[] }) => {
             <ArrowRightIcon data-icon="inline-end" weight="bold" />
           </Button>
         </div>
-        <Button disabled={busy || !isReady || step !== null} size="lg" type="submit">
-          {action.label}
-        </Button>
+        {/* Stays above the keyboard, so that what it will do is always in view. */}
+        <div className="sticky bottom-0 -mx-5 -mt-1 grid bg-background px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <Button disabled={busy || !isReady || step !== null} size="lg" type="submit">
+            {action.label}
+          </Button>
+        </div>
       </form>
     </>
   );

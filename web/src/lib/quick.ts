@@ -167,7 +167,7 @@ export const quickAction = (
   } as const;
 };
 
-const list = new Intl.ListFormat("en", { type: "conjunction" });
+const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 /** "Sara paid, for you and Sara". */
 export const describeDraft = (draft: Draft, into: QuickGroup) => {

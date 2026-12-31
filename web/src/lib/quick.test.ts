@@ -69,6 +69,10 @@ test("what is typed becomes an expense", () => {
     money: { owed: { "goa-Mira": 22_500, "goa-Sara Khan": 22_500 }, paid: { "goa-Mira": 45_000 } },
   });
 
+  expect(look("Swiggy 450 with Sara and Kabir", flat).says).toBe(
+    "You paid, for you, Sara Ali and Kabir",
+  );
+
   const lunch = look("Lunch 300 paid by Sara yesterday");
   expect(lunch.draft.date).toBe("2026-12-30");
   expect(lunch.says).toBe("Sara Khan paid, for everyone");
