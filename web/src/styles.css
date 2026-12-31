@@ -85,7 +85,8 @@
   --input: light-dark(#868c80, #7b8275);
   --ring: light-dark(#163300, #9fe870);
   --chart-1: light-dark(#163300, #9fe870);
-  --chart-other: light-dark(#b4baad, #6f766a);
+  /* Greener than it needs to be: `tone` can't keep the hue of a plain grey. */
+  --chart-other: #b2bfa6;
   --sidebar: light-dark(#edefec, #1f221e);
   --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--primary);
@@ -155,10 +156,8 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
-/* What the chart library draws takes its text from here, and its tooltip looks like a menu. */
+/* What the chart library draws has the color of the text around it, and its tooltip looks like a menu. */
 @utility chart {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
   --ts-chart-tooltip-background: var(--popover);
   --ts-chart-tooltip-color: var(--popover-foreground);
   --ts-chart-tooltip-border: 1px solid var(--border);

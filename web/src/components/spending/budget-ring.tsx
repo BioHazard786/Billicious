@@ -3,6 +3,7 @@ import { useId } from "react";
 import Cool from "@/components/cats/cool";
 import Grimacing from "@/components/cats/grimacing";
 import Sleeping from "@/components/cats/sleeping";
+import { FitAmount } from "@/components/fit-amount";
 import { useBudget } from "@/hooks/use-budget";
 
 const RADIUS = 52;
@@ -23,14 +24,14 @@ export const BudgetRing = () => {
     fill: "none",
     r: RADIUS,
     strokeLinecap: "round" as const,
-    strokeWidth: 12,
+    strokeWidth: 14,
     transform: "rotate(135 60 60)",
   };
 
   return (
-    <div className="mt-8 flex items-center gap-5 rounded-3xl bg-card p-5">
+    <div className="mt-8 flex items-center gap-5 rounded-[2rem] bg-forest p-5 text-lime">
       {/* The words beside it say the same. */}
-      <div aria-hidden="true" className="relative size-32 shrink-0 text-forest dark:text-lime">
+      <div aria-hidden="true" className="relative size-36 shrink-0">
         <svg className="size-full" viewBox="0 0 120 120">
           <defs>
             <pattern
@@ -46,7 +47,7 @@ export const BudgetRing = () => {
           </defs>
           <circle
             {...arc}
-            className="stroke-background"
+            className="stroke-lime/20"
             strokeDasharray={`${LENGTH} ${2 * Math.PI * RADIUS}`}
           />
           {used > 0 ? (
@@ -59,9 +60,11 @@ export const BudgetRing = () => {
         </svg>
         <Cat className="absolute top-1/2 left-1/2 h-16 -translate-1/2" />
       </div>
-      <div className="min-w-0">
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">{budget.left}</p>
-        <p className="mt-1 text-muted-foreground tabular-nums">{budget.text}</p>
+      <div className="min-w-0 flex-1">
+        <p className="@container">
+          <FitAmount size={2.25}>{budget.left}</FitAmount>
+        </p>
+        <p className="mt-2.5 font-medium tabular-nums">{budget.text}</p>
       </div>
     </div>
   );

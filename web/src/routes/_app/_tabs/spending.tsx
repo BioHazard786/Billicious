@@ -1,6 +1,10 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
+import Cool from "@/components/cats/cool";
+import Resting from "@/components/cats/resting";
+import Thrilled from "@/components/cats/thrilled";
+import Waving from "@/components/cats/waving";
 import { CategoryCircle } from "@/components/category-circle";
 import { Segments } from "@/components/choices";
 import { ExpenseRow } from "@/components/expense-row";
@@ -12,7 +16,7 @@ import { SpendingStory } from "@/components/spending/story";
 import { useMySpending } from "@/hooks/use-my-spending";
 import { formatMoney } from "@/lib/money/format";
 import { showDay } from "@/lib/show-date";
-import { REGULAR_MONTHS, costsOf, regularsOf, totalsBy, type Cost } from "@/lib/spending";
+import { REGULAR_MONTHS, costsOf, regularsOf, sum, totalsBy, type Cost } from "@/lib/spending";
 import { groupTitle, useTones, type GroupSummary } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
@@ -28,16 +32,18 @@ function Spending() {
 
   return (
     <Page narrow>
-      <BackBar leave={leave} title="Your spending" />
-      {spending.length > 1 && shown ? (
-        <Segments
-          label="Currency"
-          onChange={setCurrency}
-          options={spending.map(({ currency }) => ({ label: currency, value: currency }))}
-          value={shown.currency}
-        />
-      ) : null}
-      {shown ? <Mine key={shown.currency} {...shown} /> : <NoSpending />}
+      <div className="contents" style={{ "--tone": "var(--color-lime)" } as CSSProperties}>
+        <BackBar leave={leave} title="Your spending" />
+        {spending.length > 1 && shown ? (
+          <Segments
+            label="Currency"
+            onChange={setCurrency}
+            options={spending.map(({ currency }) => ({ label: currency, value: currency }))}
+            value={shown.currency}
+          />
+        ) : null}
+        {shown ? <Mine key={shown.currency} {...shown} /> : <NoSpending />}
+      </div>
     </Page>
   );
 }
@@ -84,6 +90,10 @@ const Mine = ({ currency, groups }: { currency: string; groups: GroupSummary[] }
   );
 };
 
+/** Each group has one, as on Home, if its part of the bar is wide enough. */
+const CATS = [Cool, Waving, Thrilled, Resting];
+const WIDE = 0.15;
+
 /** One bar cut into the colors the groups have everywhere else. */
 const ByGroup = ({
   byId,
@@ -96,19 +106,25 @@ const ByGroup = ({
 }) => {
   const tones = useTones();
   const totals = totalsBy(costs, ({ groupId }) => groupId);
+  const parts = totals.filter(({ amount }) => amount > 0);
   if (totals.length < 2) return null;
   return (
     <Section title="By group">
-      <div aria-hidden="true" className="flex h-12 gap-0.5 overflow-hidden rounded-2xl">
-        {totals
-          .filter(({ amount }) => amount > 0)
-          .map(({ amount, key }) => (
+      <div aria-hidden="true" className="flex h-32 items-end gap-1">
+        {parts.map(({ amount, key }, at) => {
+          const Cat = CATS[at % CATS.length]!;
+          return (
             <span
-              className="min-w-1"
+              className="relative h-20 min-w-1.5 rounded-md tone first:rounded-l-[2rem] last:rounded-r-[2rem]"
               key={key}
-              style={{ backgroundColor: tones.get(key), flex: `${amount} 0 0` }}
-            />
-          ))}
+              style={{ "--tone": tones.get(key), flex: `${amount} 0 0` } as CSSProperties}
+            >
+              {amount / sum(parts) > WIDE ? (
+                <Cat className="absolute bottom-full left-1/2 h-12 -translate-x-1/2 [--fur:var(--surface)]" />
+              ) : null}
+            </span>
+          );
+        })}
       </div>
       <ul className="mt-3">
         {totals.map(({ amount, key }) => (
@@ -153,16 +169,16 @@ const Regulars = ({ costs, currency }: { costs: Cost[]; currency: string }) => {
                   {count} times, {formatMoney(amount, currency)}
                 </span>
               </span>
-              <span aria-hidden="true" className="flex h-10 items-end gap-1">
+              <span aria-hidden="true" className="flex h-12 items-end gap-1">
                 {months.map((one, at) => (
                   <span
                     className={cn(
-                      "w-2 rounded-t-sm",
-                      at === months.length - 1 ? "bg-chart-1" : "bg-chart-1/35",
+                      "w-2.5 rounded-full",
+                      at === months.length - 1 ? "bg-chart-1" : "bg-lime dark:bg-lime/40",
                     )}
                     // An empty month keeps its place as a thin line.
                     key={at}
-                    style={{ height: `max(2px, ${Math.max(0, one / most) * 100}%)` }}
+                    style={{ height: `max(0.625rem, ${Math.max(0, one / most) * 100}%)` }}
                   />
                 ))}
               </span>

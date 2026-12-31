@@ -7,16 +7,12 @@ import { cn } from "@/lib/utils";
 
 const STEPS: Record<string, number> = { ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7 };
 
-/** From nothing to the most expensive day. The last two are dark enough to need light text. */
-const LEVELS = [
-  "bg-card",
-  "bg-chart-1/15",
-  "bg-chart-1/35",
-  "bg-chart-1/65 text-background",
-  "bg-chart-1 text-background",
-];
+/** From here a bubble is behind all of its number, so it can take the strong color. */
+const BIG = 0.75;
+/** The smallest bubble still shows around its number. */
+const LEAST = 0.45;
 
-/** A tile a day, darker for more. Slide over it to compare, tap one to see what was bought. */
+/** A bubble a day, bigger for more. Slide over them to compare, tap one to see what was bought. */
 export const DaysCalendar = ({
   costs,
   currency,
@@ -58,10 +54,18 @@ export const DaysCalendar = ({
 
   return (
     <div>
-      <p aria-hidden="true" className="mb-3 font-medium tabular-nums">
-        {describe(day)}
+      <p aria-hidden="true" className="mb-5">
+        <span className="block type-display text-4xl tabular-nums">
+          {formatMoney(day.amount, currency)}
+        </span>
+        <span className="mt-2 block text-muted-foreground tabular-nums">
+          {showDay(day.date)}
+          {day.costs.length === 0
+            ? ""
+            : `, ${day.costs.length} ${day.costs.length === 1 ? "expense" : "expenses"}`}
+        </span>
       </p>
-      <div aria-hidden="true" className="grid grid-cols-7 gap-1.5 pb-1.5 sm:max-w-md">
+      <div aria-hidden="true" className="grid grid-cols-7 gap-1 pb-1.5">
         {WEEKDAYS.map(({ long, short }) => (
           <span className="text-center text-xs text-muted-foreground" key={long}>
             {short}
@@ -70,7 +74,7 @@ export const DaysCalendar = ({
       </div>
       <div
         aria-label="Days"
-        className="grid touch-pan-y grid-cols-7 gap-1.5 sm:max-w-md"
+        className="grid touch-pan-y grid-cols-7 gap-1"
         onBlur={() => setSeen(null)}
         onKeyDown={move}
         onPointerLeave={() => setSeen(null)}
@@ -83,8 +87,8 @@ export const DaysCalendar = ({
             aria-label={describe(one)}
             aria-pressed={index === open}
             className={cn(
-              "flex aspect-square items-center justify-center rounded-xl text-sm font-medium tabular-nums ring-foreground ring-offset-2 ring-offset-background outline-none focus-visible:outline-3 focus-visible:outline-ring/60 aria-pressed:ring-2",
-              LEVELS[one.level],
+              "relative isolate flex aspect-square items-center justify-center rounded-full text-sm font-semibold tabular-nums ring-foreground outline-none focus-visible:outline-3 focus-visible:outline-ring/60 aria-pressed:ring-2",
+              one.size === 0 && "font-normal text-muted-foreground",
               index === seen && "ring-2",
             )}
             data-index={index}
@@ -96,7 +100,26 @@ export const DaysCalendar = ({
             tabIndex={index === (open ?? highest) ? 0 : -1}
             type="button"
           >
-            {index + 1}
+            {one.size > 0 ? (
+              <span
+                className={cn(
+                  "pointer-events-none absolute inset-0 -z-1 m-auto rounded-full",
+                  one.size > BIG ? "tone-flip" : "tone",
+                )}
+                style={{
+                  height: `${(LEAST + one.size * (1 - LEAST)) * 100}%`,
+                  width: `${(LEAST + one.size * (1 - LEAST)) * 100}%`,
+                }}
+              />
+            ) : null}
+            <span
+              className={cn(
+                "pointer-events-none",
+                one.size > BIG && "text-(--tone) dark:text-forest",
+              )}
+            >
+              {index + 1}
+            </span>
           </button>
         ))}
       </div>

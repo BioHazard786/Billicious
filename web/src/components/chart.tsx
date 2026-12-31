@@ -22,7 +22,7 @@ export const Legend = ({
     {items.map(({ color, isDashed, key, label }) => (
       <li className="flex items-center gap-1.5" key={key}>
         <span
-          className={isDashed ? "w-4 border-t-2 border-dashed" : "size-3 rounded-sm"}
+          className={isDashed ? "w-4 border-t-3 border-dotted" : "size-3.5 rounded-full"}
           style={isDashed ? { borderColor: color } : { backgroundColor: color }}
         />
         {label}
@@ -46,15 +46,13 @@ export const ChartTable = ({ caption, rows }: { caption: string; rows: [string, 
   </table>
 );
 
-/** Amounts along the side of a chart: ₹12.5K. */
-export const shortMoney = (currency: string, digits: number) => {
-  const format = new Intl.NumberFormat(undefined, {
-    currency,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    notation: "compact",
-    style: "currency",
-  });
-  return (units: number) => format.format(units / 10 ** digits);
-};
+/** Names a line across a chart, on the line itself. */
+export const LineLabel = ({ children, top }: { children: ReactNode; top: number }) => (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute left-0 -translate-y-1/2 rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background tabular-nums"
+    style={{ top }}
+  >
+    {children}
+  </span>
+);

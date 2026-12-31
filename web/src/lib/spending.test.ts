@@ -10,6 +10,7 @@ import {
   daysIn,
   flowsOf,
   lastMonths,
+  layoutFlows,
   monthParts,
   paceOf,
   regularsOf,
@@ -129,7 +130,7 @@ test("a calendar has every day, and a cheap one is still seen next to rent", () 
     "2026-12",
   );
   expect(days).toHaveLength(31);
-  expect(days.slice(0, 4).map(({ level }) => level)).toEqual([4, 1, 0, 0]);
+  expect(days.slice(0, 4).map(({ size }) => Math.round(size * 100))).toEqual([100, 71, 0, 0]);
 });
 
 test("the calendar takes the picked month, the only one, or this one", () => {
@@ -178,4 +179,25 @@ test("paid and share add up to the same, also with a refund", () => {
   ]);
   expect(series.map(({ key }) => key)).toEqual(["food", "travel"]);
   expect(totalsBy(costsOf(rows, null), ({ category }) => category)[0]?.key).toBe("food");
+});
+
+test("ribbons fill their blocks without overlapping, and small blocks keep room for text", () => {
+  const flows = [
+    { amount: 900, from: "a", to: "food" },
+    { amount: 10, from: "b", to: "food" },
+    { amount: 90, from: "b", to: "travel" },
+  ];
+  const { height, payers, ribbons, things } = layoutFlows(flows, ["food", "travel"], {
+    from: 60,
+    to: 44,
+  });
+  expect(payers.map(({ key }) => key)).toEqual(["a", "b"]);
+  for (const blocks of [payers, things]) {
+    expect(Math.min(...blocks.map((block) => block.height))).toBeGreaterThanOrEqual(44);
+    expect(blocks.at(-1)!.top + blocks.at(-1)!.height).toBeCloseTo(height);
+    expect(blocks[1]!.top).toBeGreaterThan(blocks[0]!.top + blocks[0]!.height);
+  }
+  const toFood = ribbons.filter(({ to }) => to === "food");
+  expect(toFood[1]!.y2).toBeCloseTo(toFood[0]!.y2 + toFood[0]!.width);
+  expect(ribbons.reduce((all, { width }) => all + width, 0)).toBeCloseTo(260);
 });

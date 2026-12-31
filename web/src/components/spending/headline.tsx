@@ -8,7 +8,8 @@ import { comparison, lastMonths, sum, type Cost } from "@/lib/spending";
 /** What the big number means: "₹2,300 less than usual by now". */
 const describe = (costs: Cost[], month: string, money: (amount: number) => string) => {
   const found = comparison(costs, month);
-  if (!found) return null;
+  // With only last month to go by, Pace says it, and bigger.
+  if (!found || (found.isNow && found.only)) return null;
   const { difference, isNow, only } = found;
   const than = only ? showMonthName(only) : "usual";
   const rest = `${than}${isNow ? " by now" : ""}`;
@@ -44,8 +45,8 @@ export const Headline = ({
   return (
     <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
       <div className="@container min-w-60 flex-1">
-        <FitAmount size={4}>{money(sum(shown))}</FitAmount>
-        <p className="mt-3 text-muted-foreground tabular-nums">
+        <FitAmount size={5.5}>{money(sum(shown))}</FitAmount>
+        <p className="mt-4 text-muted-foreground tabular-nums">
           {picked ? `in ${showMonthName(picked)}` : "in all"}
           {story ? `. ${story}.` : ""}
         </p>

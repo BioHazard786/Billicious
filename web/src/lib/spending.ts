@@ -105,11 +105,14 @@ export const monthParts = (costs: Cost[], months: string[]) => {
   const keys = new Set(top.map(({ key }) => key));
   const series = top.map(({ costs: own, key }) => ({
     color: own[0]!.main.color,
+    icon: own[0]!.main.icon,
     key,
     label: own[0]!.main.label,
   }));
   const hasOther = inside.some(({ category }) => !keys.has(category));
-  if (hasOther) series.push({ color: "var(--chart-other)", key: OTHER, label: "Other" });
+  if (hasOther) {
+    series.push({ color: "var(--chart-other)", icon: undefined, key: OTHER, label: "Other" });
+  }
   const parts = [...Map.groupBy(inside, ({ month }) => month)].flatMap(([month, own]) =>
     totalsBy(own, ({ category }) => (keys.has(category) ? category : OTHER)).map(
       ({ amount, key }) => ({ amount, key, month }),
@@ -198,7 +201,7 @@ export const paceOf = (costs: Cost[], now = today()) => {
   };
 };
 
-/** Each day of a month with what it cost, and how dark that is, from 0 to 4. */
+/** Each day of a month with what it cost, and how wide its bubble is, from 0 to 1. */
 export const calendarOf = (costs: Cost[], month: string) => {
   const byDay = Map.groupBy(
     costs.filter((cost) => cost.month === month),
@@ -209,11 +212,13 @@ export const calendarOf = (costs: Cost[], month: string) => {
     const own = byDay.get(date) ?? [];
     return { amount: sum(own), costs: own, date };
   });
-  const most = Math.max(...days.map(({ amount }) => amount));
-  // The square root keeps one rent day from making all others look the same.
+  // A rent day is the biggest, but not so much that all others look the same.
+  const [first = 0, second = first] = days.map(({ amount }) => amount).toSorted((a, b) => b - a);
+  const most = second > 0 ? Math.min(first, second * 2) : first;
+  // The square root makes the area fit the amount.
   return days.map((day) => ({
     ...day,
-    level: day.amount > 0 ? Math.max(1, Math.ceil(Math.sqrt(day.amount / most) * 4)) : 0,
+    size: day.amount > 0 ? Math.sqrt(Math.min(1, day.amount / most)) : 0,
   }));
 };
 
@@ -304,4 +309,56 @@ export const flowsOf = (rows: Row[], own?: OwnCategory[]) => {
   // A ribbon can't be thinner than nothing, for example when more came back than was spent.
   const shown = [...flows.values()].filter(({ amount }) => amount > 0);
   return { flows: shown, series: series.filter(({ key }) => shown.some(({ to }) => to === key)) };
+};
+
+const FLOW_HEIGHT = 260;
+const FLOW_GAP = 6;
+
+/** Stacks blocks as tall as their amount, but never too low for their text, over the whole height. */
+const stackBlocks = (totals: [string, number][], least: number, scale: number, height: number) => {
+  const tall = totals.map(([, amount]) => Math.max(least, amount * scale));
+  const free = height - sum(tall.map((amount) => ({ amount })));
+  const gap = totals.length > 1 ? free / (totals.length - 1) : 0;
+  let top = totals.length > 1 ? 0 : free / 2;
+  return totals.map(([key, amount], at) => {
+    const block = { amount, height: tall[at]!, key, top };
+    top += tall[at]! + gap;
+    return block;
+  });
+};
+
+/** Where the ribbons and the blocks at both of their ends go, in pixels from the top. */
+export const layoutFlows = (
+  flows: { amount: number; from: string; to: string }[],
+  order: string[],
+  least: { from: number; to: number },
+) => {
+  const totalsOf = (end: "from" | "to") =>
+    [...Map.groupBy(flows, (flow) => flow[end])].map(
+      ([key, own]) => [key, sum(own)] as [string, number],
+    );
+  const from = totalsOf("from").toSorted((a, b) => b[1] - a[1]);
+  const to = totalsOf("to").toSorted((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  const scale = FLOW_HEIGHT / Math.max(sum(flows), 1);
+  const needs = (totals: [string, number][], one: number) =>
+    totals.reduce((all, [, amount]) => all + Math.max(one, amount * scale) + FLOW_GAP, -FLOW_GAP);
+  const height = Math.max(needs(from, least.from), needs(to, least.to));
+  const payers = stackBlocks(from, least.from, scale, height);
+  const things = stackBlocks(to, least.to, scale, height);
+  // In a block taller than its amount, the ribbons stay together in the middle.
+  const starts = (blocks: typeof payers) =>
+    new Map(blocks.map((one) => [one.key, one.top + (one.height - one.amount * scale) / 2]));
+  const [left, right] = [starts(payers), starts(things)];
+  const ribbons = payers.flatMap((payer) =>
+    things.flatMap((thing) => {
+      const flow = flows.find((one) => one.from === payer.key && one.to === thing.key);
+      if (!flow) return [];
+      const width = flow.amount * scale;
+      const [y1, y2] = [left.get(payer.key)!, right.get(thing.key)!];
+      left.set(payer.key, y1 + width);
+      right.set(thing.key, y2 + width);
+      return { ...flow, width, y1, y2 };
+    }),
+  );
+  return { height, payers, ribbons, things };
 };

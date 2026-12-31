@@ -61,22 +61,22 @@ Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of the
 
   | Chart | When |
   |---|---|
-  | Months: columns cut into categories, a dashed line for the usual month | two months with spending |
-  | Pace: this month's running total, last month dashed, the budget as a line | this and last month have spending |
-  | Days: a calendar in one color, darker for more | five expenses in the month |
+  | Months: piles of rounded blocks in category colors, a dotted line for the usual month, and Billi on the picked one, wearing its top color | two months with spending |
+  | Pace: a block in the group's color with a cat on it, how much more or less than last month as a big amount, and this month's running total as a thick line over stripes, last month dotted | this and last month have spending |
+  | Days: a calendar of bubbles in the group's color, bigger for more. The biggest take the strong color | five expenses in the month |
   | Categories: bands that open into what is in them, then the expenses | always |
-  | People: paid to the left, their share to the right | two people |
-  | Who paid for what: ribbons in category colors | three people, two of them paid, two categories |
-  | By group: one bar in the groups' colors | two groups, only on your own page |
+  | People: a pill for each face, filled by what they paid, with a mark at their share | two people |
+  | Who paid for what: blocks for people and categories, with ribbons pouring between them. A tap on one shows only its own | three people, two of them paid, two categories |
+  | By group: one thick bar in the groups' colors, with their cats on it | two groups, only on your own page |
   | Your regulars: brands, with a tiny bar a month | three times in six months, only on your own page |
 
-  Categories keep their own color, at most five and "Other". Everything else is `chart-1`. Dashed means "for comparison". Amounts are in text color, with a legend for two colors or more. A chart is never the only way: the period picker does what tapping a column does, and what is drawn is also there as text and by keyboard.
+  Charts are made of what the rest of the app is made of: solid blocks with round corners, `tone` and `tone-flip`, thick lines, `type-display` for the one amount that matters, and cats growing out of the top. No grid, no axis with amounts, no thin lines and no faded colors. Categories keep their own color, at most five and "Other". Dotted means "for comparison". The group's color is lime on your own page. There is a legend for two colors or more, and exact amounts in a tooltip. A chart is never the only way: the period picker does what tapping a column does, and what is drawn is also there as text and by keyboard.
 - **Bands:** a band is taller the more was spent, and never too low for its text, so it always says the percentage too.
 - **Poster:** Home and a group's page open with a flood of color from edge to edge, and the rest is a sheet with round corners pulled over it (`PosterPage`). It starts at the left: words, then the amount. Its buttons are a shade of its color (`roundButton`), and the browser's bar takes the color too. Only these two, and the view-only page, which is a group's page for people without an account. Another one would make it ordinary.
 - **Home's poster:** lime when you're owed or settled, forest when you owe. Billi sits on the edge of the sheet and never touches the amount.
 - **Receipt:** one bill or one payment is on paper with a torn edge (`Receipt`), with dashed lines between its parts (`ReceiptLine`: what it is, then the answer). It is used to add, read, pay and import. Never for balances, lists of groups or settings.
 - **Refund:** the expense form with "Refund" chosen: "Money went to" instead of "Paid by". In lists it says who got how much back.
-- **Budget:** a striped lime ring in a card on Spending, open at the bottom, with Billi inside: asleep below half, cool below 80%, a grimace above. What is left and what was spent stand beside it in words. The ring has no other color: the words say when it's over. One line on the group's poster.
+- **Budget:** a striped lime ring on a `forest` block on Spending, open at the bottom, with Billi inside: asleep below half, cool below 80%, a grimace above. What is left and what was spent stand beside it in words. The ring has no other color: the words say when it's over. One line on the group's poster.
 - **View-only page:** no buttons except "Get Billicious", on a lime card with a cat.
 - **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, three facts on a receipt, and a cat with a white coat at the bottom right. "Hide amounts" puts the number of expenses in its place.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
@@ -117,6 +117,7 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `cool`, `grimacing`, `resting` | on a group's card: you're owed, you owe, settled |
 | `thrilled`, `pleading` | on a payment: to you, by you |
 | `sleeping`, `cool`, `grimacing` | in the budget ring: plenty left, going well, nearly gone or over |
+| `cool`, `grimacing`, `thrilled` | on charts: usual or cheaper, more than usual, less than last month |
 | `sleeping` | offline |
 | `crying` | something broke |
 | `stop` | no access, dead invite or view-only link |

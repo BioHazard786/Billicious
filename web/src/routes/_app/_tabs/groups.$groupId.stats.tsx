@@ -115,7 +115,7 @@ const Everyone = ({
   return (
     <>
       {people.length > 1 ? (
-        <Section hint="What everyone in the group spent." title="People">
+        <Section hint="Filled up to what someone paid. The mark is their share." title="People">
           <PeopleBars currency={currency} meId={meId} members={members} people={people} />
         </Section>
       ) : null}
