@@ -6,14 +6,14 @@ import { bearer, jwt, username } from "better-auth/plugins";
 import { z } from "zod";
 
 // Relative, because the auth CLI cannot resolve "@/".
-import * as authSchema from "../db/auth-schema";
+import * as authSchema from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 
-import { isUpiId } from "./upi";
-import { USERNAME_MAX } from "./username";
-import { googleUserInfo } from "./google-photo";
-import { hashPassword, verifyPassword } from "./password-hash";
-import { allowRedirectUri } from "./redirect-uri";
+import { isUpiId } from "@/lib/upi";
+import { USERNAME_MAX } from "@/lib/username";
+import { googleUserInfo } from "@/lib/google-photo";
+import { hashPassword, verifyPassword } from "@/lib/password-hash";
+import { allowRedirectUri } from "@/lib/redirect-uri";
 
 interface AuthConfig {
   baseURL: string;

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import type { ExpenseRow } from "@/db/schema";
 
-import { noticesOf, type News } from "./notices";
+import { noticesOf, type News } from "@/api/notices";
 
 const group = { currency: "INR", direct: false, id: "g", name: "Goa" };
 const members = [

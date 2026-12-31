@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { findRupee, inkOf } from "./rupee";
+import { findRupee, inkOf } from "@/lib/ai/rupee";
 
 /** Three rows and columns for each character, so it is as big as in a real picture. */
 const line = (drawing: string[]) => {

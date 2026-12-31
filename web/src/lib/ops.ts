@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { FREQUENCIES, SPLIT_MODES } from "@/db/schema";
 
-import { BUDGET_PERIODS } from "./budget";
+import { BUDGET_PERIODS } from "@/lib/budget";
 
 /** The JSON contract of `POST /api/v1/ops`. The Android app sends the same shapes. */
 

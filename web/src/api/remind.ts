@@ -4,8 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { group, member } from "@/db/schema";
 
-import { ApiError, type SessionUser } from "./http";
-import { hubOf } from "./hub";
+import { ApiError, type SessionUser } from "@/api/http";
+import { hubOf } from "@/api/hub";
 
 export const remindRequest = z.object({ memberId: z.uuid() });
 

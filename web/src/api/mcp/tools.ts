@@ -13,12 +13,12 @@ import { costOf, swapRefund, type Amounts } from "@/lib/money/split";
 import { MAX_COMMENT, opsRequest, type ExpenseData, type Op } from "@/lib/ops";
 import { groupTitle } from "@/lib/store/friends";
 
-import { countUse } from "../ai";
-import { ApiError, type SessionUser } from "../http";
-import { applyOps } from "../ops";
-import { ratesFor } from "../rates";
-import { remind } from "../remind";
-import { groupsOf, loadBalances, loadGroup, loadGroups, type OneGroup } from "./data";
+import { countUse } from "@/api/ai";
+import { ApiError, type SessionUser } from "@/api/http";
+import { applyOps } from "@/api/ops";
+import { ratesFor } from "@/api/rates";
+import { remind } from "@/api/remind";
+import { groupsOf, loadBalances, loadGroup, loadGroups, type OneGroup } from "@/api/mcp/data";
 
 /** An assistant that runs wild would send friends one notification after another. */
 const ADDITIONS_PER_DAY = 100;

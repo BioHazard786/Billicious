@@ -17,8 +17,8 @@ import { ApiFailure, SecondTabOffline, api } from "@/lib/api";
 import type { Op, OpsRequest } from "@/lib/ops";
 import { sendWaiting } from "@/lib/photos";
 
-import { createRejectedList } from "./rejected";
-import { createTabLock } from "./tab-lock";
+import { createRejectedList } from "@/lib/store/rejected";
+import { createTabLock } from "@/lib/store/tab-lock";
 
 export type Group = GroupRow;
 export type Member = SyncResponse["members"][number];

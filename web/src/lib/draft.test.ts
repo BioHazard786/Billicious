@@ -11,9 +11,9 @@ import {
   splitToKeep,
   usualSplit,
   type Draft,
-} from "./draft";
-import { parseUnits, unitsToText } from "./money/parse";
-import { balancesOf, costOf } from "./money/split";
+} from "@/lib/draft";
+import { parseUnits, unitsToText } from "@/lib/money/parse";
+import { balancesOf, costOf } from "@/lib/money/split";
 
 test("reads amounts the way people write them", () => {
   const cases: [string, number, number | null][] = [

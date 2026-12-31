@@ -8,7 +8,7 @@ import { drizzle } from "drizzle-orm/bun-sqlite";
 import { user } from "@/db/auth-schema";
 import type { Db } from "@/db/client";
 
-import { createAuth } from "./auth-factory";
+import { createAuth } from "@/lib/auth-factory";
 
 const BASE = "http://localhost:3000";
 const PICTURE = "https://lh3.googleusercontent.com/a/new";

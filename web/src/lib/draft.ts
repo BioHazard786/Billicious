@@ -1,9 +1,9 @@
 import type { DefaultSplit, ExpenseRow, RecurringRow } from "@/db/schema";
 
-import { CATEGORIES, type Category } from "./categories";
-import type { Frequency } from "./dates";
-import { currencyDigits, formatMoney } from "./money/format";
-import { parseUnits, unitsToText } from "./money/parse";
+import { CATEGORIES, type Category } from "@/lib/categories";
+import type { Frequency } from "@/lib/dates";
+import { currencyDigits, formatMoney } from "@/lib/money/format";
+import { parseUnits, unitsToText } from "@/lib/money/parse";
 import {
   allocate,
   convert,
@@ -12,8 +12,8 @@ import {
   swapRefund,
   type Amounts,
   type Item,
-} from "./money/split";
-import type { ExpenseData, MoneyData } from "./ops";
+} from "@/lib/money/split";
+import type { ExpenseData, MoneyData } from "@/lib/ops";
 
 export type SplitMode = MoneyData["splitMode"];
 type Typed = Record<string, string>;

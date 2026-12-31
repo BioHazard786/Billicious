@@ -20,6 +20,7 @@ Offline-first expense splitting. The web app and its API live in `web/`. An Andr
 - Keyboard shortcuts use TanStack Hotkeys and are listed in `web/src/components/shortcut.tsx`.
 - Bun 1.5 installs, runs scripts, tests, lints, formats and type checks. Vite and `cf` must run on Node (>=22.18): never pass `--bun` to them, because `cloudflare.config.ts` cannot load on Bun.
 - Before pushing, from `web/`: `bun run check`, `bun run lint`, `bun run fmt`, `bun test`, `bun run build`. After changing the API, also `bun run smoke` while `bun run dev` runs.
+- Import our own files with `@/`, never with `./` or `../`. The linter checks it.
 - Everything on screen comes from the local store in `web/src/lib/store/`. Change data through its `actions.ts`, never by calling the API from a screen.
 - `/api/v1/ops` and `/api/v1/sync` are the contract with the Android app. Add fields, never change or remove them.
 - Money is a whole number of minor units (paise, cents). Never a decimal.

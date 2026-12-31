@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 
 import type { ExpenseRow } from "@/db/schema";
 
-import { exportCsv, importId, importedExpense, parseCsv, readSplitwise } from "./csv";
-import { costOf, netOf } from "./money/split";
+import { exportCsv, importId, importedExpense, parseCsv, readSplitwise } from "@/lib/csv";
+import { costOf, netOf } from "@/lib/money/split";
 
 const FILE = `Date,Description,Category,Cost,Currency,Ali,"Khan, Sara",Kabir
 

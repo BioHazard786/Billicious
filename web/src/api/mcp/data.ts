@@ -5,7 +5,7 @@ import { user } from "@/db/auth-schema";
 import { expense, group, member } from "@/db/schema";
 import { balancesOf, debtsOf } from "@/lib/money/split";
 
-import { ApiError } from "../http";
+import { ApiError } from "@/api/http";
 
 /** The ids of the groups this person is in now. */
 export const groupsOf = (userId: string) =>

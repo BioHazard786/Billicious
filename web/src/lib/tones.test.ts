@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { tonesOf } from "./tones";
+import { tonesOf } from "@/lib/tones";
 
 // All eight want the same color.
 const groups = Array.from({ length: 8 }, (_, index) => ({

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import type { Config } from "@/routes/api/v1/config";
 
-import { api } from "./api";
+import { api } from "@/lib/api";
 
 const KEY = "billicious-config";
 const NOTHING: Config = { google: false, photos: false, push: null };

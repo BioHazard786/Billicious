@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 
 import { balancesOf, directDebts, type MoneyMove } from "@/lib/money/split";
 
-import { friendsOf, paymentsFor, totalsWith } from "./friends";
-import type { GroupSummary } from "./hooks";
-import type { Group, Member } from "./store";
+import { friendsOf, paymentsFor, totalsWith } from "@/lib/store/friends";
+import type { GroupSummary } from "@/lib/store/hooks";
+import type { Group, Member } from "@/lib/store/store";
 
 const PEOPLE = ["me", "sara", "omar", "zoe", "nour"];
 

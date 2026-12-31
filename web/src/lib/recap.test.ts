@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { recapOf } from "./recap";
+import { recapOf } from "@/lib/recap";
 
 const row = (
   title: string,

@@ -2,7 +2,7 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 
 import { Loader } from "@/components/ui/loader";
 
-import { routeTree } from "./routeTree.gen";
+import { routeTree } from "@/routeTree.gen";
 
 const Pending = () => (
   <main className="grid min-h-dvh place-items-center">

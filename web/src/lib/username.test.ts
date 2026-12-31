@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { readUsername } from "./username";
+import { readUsername } from "@/lib/username";
 
 it("reads a username with or without the @", () => {
   expect(readUsername(" @Sara.K_1 ")).toBe("sara.k_1");

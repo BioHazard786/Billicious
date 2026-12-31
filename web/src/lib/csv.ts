@@ -1,8 +1,8 @@
-import { CATEGORIES, type Category } from "./categories";
-import { currencyDigits } from "./money/format";
-import { parseUnits, unitsToText } from "./money/parse";
-import { netOf, splitEqually, swapRefund, type Amounts } from "./money/split";
-import type { ExpenseData } from "./ops";
+import { CATEGORIES, type Category } from "@/lib/categories";
+import { currencyDigits } from "@/lib/money/format";
+import { parseUnits, unitsToText } from "@/lib/money/parse";
+import { netOf, splitEqually, swapRefund, type Amounts } from "@/lib/money/split";
+import type { ExpenseData } from "@/lib/ops";
 import type { ExpenseRow } from "@/db/schema";
 
 /** Reads comma-separated text, with quotes, doubled quotes and line breaks inside cells. */

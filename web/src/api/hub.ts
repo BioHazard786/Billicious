@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { today } from "@/lib/dates";
 
-import type { Notice } from "./notices";
+import type { Notice } from "@/api/notices";
 
 /** Empty keys switch notifications off, for people who host this without them. */
 export const pushKey = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? env.VAPID_PUBLIC_KEY : null;

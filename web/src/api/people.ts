@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { member } from "@/db/schema";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 /**
  * The picture they put here themselves, or else the one from Google. Better Auth lets people put

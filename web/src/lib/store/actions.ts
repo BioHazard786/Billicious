@@ -1,12 +1,12 @@
 import type { ExpenseData, Op, RecurringData } from "@/lib/ops";
 
-import type { Rejected } from "./rejected";
+import type { Rejected } from "@/lib/store/rejected";
 import { api } from "@/lib/api";
 import { paymentData } from "@/lib/draft";
 import { keepUntilSent } from "@/lib/photos";
 
-import { paymentsFor, type FriendTotal } from "./friends";
-import type { Expense, Group, Member, Recurring, Store } from "./store";
+import { paymentsFor, type FriendTotal } from "@/lib/store/friends";
+import type { Expense, Group, Member, Recurring, Store } from "@/lib/store/store";
 
 const history = (store: Store, key: string) => {
   const now = Date.now();

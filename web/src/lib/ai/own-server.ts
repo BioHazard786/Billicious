@@ -1,5 +1,5 @@
-import { chatRequest, parseReading, type ReadRequest } from "./reading";
-import type { AiSettings } from "./settings";
+import { chatRequest, parseReading, type ReadRequest } from "@/lib/ai/reading";
+import type { AiSettings } from "@/lib/ai/settings";
 
 type Server = NonNullable<AiSettings["server"]>;
 

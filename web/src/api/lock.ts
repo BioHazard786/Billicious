@@ -4,7 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { db } from "@/db";
 import { group } from "@/db/schema";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const LOST_RACE = "NOT NULL constraint failed: group.seq";
 

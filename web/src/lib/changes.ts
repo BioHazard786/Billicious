@@ -1,8 +1,8 @@
 import type { Version } from "@/db/schema";
 
-import { formatMoney } from "./money/format";
-import { swapRefund, type Amounts } from "./money/split";
-import { showDate } from "./show-date";
+import { formatMoney } from "@/lib/money/format";
+import { swapRefund, type Amounts } from "@/lib/money/split";
+import { showDate } from "@/lib/show-date";
 
 export interface FieldChange {
   /** Left out, like `to`, when the values don't fit on a line. */

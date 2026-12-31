@@ -1,4 +1,4 @@
-import { ApiFailure, sendPhoto } from "./api";
+import { ApiFailure, sendPhoto } from "@/lib/api";
 
 /** Photos of receipts that wait here until there is a connection. */
 const CACHE = "billicious-photos";

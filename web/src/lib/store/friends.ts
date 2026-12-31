@@ -1,5 +1,5 @@
-import type { GroupSummary } from "./hooks";
-import type { Member } from "./store";
+import type { GroupSummary } from "@/lib/store/hooks";
+import type { Member } from "@/lib/store/store";
 
 interface Place {
   id: string;

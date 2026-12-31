@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { hashPassword, verifyPassword } from "./password-hash";
+import { hashPassword, verifyPassword } from "@/lib/password-hash";
 
 describe("password hashing", () => {
   it("verifies the right password", async () => {

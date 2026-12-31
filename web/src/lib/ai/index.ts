@@ -1,11 +1,11 @@
 import { api, ApiFailure } from "@/lib/api";
 
-import { askBrowserModel, browserModelStatus } from "./browser-model";
-import { askOwnServer } from "./own-server";
-import { preparePhoto, readText } from "./photo";
-import type { ReadRequest, Reading } from "./reading";
-import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "./rules";
-import { readAiSettings } from "./settings";
+import { askBrowserModel, browserModelStatus } from "@/lib/ai/browser-model";
+import { askOwnServer } from "@/lib/ai/own-server";
+import { preparePhoto, readText } from "@/lib/ai/photo";
+import type { ReadRequest, Reading } from "@/lib/ai/reading";
+import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "@/lib/ai/rules";
+import { readAiSettings } from "@/lib/ai/settings";
 
 export type Step = "photo" | "thinking";
 type Context = Omit<ReadRequest, "kind" | "text">;

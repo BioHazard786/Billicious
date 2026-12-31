@@ -4,9 +4,9 @@
  */
 import { strict as assert } from "node:assert";
 
-import type { SyncResponse } from "../src/api/sync";
-import { addDays, today } from "../src/lib/dates";
-import type { ExpenseData, Op, RecurringData } from "../src/lib/ops";
+import type { SyncResponse } from "@/api/sync";
+import { addDays, today } from "@/lib/dates";
+import type { ExpenseData, Op, RecurringData } from "@/lib/ops";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
 // The server counts days in UTC. Without this, the check on repeating expenses fails after midnight in India.

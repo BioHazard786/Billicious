@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { expense, group, member, recurring } from "@/db/schema";
 
-import { isOpenInvite, pictureOf } from "./people";
+import { isOpenInvite, pictureOf } from "@/api/people";
 
 const PAGE = 500;
 const inviter = alias(user, "inviter");

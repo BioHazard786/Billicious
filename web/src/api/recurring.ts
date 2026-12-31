@@ -5,10 +5,10 @@ import { expense, group, member, recurring } from "@/db/schema";
 import { budgetNews, spentByMonth } from "@/lib/budget";
 import { nextOccurrence, today } from "@/lib/dates";
 
-import { byMonth, readSpending } from "./budget";
-import { tellUsers } from "./hub";
-import { lockGroup, runBatch, withRetry } from "./lock";
-import { noticesOf } from "./notices";
+import { byMonth, readSpending } from "@/api/budget";
+import { tellUsers } from "@/api/hub";
+import { lockGroup, runBatch, withRetry } from "@/api/lock";
+import { noticesOf } from "@/api/notices";
 
 /** Each rule takes up to five of the 50 queries a free Worker may make per run. */
 const RULES_PER_RUN = 9;

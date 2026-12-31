@@ -6,7 +6,7 @@ import { aiUsage } from "@/db/schema";
 import { chatRequest, parseReading, type ReadRequest } from "@/lib/ai/reading";
 import { addDays, today } from "@/lib/dates";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** A reading costs about 25 of the 10,000 free units a day, so this stays inside them. */

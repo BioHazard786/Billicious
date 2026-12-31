@@ -4,11 +4,11 @@ import { z } from "zod";
 import { db } from "@/db";
 import { group, member, type GroupRow, type MemberRow } from "@/db/schema";
 
-import { ApiError, type SessionUser } from "./http";
-import { tellUsers } from "./hub";
-import { lockGroup, runBatch, withRetry } from "./lock";
-import { MAX_MEMBERS, NO_INVITE, isInvited } from "./ops";
-import { isOpenInvite } from "./people";
+import { ApiError, type SessionUser } from "@/api/http";
+import { tellUsers } from "@/api/hub";
+import { lockGroup, runBatch, withRetry } from "@/api/lock";
+import { MAX_MEMBERS, NO_INVITE, isInvited } from "@/api/ops";
+import { isOpenInvite } from "@/api/people";
 
 const open = async (token: string) => {
   const [found] = await db

@@ -6,7 +6,7 @@ import { expense, group, member } from "@/db/schema";
 import { balancesOf, costOf, debtsOf, swapRefund } from "@/lib/money/split";
 import { tonesOf } from "@/lib/tones";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const SHOWN = 500;
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { showDay } from "./show-date";
+import { showDay } from "@/lib/show-date";
 
 test("a day heading is relative when recent and has a year when old", () => {
   expect(showDay("2026-01-01", "2026-01-01")).toBe("Today");

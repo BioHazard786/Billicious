@@ -1,5 +1,5 @@
-import { formatMoney } from "./money/format";
-import { costOf, type MoneyMove } from "./money/split";
+import { formatMoney } from "@/lib/money/format";
+import { costOf, type MoneyMove } from "@/lib/money/split";
 
 export const BUDGET_PERIODS = ["month", "total"] as const;
 

@@ -19,13 +19,13 @@ import { addDays, today } from "@/lib/dates";
 import { balancesOf, type Amounts } from "@/lib/money/split";
 import type { MoneyData, Op, OpsRequest } from "@/lib/ops";
 
-import { byMonth, readSpending } from "./budget";
-import { ApiError, type SessionUser } from "./http";
-import { tellUsers } from "./hub";
-import { lockGroup, runBatch, withRetry, type Statement } from "./lock";
-import { noticesOf, type News } from "./notices";
-import { isOpenInvite } from "./people";
-import { forgetReceipts } from "./photos";
+import { byMonth, readSpending } from "@/api/budget";
+import { ApiError, type SessionUser } from "@/api/http";
+import { tellUsers } from "@/api/hub";
+import { lockGroup, runBatch, withRetry, type Statement } from "@/api/lock";
+import { noticesOf, type News } from "@/api/notices";
+import { isOpenInvite } from "@/api/people";
+import { forgetReceipts } from "@/api/photos";
 
 export const MAX_MEMBERS = 50;
 const MAX_COMMENTS = 100;

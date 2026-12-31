@@ -1,6 +1,6 @@
 import type { Config } from "@/routes/api/v1/config";
 
-import { api } from "./api";
+import { api } from "@/lib/api";
 
 /** Whose notifications this browser gets, and at which address. */
 const KEY = "billicious-push";

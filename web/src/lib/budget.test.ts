@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { budgetNews, budgetSpent, spentByMonth, type Budget } from "./budget";
+import { budgetNews, budgetSpent, spentByMonth, type Budget } from "@/lib/budget";
 
 const row = (amount: number, date: string, kind = "expense", deletedAt: number | null = null) => ({
   amount,

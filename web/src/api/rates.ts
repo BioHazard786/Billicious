@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { rate } from "@/db/schema";
 import { today } from "@/lib/dates";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const SOURCE = "https://api.frankfurter.dev/v2/rates";
 /** Today's rates can still change, so they are fetched again after this long. */

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { describeDevice } from "./user-agent";
+import { describeDevice } from "@/lib/user-agent";
 
 it.each([
   [

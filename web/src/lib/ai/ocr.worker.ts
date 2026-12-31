@@ -2,7 +2,7 @@ import * as ort from "onnxruntime-web";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { PaddleOcrService, type PaddleOcrResult } from "ppu-paddle-ocr/web";
 
-import { findRupee, inkOf } from "./rupee";
+import { findRupee, inkOf } from "@/lib/ai/rupee";
 
 // The library would load this from another company's server.
 ort.env.wasm.wasmPaths = { wasm: wasmUrl };

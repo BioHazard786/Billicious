@@ -1,6 +1,6 @@
 import { addDays } from "@/lib/dates";
 
-import type { ReadRequest, Reading } from "./reading";
+import type { ReadRequest, Reading } from "@/lib/ai/reading";
 
 // The first one is Indian grouping, such as 1,00,000.
 const AMOUNT = String.raw`\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;

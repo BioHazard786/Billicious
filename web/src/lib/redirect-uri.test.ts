@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { allowRedirectUri } from "./redirect-uri";
+import { allowRedirectUri } from "@/lib/redirect-uri";
 
 const CHATGPT = "https://chatgpt.com/connector_platform_oauth_redirect";
 const allow = (uri: string, registered = [CHATGPT]) =>

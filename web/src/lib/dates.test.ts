@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { nextOccurrence, today } from "./dates";
+import { nextOccurrence, today } from "@/lib/dates";
 
 test("the 31st comes back after shorter months", () => {
   expect(nextOccurrence("2026-01-31", "monthly", "2026-01-31")).toBe("2026-02-28");

@@ -5,9 +5,9 @@ import { balancesOf, debtsOf, netOf, type Amounts } from "@/lib/money/split";
 
 import { tonesOf } from "@/lib/tones";
 
-import type { Expense, Group, Member, Store } from "./store";
+import type { Expense, Group, Member, Store } from "@/lib/store/store";
 
-export { friendIn, groupTitle } from "./friends";
+export { friendIn, groupTitle } from "@/lib/store/friends";
 
 export const StoreContext = createContext<Store | null>(null);
 

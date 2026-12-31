@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import type { Version } from "@/db/schema";
 
-import { changesBetween } from "./changes";
+import { changesBetween } from "@/lib/changes";
 
 const before = {
   amount: 50_000,

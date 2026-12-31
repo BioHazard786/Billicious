@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { isUpiId, upiLink } from "./upi";
+import { isUpiId, upiLink } from "@/lib/upi";
 
 test("a UPI link carries the exact amount in rupees", () => {
   expect(upiLink({ amount: 50_005, id: "sara.k@okaxis", name: "Sara & Co" })).toBe(

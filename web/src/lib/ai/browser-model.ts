@@ -1,4 +1,4 @@
-import { instructions, parseReading, readingJsonSchema, type ReadRequest } from "./reading";
+import { instructions, parseReading, readingJsonSchema, type ReadRequest } from "@/lib/ai/reading";
 
 /** The model built into desktop Chrome. Not in TypeScript's own types yet. */
 interface Session {

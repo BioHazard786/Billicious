@@ -19,7 +19,7 @@ import { registerServiceWorker } from "@/lib/app-update";
 import { cn } from "@/lib/utils";
 import { DISPLAY_SCRIPT, syncThemeColor } from "@/lib/display";
 
-import appCss from "../styles.css?url";
+import appCss from "@/styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({

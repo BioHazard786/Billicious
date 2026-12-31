@@ -1,11 +1,11 @@
 import { redirect } from "@tanstack/react-router";
 
-import { clearAiSettings } from "./ai/settings";
-import { authClient } from "./auth-client";
-import { forgetWaiting } from "./photos";
-import { checkPush, turnOffPush } from "./push";
-import { forgetShared } from "./shared";
-import { openStore, type CachedUser, type Store } from "./store/store";
+import { clearAiSettings } from "@/lib/ai/settings";
+import { authClient } from "@/lib/auth-client";
+import { forgetWaiting } from "@/lib/photos";
+import { checkPush, turnOffPush } from "@/lib/push";
+import { forgetShared } from "@/lib/shared";
+import { openStore, type CachedUser, type Store } from "@/lib/store/store";
 
 const KEY = "billicious-user";
 

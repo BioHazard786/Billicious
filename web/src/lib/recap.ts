@@ -1,6 +1,6 @@
-import { CATEGORIES, type Category } from "./categories";
-import { costOf } from "./money/split";
-import type { Expense } from "./store/store";
+import { CATEGORIES, type Category } from "@/lib/categories";
+import { costOf } from "@/lib/money/split";
+import type { Expense } from "@/lib/store/store";
 
 type Row = Pick<
   Expense,

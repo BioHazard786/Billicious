@@ -7,9 +7,9 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
-import type { Budget } from "../lib/budget";
-import type { Amounts, Item } from "../lib/money/split";
-import { user } from "./auth-schema";
+import type { Budget } from "@/lib/budget";
+import type { Amounts, Item } from "@/lib/money/split";
+import { user } from "@/db/auth-schema";
 
 export const SPLIT_MODES = ["equal", "exact", "percent", "shares", "items"] as const;
 export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;

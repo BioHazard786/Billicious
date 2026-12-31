@@ -1,3 +1,11 @@
 [fmt]
 printWidth = 100
 
+# Files outside src/ have no @/ address, and the Cloudflare config is read by tools that don't know @/.
+[lint.rules]
+"no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = '^\.\.?/(?!package\.json|src/server\.ts|(\.\./)+shared/)', message = "Import it from @/ instead." },
+  ] },
+]

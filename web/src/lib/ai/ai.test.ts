@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
-import { fillFrom, parseReading, type ReadRequest } from "./reading";
-import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "./rules";
+import { fillFrom, parseReading, type ReadRequest } from "@/lib/ai/reading";
+import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "@/lib/ai/rules";
 
 const people = [
   { id: "z", name: "Zoya" },

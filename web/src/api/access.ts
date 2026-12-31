@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { oauthAccessToken, oauthConsent, oauthRefreshToken, session } from "@/db/auth-schema";
 import { auth } from "@/lib/auth";
 
-import { hubOf } from "./hub";
+import { hubOf } from "@/api/hub";
 
 /** Every device and app that can reach this person's account. Tokens never leave the server. */
 export const readAccess = async (userId: string, sessionId: string) => {

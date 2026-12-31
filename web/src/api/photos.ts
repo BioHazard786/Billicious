@@ -6,9 +6,9 @@ import { db } from "@/db";
 import { user as person } from "@/db/auth-schema";
 import { expense, group, member } from "@/db/schema";
 
-import { r2Bucket, s3Bucket } from "./bucket";
-import { ApiError } from "./http";
-import { tellUsers } from "./hub";
+import { r2Bucket, s3Bucket } from "@/api/bucket";
+import { ApiError } from "@/api/http";
+import { tellUsers } from "@/api/hub";
 
 /** Without a bucket nobody can add photos, for people who host this without one. */
 const bucket = env.PHOTOS

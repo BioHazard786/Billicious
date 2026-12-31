@@ -9,8 +9,8 @@ import { MESSAGES } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { mcpUrl } from "@/lib/auth-factory";
 
-import { ApiError, type SessionUser } from "../http";
-import { TOOLS } from "./tools";
+import { ApiError, type SessionUser } from "@/api/http";
+import { TOOLS } from "@/api/mcp/tools";
 
 const reply = (value: unknown) => ({
   content: [{ text: JSON.stringify(value), type: "text" as const }],

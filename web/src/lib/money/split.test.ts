@@ -11,7 +11,7 @@ import {
   type MoneyMove,
   simplify,
   splitItems,
-} from "./split";
+} from "@/lib/money/split";
 
 const total = (amounts: Amounts) => Object.values(amounts).reduce((all, part) => all + part, 0);
 /** JSON imports give each case its own shape; the code under test wants plain records. */

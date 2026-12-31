@@ -3,7 +3,7 @@ import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { expense, group, member, revision, type Version } from "@/db/schema";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const MAX_DELETED = 50;
 

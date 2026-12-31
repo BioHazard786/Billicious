@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { oauthClient, oauthConsent } from "@/db/auth-schema";
 import { auth } from "@/lib/auth";
 
-import { ApiError } from "./http";
+import { ApiError } from "@/api/http";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

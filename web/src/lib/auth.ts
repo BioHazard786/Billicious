@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 
 import { db } from "@/db";
 
-import { createAuth } from "./auth-factory";
+import { createAuth } from "@/lib/auth-factory";
 
 export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 

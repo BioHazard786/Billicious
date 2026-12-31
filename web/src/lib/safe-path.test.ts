@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { safePath } from "./safe-path";
+import { safePath } from "@/lib/safe-path";
 
 test("keeps paths inside the app and drops everything else", () => {
   expect(safePath("/join/abc?x=1")).toBe("/join/abc?x=1");

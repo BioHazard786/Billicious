@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { formatMoney } from "./format";
+import { formatMoney } from "@/lib/money/format";
 
 test("uses each currency's own decimal places", () => {
   expect(formatMoney(123_456, "INR", "en-IN")).toBe("₹1,234.56");
