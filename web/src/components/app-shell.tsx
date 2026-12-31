@@ -4,15 +4,16 @@ import {
   HouseSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  UserCircleIcon,
   UsersIcon,
+  type IconWeight,
 } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 
 import Logo from "@/components/cats/logo";
 import { CommandPalette, palette } from "@/components/command-palette";
+import { EntityAvatar } from "@/components/entity-avatar";
 import { useGroupId } from "@/components/group-context";
 import { PlusButton, SidebarPlus } from "@/components/plus-button";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
@@ -25,15 +26,36 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { groupTitle, useInvites, useSummaries, useTones } from "@/lib/store/hooks";
+import { groupTitle, useInvites, useMe, useStore, useSummaries, useTones } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
+
+/** Your own face stands for Account. It takes what the icons take, and gets a ring where they fill. */
+const OwnFace = ({ className, weight }: { className?: string; weight?: IconWeight }) => {
+  const store = useStore();
+  const me = useMe();
+  return (
+    <EntityAvatar
+      className={cn(
+        "-mx-0.5 size-6",
+        className,
+        weight === "fill" && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
+      )}
+      id={store.user.id}
+      image={me ? me.image : store.user.image}
+    />
+  );
+};
 
 const TABS = [
   { icon: HouseSimpleIcon, label: "Home", to: "/" },
   { icon: UsersIcon, label: "Friends", to: "/friends" },
   { icon: ClockCounterClockwiseIcon, label: "Activity", to: "/activity" },
-  { icon: UserCircleIcon, label: "Account", to: "/account" },
-] as const;
+  { icon: OwnFace, label: "Account", to: "/account" },
+] as const satisfies {
+  icon: ComponentType<{ className?: string; weight?: IconWeight }>;
+  label: string;
+  to: string;
+}[];
 
 /** On phones, Home leads to it. Four tabs are enough there. */
 const SIDEBAR = [
