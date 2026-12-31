@@ -1,21 +1,13 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import type { readInvite } from "@/api/invites";
 import Split from "@/components/cats/split";
-import Stop from "@/components/cats/stop";
+import { DeadLink } from "@/components/dead-link";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { ReceiptWithCat } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Loader } from "@/components/ui/loader";
 import { ApiFailure, api, describeError } from "@/lib/api";
@@ -83,26 +75,10 @@ function Join() {
 
   if (isDead) {
     return (
-      <main className="flex min-h-dvh">
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia>
-              <Stop className="h-48 text-forest dark:text-lime" />
-            </EmptyMedia>
-            <EmptyTitle>
-              <h1 className="type-display text-5xl">This link expired</h1>
-            </EmptyTitle>
-            <EmptyDescription>
-              Someone replaced it, or the group is gone. Ask for a new link.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link className={buttonVariants({ size: "lg" })} to="/">
-              Go home
-            </Link>
-          </EmptyContent>
-        </Empty>
-      </main>
+      <DeadLink
+        description="Someone replaced it, or the group is gone. Ask for a new link."
+        title="This link expired"
+      />
     );
   }
 

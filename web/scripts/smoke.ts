@@ -948,4 +948,47 @@ await check("a usual split, a budget and muting, which nobody else can see", asy
   assert.equal((await update({ budget: null, defaultSplit: null })).status, 200);
 });
 
+await check("a view-only link shows a group to anyone, until it is turned off", async () => {
+  const { bill, id, place } = await shared();
+  const expenseId = crypto.randomUUID();
+  const data = { ...bill("Boat"), notes: "secret note" };
+  const ops: Op[] = [
+    { base: null, data, id: expenseId, type: "expense.put" },
+    { expenseId, id: crypto.randomUUID(), text: "secret comment", type: "comment.add" },
+  ];
+  assert.equal((await ali.ops(id, ops)).status, 200);
+  const turn = (who: typeof ali, on: boolean) => who.ops(id, [{ on, type: "group.view" }]);
+  assert.equal((await turn(sara, true)).status, 403);
+  assert.equal((await turn(ali, true)).status, 200);
+  const { groups, me, members } = await sara.sync();
+  const token = groups.find((group) => group.id === id)!.viewToken!;
+
+  const look = () => fetch(`${BASE}/api/v1/view/${token}`);
+  const answer = await look();
+  assert.equal(answer.status, 200);
+  const text = await answer.text();
+  const view = JSON.parse(text);
+  assert.deepEqual(
+    [view.spent, view.people.length, view.debts.length, view.expenses[0].title],
+    [1001, 2, 1, "Boat"],
+  );
+  const owner = members.find((row) => row.groupId === id && row.id !== place)!;
+  for (const hidden of [
+    id,
+    place,
+    expenseId,
+    owner.userId,
+    me?.id,
+    usernameOf("Ali"),
+    "secret",
+    "@",
+    "okaxis",
+  ]) {
+    assert.ok(hidden && !text.includes(hidden), `shows ${hidden}`);
+  }
+  assert.equal((await turn(ali, false)).status, 200);
+  assert.equal((await look()).status, 404);
+  assert.equal((await fetch(`${BASE}/api/v1/view/null`)).status, 404);
+});
+
 process.exit();

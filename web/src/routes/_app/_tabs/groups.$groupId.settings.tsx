@@ -2,6 +2,8 @@ import {
   ArrowsClockwiseIcon,
   ClockCounterClockwiseIcon,
   DownloadSimpleIcon,
+  EyeIcon,
+  EyeSlashIcon,
   ShareNetworkIcon,
   SignOutIcon,
   TrashIcon,
@@ -34,7 +36,7 @@ import { useConfig } from "@/lib/config";
 import { exportCsv } from "@/lib/csv";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
-import { shareInvite } from "@/lib/share";
+import { shareInvite, shareView } from "@/lib/share";
 import { showDate } from "@/lib/show-date";
 import { deleteRule, muteGroup, renameMember, updateGroup } from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";
@@ -316,6 +318,57 @@ function Settings() {
           ) : null}
         </div>
       </Section>
+
+      {group.direct || !(isOwner || group.viewToken) ? null : (
+        <Section title="View-only link">
+          <div className="-mx-2">
+            {group.viewToken ? (
+              <Button
+                className={actionRow}
+                onClick={() => shareView(group.viewToken ?? "", group.name)}
+                variant="ghost"
+              >
+                <ActionRow
+                  description="Anyone with it sees names, balances and expenses, without an account."
+                  icon={ShareNetworkIcon}
+                  title="Share the link"
+                />
+              </Button>
+            ) : (
+              <ConfirmButton
+                action="Make the link"
+                className={actionRow}
+                description="Anyone who has it sees everyone’s name, balances and expenses, without an account. They can’t change anything, and photos, notes and comments stay hidden."
+                onConfirm={() => store.changeNow(group.id, [{ on: true, type: "group.view" }])}
+                title="Let anyone with a link look?"
+                variant="ghost"
+              >
+                <ActionRow
+                  description="For people without an account. They can only look."
+                  icon={EyeIcon}
+                  title="Make a link"
+                />
+              </ConfirmButton>
+            )}
+            {isOwner && group.viewToken ? (
+              <ConfirmButton
+                action="Turn it off"
+                className={actionRow}
+                description="Everyone who has it stops seeing the group. A new link will be a different one."
+                onConfirm={() => store.changeNow(group.id, [{ on: false, type: "group.view" }])}
+                title="Turn off the view-only link?"
+                variant="ghost"
+              >
+                <ActionRow
+                  description="It stops working at once."
+                  icon={EyeSlashIcon}
+                  title="Turn it off"
+                />
+              </ConfirmButton>
+            ) : null}
+          </div>
+        </Section>
+      )}
 
       {group.direct ? null : (
         <Section title="Balances">

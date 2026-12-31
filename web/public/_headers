@@ -1,0 +1,3 @@
+# The page itself also says so, but only after its script has run.
+/view/*
+  X-Robots-Tag: noindex

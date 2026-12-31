@@ -30,5 +30,10 @@ export const shareInvite = (token: string, name: string) => {
   return share({ text: `Join “${name}” on Billicious`, url }, url, "Invite link copied");
 };
 
+export const shareView = (token: string, name: string) => {
+  const url = `${location.origin}/view/${token}`;
+  return share({ text: `What “${name}” spent`, url }, url, "View-only link copied");
+};
+
 export const shareReminder = (text: string, url: string) =>
   share({ text, url }, `${text} ${url}`, "Message copied. Send it to them.");

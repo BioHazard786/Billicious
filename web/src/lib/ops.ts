@@ -72,6 +72,8 @@ const op = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("group.delete") }),
   z.object({ type: z.literal("group.resetInvite") }),
+  /** Makes the link that lets anyone look, or stops it for good. */
+  z.object({ on: z.boolean(), type: z.literal("group.view") }),
   /** `invite` asks this person to take the new place. */
   z.object({ id, invite: userId.optional(), name, type: z.literal("member.add") }),
   /** Asks someone to take a place that is already there. Null takes the question back. */

@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppTabsRouteImport } from './routes/_app/_tabs'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as ViewTokenRouteImport } from './routes/view.$token'
 import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
 import { Route as AppTabsAccountRouteImport } from './routes/_app/_tabs/account'
 import { Route as AppTabsActivityRouteImport } from './routes/_app/_tabs/activity'
@@ -35,6 +36,7 @@ import { Route as ApiV1InvitesTokenRouteImport } from './routes/api/v1/invites.$
 import { Route as ApiV1MePhotoRouteImport } from './routes/api/v1/me/photo'
 import { Route as ApiV1RatesDateRouteImport } from './routes/api/v1/rates.$date'
 import { Route as ApiV1UsersUsernameRouteImport } from './routes/api/v1/users.$username'
+import { Route as ApiV1ViewTokenRouteImport } from './routes/api/v1/view.$token'
 import { Route as AppTabsGroupsGroupIdAddRouteImport } from './routes/_app/_tabs/groups.$groupId.add'
 import { Route as AppTabsGroupsGroupIdImportRouteImport } from './routes/_app/_tabs/groups.$groupId.import'
 import { Route as AppTabsGroupsGroupIdSettingsRouteImport } from './routes/_app/_tabs/groups.$groupId.settings'
@@ -77,6 +79,11 @@ const AppTabsRoute = AppTabsRouteImport.update({
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ViewTokenRoute = ViewTokenRouteImport.update({
+  id: '/view/$token',
+  path: '/view/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppTabsIndexRoute = AppTabsIndexRouteImport.update({
@@ -180,6 +187,11 @@ const ApiV1UsersUsernameRoute = ApiV1UsersUsernameRouteImport.update({
   path: '/api/v1/users/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1ViewTokenRoute = ApiV1ViewTokenRouteImport.update({
+  id: '/api/v1/view/$token',
+  path: '/api/v1/view/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppTabsGroupsGroupIdAddRoute = AppTabsGroupsGroupIdAddRouteImport.update({
   id: '/add',
   path: '/add',
@@ -275,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/view/$token': typeof ViewTokenRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
@@ -293,6 +306,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
+  '/api/v1/view/$token': typeof ApiV1ViewTokenRoute
   '/api/v1/access/': typeof ApiV1AccessIndexRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
@@ -316,6 +330,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/api/mcp': typeof ApiMcpRoute
+  '/view/$token': typeof ViewTokenRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
@@ -334,6 +349,7 @@ export interface FileRoutesByTo {
   '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
+  '/api/v1/view/$token': typeof ApiV1ViewTokenRoute
   '/api/v1/access': typeof ApiV1AccessIndexRoute
   '/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
@@ -359,6 +375,7 @@ export interface FileRoutesById {
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/_tabs': typeof AppTabsRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
+  '/view/$token': typeof ViewTokenRoute
   '/_app/_tabs/account': typeof AppTabsAccountRoute
   '/_app/_tabs/activity': typeof AppTabsActivityRoute
   '/_app/_tabs/friends': typeof AppTabsFriendsRoute
@@ -378,6 +395,7 @@ export interface FileRoutesById {
   '/api/v1/me/photo': typeof ApiV1MePhotoRoute
   '/api/v1/rates/$date': typeof ApiV1RatesDateRoute
   '/api/v1/users/$username': typeof ApiV1UsersUsernameRoute
+  '/api/v1/view/$token': typeof ApiV1ViewTokenRoute
   '/api/v1/access/': typeof ApiV1AccessIndexRoute
   '/_app/_tabs/groups/$groupId/add': typeof AppTabsGroupsGroupIdAddRoute
   '/_app/_tabs/groups/$groupId/import': typeof AppTabsGroupsGroupIdImportRoute
@@ -403,6 +421,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/.well-known/$'
     | '/api/mcp'
+    | '/view/$token'
     | '/account'
     | '/activity'
     | '/friends'
@@ -421,6 +440,7 @@ export interface FileRouteTypes {
     | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
+    | '/api/v1/view/$token'
     | '/api/v1/access/'
     | '/groups/$groupId/add'
     | '/groups/$groupId/import'
@@ -444,6 +464,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/.well-known/$'
     | '/api/mcp'
+    | '/view/$token'
     | '/account'
     | '/activity'
     | '/friends'
@@ -462,6 +483,7 @@ export interface FileRouteTypes {
     | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
+    | '/api/v1/view/$token'
     | '/api/v1/access'
     | '/groups/$groupId/add'
     | '/groups/$groupId/import'
@@ -486,6 +508,7 @@ export interface FileRouteTypes {
     | '/.well-known/$'
     | '/_app/_tabs'
     | '/api/mcp'
+    | '/view/$token'
     | '/_app/_tabs/account'
     | '/_app/_tabs/activity'
     | '/_app/_tabs/friends'
@@ -505,6 +528,7 @@ export interface FileRouteTypes {
     | '/api/v1/me/photo'
     | '/api/v1/rates/$date'
     | '/api/v1/users/$username'
+    | '/api/v1/view/$token'
     | '/api/v1/access/'
     | '/_app/_tabs/groups/$groupId/add'
     | '/_app/_tabs/groups/$groupId/import'
@@ -529,6 +553,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
   ApiMcpRoute: typeof ApiMcpRoute
+  ViewTokenRoute: typeof ViewTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ConfigRoute: typeof ApiV1ConfigRoute
   ApiV1ConsentRoute: typeof ApiV1ConsentRoute
@@ -541,6 +566,7 @@ export interface RootRouteChildren {
   ApiV1MePhotoRoute: typeof ApiV1MePhotoRoute
   ApiV1RatesDateRoute: typeof ApiV1RatesDateRoute
   ApiV1UsersUsernameRoute: typeof ApiV1UsersUsernameRoute
+  ApiV1ViewTokenRoute: typeof ApiV1ViewTokenRoute
   ApiV1AccessIndexRoute: typeof ApiV1AccessIndexRoute
   ApiV1AccessAppsClientIdRoute: typeof ApiV1AccessAppsClientIdRoute
   ApiV1AccessSessionsSessionIdRoute: typeof ApiV1AccessSessionsSessionIdRoute
@@ -593,6 +619,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mcp'
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/view/$token': {
+      id: '/view/$token'
+      path: '/view/$token'
+      fullPath: '/view/$token'
+      preLoaderRoute: typeof ViewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs/': {
@@ -733,6 +766,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/users/$username'
       fullPath: '/api/v1/users/$username'
       preLoaderRoute: typeof ApiV1UsersUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/view/$token': {
+      id: '/api/v1/view/$token'
+      path: '/api/v1/view/$token'
+      fullPath: '/api/v1/view/$token'
+      preLoaderRoute: typeof ApiV1ViewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs/groups/$groupId/add': {
@@ -910,6 +950,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   ApiMcpRoute: ApiMcpRoute,
+  ViewTokenRoute: ViewTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ConfigRoute: ApiV1ConfigRoute,
   ApiV1ConsentRoute: ApiV1ConsentRoute,
@@ -922,6 +963,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1MePhotoRoute: ApiV1MePhotoRoute,
   ApiV1RatesDateRoute: ApiV1RatesDateRoute,
   ApiV1UsersUsernameRoute: ApiV1UsersUsernameRoute,
+  ApiV1ViewTokenRoute: ApiV1ViewTokenRoute,
   ApiV1AccessIndexRoute: ApiV1AccessIndexRoute,
   ApiV1AccessAppsClientIdRoute: ApiV1AccessAppsClientIdRoute,
   ApiV1AccessSessionsSessionIdRoute: ApiV1AccessSessionsSessionIdRoute,

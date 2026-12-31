@@ -57,19 +57,12 @@ interface Context<P> {
   user: SessionUser;
 }
 
-/** A route for signed-in people only. It answers with JSON, unless `run` made its own response. */
-export const signedIn =
-  <P>(run: (context: Context<P>) => Promise<unknown>) =>
+/** A route that needs no account. It answers with JSON, unless `run` made its own response. */
+export const anyone =
+  <P>(run: (context: Pick<Context<P>, "params" | "request">) => Promise<unknown>) =>
   async ({ params, request }: { params: P; request: Request }) => {
     try {
-      const session = await auth.api.getSession({ headers: request.headers });
-      if (!session) throw new ApiError("signed_out");
-      const result = await run({
-        params,
-        request,
-        sessionId: session.session.id,
-        user: session.user,
-      });
+      const result = await run({ params, request });
       if (result instanceof Response) return result;
       return Response.json(result, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
@@ -80,6 +73,14 @@ export const signedIn =
       );
     }
   };
+
+/** A route for signed-in people only. */
+export const signedIn = <P>(run: (context: Context<P>) => Promise<unknown>) =>
+  anyone<P>(async ({ params, request }) => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session) throw new ApiError("signed_out");
+    return run({ params, request, sessionId: session.session.id, user: session.user });
+  });
 
 const MAX_BODY = 256 * 1024;
 

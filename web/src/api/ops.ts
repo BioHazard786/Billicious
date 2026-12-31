@@ -224,6 +224,15 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
     case "group.resetInvite":
       ownerOnly();
       return [db.update(group).set({ inviteToken: newInviteToken() }).where(eq(group.id, groupId))];
+    case "group.view": {
+      ownerOnly();
+      if (state.group.direct) throw new ApiError("invalid", "Only for groups");
+      if (op.on === (state.group.viewToken !== null)) return [];
+      state.group.viewToken = op.on ? newInviteToken() : null;
+      return [
+        db.update(group).set({ viewToken: state.group.viewToken }).where(eq(group.id, groupId)),
+      ];
+    }
     case "member.add": {
       if (state.members.has(op.id)) return [];
       if (
