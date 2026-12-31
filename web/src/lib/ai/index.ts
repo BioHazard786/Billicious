@@ -19,6 +19,14 @@ export interface Result {
 /** The screenshot or message is about money someone sent you. */
 export class MoneyIn extends Error {}
 
+/** What to tell someone whose photo or sentence couldn't be read. */
+export const whyUnread = (error: unknown) =>
+  error instanceof MoneyIn
+    ? "This is money you received, not an expense. If a friend paid you back, use “Settle up” in the group. If it’s a refund, choose Refund and type it in."
+    : navigator.onLine
+      ? "That photo couldn’t be read. Try another one, or type it in."
+      : "The first scan needs a connection. After that it works offline.";
+
 /** Your own server first, then the browser's model, then the cloud if allowed, then plain rules. */
 const understand = async (request: ReadRequest, noteSoFar?: string): Promise<Result> => {
   if (isMoneyIn(request.text)) throw new MoneyIn();

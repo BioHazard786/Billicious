@@ -19,6 +19,11 @@ const findClass = () => {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
 };
 
+/** Set once someone chose to speak after reading where the sound goes. */
+const KNOWS = "billicious-speech";
+export const knowsWhereSpeechGoes = () => localStorage.getItem(KNOWS) !== null;
+export const forgetSpeech = () => localStorage.removeItem(KNOWS);
+
 /** "local" when speech stays on this device, "remote" when the browser's maker gets to hear it. */
 export const speechSupport = async (): Promise<"local" | "none" | "remote"> => {
   const Recognizer = findClass();
@@ -59,6 +64,7 @@ export const startListening = ({
           : "Speech isn’t working right now. Type it instead.";
   };
   recognition.onend = () => onEnd(failure);
+  if (!isLocal) localStorage.setItem(KNOWS, "1");
   recognition.start();
   return () => recognition.stop();
 };

@@ -144,7 +144,7 @@ const GroupHome = () => {
               ) : null}
             </header>
             <div className="grid auto-cols-fr grid-flow-col">
-              <Link className={ACTION} params={params} to="/groups/$groupId/add">
+              <Link className={ACTION} search={{ open: "add" }} to=".">
                 <ActionFace icon={PlusIcon}>Add</ActionFace>
               </Link>
               <Link className={ACTION} params={params} to="/groups/$groupId/settle">

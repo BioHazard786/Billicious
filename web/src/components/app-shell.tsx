@@ -41,13 +41,7 @@ const SIDEBAR = [
   ...TABS.slice(3),
 ];
 
-/** Inside a group it adds there. Anywhere else it asks which group first. */
-const useAddLink = () => {
-  const groupId = useGroupId();
-  return groupId
-    ? linkOptions({ params: { groupId }, to: "/groups/$groupId/add" })
-    : linkOptions({ search: { open: "add" }, to: "." });
-};
+const ADD = linkOptions({ search: { open: "add" }, to: "." });
 
 /** On Home while someone waits for an answer. */
 const InviteDot = ({ className, to }: { className?: string; to: string }) => {
@@ -68,11 +62,7 @@ const AppSidebar = () => {
   return (
     <Sidebar className="sticky top-0 hidden h-svh gap-6 px-4 py-6 md:flex" collapsible="none">
       <Logo className="mx-2 h-11 shrink-0 self-start text-forest dark:text-lime" />
-      <Link
-        {...useAddLink()}
-        aria-keyshortcuts={SHORTCUTS.add}
-        className={buttonVariants({ size: "lg" })}
-      >
+      <Link {...ADD} aria-keyshortcuts={SHORTCUTS.add} className={buttonVariants({ size: "lg" })}>
         <PlusIcon data-icon="inline-start" weight="bold" />
         Add expense
         <Shortcut className="bg-forest/10 text-current" name="add" />
@@ -147,7 +137,7 @@ const AppSidebar = () => {
 
 const AddButton = () => (
   <Link
-    {...useAddLink()}
+    {...ADD}
     aria-label="Add expense"
     className={cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10")}
   >
@@ -188,9 +178,8 @@ const FORMS = /^\/groups\/[^/]+\/(add|import|repeating\/.+|expenses\/.+\/edit)$/
 export const AppShell = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const groupId = useGroupId();
-  const add = useAddLink();
   const isForm = useLocation({ select: ({ pathname }) => FORMS.test(pathname) });
-  useHotkey(SHORTCUTS.add, () => void navigate(add), {
+  useHotkey(SHORTCUTS.add, () => void navigate(ADD), {
     enabled: !isForm,
     meta: { name: "Add expense" },
   });

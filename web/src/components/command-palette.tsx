@@ -166,7 +166,7 @@ const Commands = () => {
 
         {groupId && titles.has(groupId) ? (
           <CommandGroup heading={titles.get(groupId)}>
-            <CommandItem onSelect={() => go({ params: { groupId }, to: "/groups/$groupId/add" })}>
+            <CommandItem onSelect={() => go({ search: { open: "add" }, to: "." })}>
               <PlusIcon />
               Add expense here
               <CommandShortcut>

@@ -1,6 +1,6 @@
 import { CameraIcon, MicrophoneIcon, SparkleIcon, StopIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Thinking from "@/components/cats/thinking";
 import { PhotoButton } from "@/components/photo-button";
@@ -8,21 +8,20 @@ import { SHORTCUTS } from "@/components/shortcut";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MoneyIn, readReceipt, readSentence, type Result, type Step } from "@/lib/ai";
+import { SPEECH_NOTE, useSpeech } from "@/hooks/use-speech";
+import { readReceipt, readSentence, whyUnread, type Result, type Step } from "@/lib/ai";
 import { fillFrom } from "@/lib/ai/reading";
-import { startListening, speechSupport } from "@/lib/ai/speech";
 import type { Place } from "@/lib/categories";
 import { today } from "@/lib/dates";
 import type { Draft } from "@/lib/draft";
-import { takeShared } from "@/lib/shared";
 import type { Member } from "@/lib/store/store";
 
-const WORKING: Record<Step, string> = {
+export const WORKING: Record<Step, string> = {
   photo: "Reading the photo on this device. The first time takes longer.",
   thinking: "Working out the expense…",
 };
 
-const MAX_TEXT = 500;
+export const MAX_TEXT = 500;
 
 /** Fills in the form from a receipt or a sentence. Never saves anything by itself. */
 export const SmartFill = ({
@@ -31,6 +30,7 @@ export const SmartFill = ({
   meId,
   members,
   onFill,
+  startText = "",
 }: {
   currency: string;
   /** Where a title belongs in this group. */
@@ -39,25 +39,29 @@ export const SmartFill = ({
   members: Member[];
   /** With the photo it came from, if any. */
   onFill: (part: Partial<Draft>, photo: File | null) => void;
+  /** Something typed before that couldn’t be read yet. */
+  startText?: string;
 }) => {
   const [step, setStep] = useState<Step | null>(null);
-  const [isDescribing, setIsDescribing] = useState(false);
-  const [text, setText] = useState("");
+  const [isDescribing, setIsDescribing] = useState(startText !== "");
+  const [text, setText] = useState(startText);
   const [message, setMessage] = useState<{ isBad: boolean; text: string } | null>(null);
-  const [speech, setSpeech] = useState<Awaited<ReturnType<typeof speechSupport>>>("none");
-  const [stop, setStop] = useState<(() => void) | null>(null);
+  /** What stood in the box before someone spoke. */
+  const before = useRef("");
+  const speech = useSpeech({
+    onFailure: (failure) => setMessage({ isBad: true, text: failure }),
+    onText: (heard) => setText(before.current + heard),
+  });
+  const { stop } = speech;
   const isOpen = useRef(true);
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     isOpen.current = true;
-    void speechSupport().then(setSpeech);
     return () => {
       isOpen.current = false;
     };
   }, []);
-  // Leaving the page must turn the microphone off.
-  useEffect(() => () => stop?.(), [stop]);
 
   const run = async (photo: File | null, read: () => Promise<Result>) => {
     setMessage(null);
@@ -86,12 +90,7 @@ export const SmartFill = ({
       if (!isOpen.current) return;
       setMessage({
         isBad: true,
-        text:
-          error instanceof MoneyIn
-            ? "This is money you received, not an expense. If a friend paid you back, use “Settle up” in the group. If it’s a refund, choose Refund and type it in."
-            : navigator.onLine
-              ? "That photo couldn’t be read. Try another one, or type it in."
-              : "The first scan needs a connection. After that it works offline.",
+        text: whyUnread(error),
       });
     } finally {
       setStep(null);
@@ -101,34 +100,12 @@ export const SmartFill = ({
   const context = { currency, people: members.map((member) => member.name), today: today() };
 
   const listen = () => {
-    const before = text ? `${text} ` : "";
+    before.current = text ? `${text} ` : "";
     setMessage(null);
-    const end = startListening({
-      isLocal: speech === "local",
-      onEnd: (failure) => {
-        setStop(null);
-        if (failure) setMessage({ isBad: true, text: failure });
-      },
-      onText: (heard) => setText(before + heard),
-    });
-    setStop(() => end);
+    speech.listen();
   };
 
   const scan = (photo: File) => run(photo, () => readReceipt(photo, context, setStep));
-
-  // Opened by sharing something from another app.
-  const takeIn = useEffectEvent(async () => {
-    const shared = await takeShared();
-    if (shared instanceof File) {
-      await scan(shared);
-    } else if (shared) {
-      setIsDescribing(true);
-      setText(shared.slice(0, MAX_TEXT));
-    }
-  });
-  useEffect(() => {
-    takeIn().catch(console.warn);
-  }, []);
 
   const canFillIn = isDescribing && !step && text.trim() !== "" && stop === null;
   const fillIn = () => {
@@ -185,7 +162,7 @@ export const SmartFill = ({
             value={text}
           />
           <div className="flex gap-2">
-            {speech === "none" ? null : (
+            {speech.support === "none" ? null : (
               <Button onClick={stop ?? listen} variant={stop ? "destructive" : "outline"}>
                 {stop ? (
                   <StopIcon data-icon="inline-start" weight="fill" />
@@ -199,10 +176,8 @@ export const SmartFill = ({
               Fill in
             </Button>
           </div>
-          {speech === "remote" ? (
-            <p className="text-sm text-muted-foreground">
-              Speaking sends the sound to your browser’s maker, who turns it into text.
-            </p>
+          {speech.support === "remote" ? (
+            <p className="text-sm text-muted-foreground">{SPEECH_NOTE}</p>
           ) : null}
         </div>
       ) : null}

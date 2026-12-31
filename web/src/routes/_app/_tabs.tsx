@@ -8,10 +8,10 @@ import { DeletedExpenses } from "@/components/deleted-expenses";
 import { ExpenseDetail } from "@/components/expense-detail";
 import { GroupGate } from "@/components/group-gate";
 import { useGroupId } from "@/components/group-context";
-import { GroupPicker } from "@/components/group-picker";
 import { InvitePeople } from "@/components/invite-people";
 import { NewGroup } from "@/components/new-group";
 import { Overlay } from "@/components/overlay";
+import { QuickAdd } from "@/components/quick-add";
 import { Recap } from "@/components/recap";
 import { UpiForm, UsernameForm } from "@/components/profile-form";
 import { StatusBanner } from "@/components/status-banner";
@@ -41,7 +41,7 @@ function Tabs() {
       {open ? (
         <Overlay isSmall key={open} parent={{ search: {}, to: "." }}>
           {open === "add" ? (
-            <GroupPicker />
+            <QuickAdd />
           ) : open === "username" ? (
             <UsernameForm />
           ) : open === "upi" ? (

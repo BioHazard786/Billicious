@@ -1,6 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 
 import { clearAiSettings } from "@/lib/ai/settings";
+import { forgetSpeech } from "@/lib/ai/speech";
 import { authClient } from "@/lib/auth-client";
 import { forgetWaiting } from "@/lib/photos";
 import { checkPush, turnOffPush } from "@/lib/push";
@@ -54,6 +55,7 @@ export const leaveApp = async (store: Store) => {
   if (error) throw new Error(error.message);
   forgetUser();
   clearAiSettings();
+  forgetSpeech();
   // Gives other tabs a moment to let go of the files.
   await new Promise((resolve) => setTimeout(resolve, 300));
   await forgetWaiting();

@@ -14,6 +14,7 @@ import { Receipt, ReceiptLine, lineInput, lineSelect } from "@/components/receip
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { SmartFill } from "@/components/smart-fill";
 import { SplitEditor } from "@/components/split-editor";
+import { useRate } from "@/hooks/use-rate";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +35,6 @@ import { lookOf, placeLike } from "@/lib/categories";
 import { useConfig } from "@/lib/config";
 import { nextOccurrence, today } from "@/lib/dates";
 import {
-  crossRate,
   draftOf,
   finishDraft,
   newDraft,
@@ -45,9 +45,9 @@ import {
 } from "@/lib/draft";
 import { formatMoney } from "@/lib/money/format";
 import { swapRefund } from "@/lib/money/split";
-import { loadRates } from "@/lib/rates";
 import { showDate } from "@/lib/show-date";
 import { saveExpense, saveRule, updateGroup } from "@/lib/store/actions";
+import { forgetStart, readStart } from "@/lib/start-with";
 import { useStore } from "@/lib/store/hooks";
 import type { Expense, Group, Recurring } from "@/lib/store/store";
 
@@ -75,7 +75,10 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const [usual] = useState(() =>
     saved || !group.defaultSplit ? undefined : usualSplit(group.defaultSplit, everyone),
   );
-  const [draft, setDraft] = useState<Draft>(() =>
+  // Filled in by Quick add, when more is needed than it offers.
+  const [start] = useState(() => (saved ? {} : readStart()));
+  useEffect(() => forgetStart(), []);
+  const [typed, setTyped] = useState<Draft>(() =>
     saved
       ? draftOf(saved, group)
       : {
@@ -86,16 +89,16 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             payer: me.id,
           }),
           ...usual,
+          ...start.draft,
         },
   );
-  const [rateNote, setRateNote] = useState("");
   const [rateIsMine, setRateIsMine] = useState(Boolean(saved));
   const [isCategoryMine, setIsCategoryMine] = useState(Boolean(saved));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const { photos } = useConfig();
-  const [scan, setScan] = useState<File | null>(null);
+  const [scan, setScan] = useState<File | null>(start.photo ?? null);
   const [keepsScan, setKeepsScan] = useState(false);
 
   const form = useRef<HTMLFormElement>(null);
@@ -104,7 +107,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
     meta: { name: "Save" },
   });
 
-  const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
+  const change = (part: Partial<Draft>) => setTyped((now) => ({ ...now, ...part }));
+  const found = useRate(typed.currency, group.currency, typed.date);
+  const draft = rateIsMine ? typed : { ...typed, rate: found.rate };
   const isRefund = draft.kind === "refund";
   const isForeign = draft.currency !== group.currency;
   const { money, problem } = finishDraft(draft, group.currency, original, group.categories);
@@ -136,23 +141,6 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
       (original && (member.id in original.paid || member.id in original.owed)),
   );
   people.sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id));
-
-  useEffect(() => {
-    if (!isForeign || rateIsMine) return;
-    let isCurrent = true;
-    setRateNote("Getting the rate…");
-    void loadRates(draft.date).then((day) => {
-      if (!isCurrent) return;
-      const rate = day && crossRate(day.rates, draft.currency, group.currency);
-      setRateNote(
-        rate ? `Rate from ${showDate(day.date)}` : "No rate found. Enter the one you paid.",
-      );
-      setDraft((now) => ({ ...now, rate: rate ?? "" }));
-    });
-    return () => {
-      isCurrent = false;
-    };
-  }, [draft.currency, draft.date, group.currency, isForeign, rateIsMine]);
 
   const submit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -215,6 +203,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               guess={guess}
               meId={me.id}
               members={people}
+              startText={start.text}
               onFill={(part, photo) => {
                 setScan(photo);
                 setRateIsMine(false);
@@ -293,7 +282,6 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                   inputMode="decimal"
                   onChange={(event) => {
                     setRateIsMine(true);
-                    setRateNote("");
                     change({ rate: event.currentTarget.value });
                   }}
                   value={draft.rate}
@@ -301,7 +289,13 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 {group.currency}
                 <span className="basis-full text-muted-foreground tabular-nums">
                   {money ? `${formatMoney(money.groupAmount, group.currency)} in this group. ` : ""}
-                  {rateNote}
+                  {rateIsMine
+                    ? null
+                    : found.isLoading
+                      ? "Getting the rate…"
+                      : found.date
+                        ? `Rate from ${showDate(found.date)}`
+                        : "No rate found. Enter the one you paid."}
                 </span>
               </div>
             ) : null}
