@@ -1,10 +1,10 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 /** Paper with a torn edge, for one bill or one payment. Not for balances or settings. */
-export const Receipt = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn("torn rounded-t-[2rem] bg-card px-5 pt-5", className)}>{children}</div>
+export const Receipt = ({ className, ...div }: ComponentProps<"div">) => (
+  <div className={cn("torn rounded-t-[2rem] bg-card px-5 pt-5", className)} {...div} />
 );
 
 /** Makes a `NativeSelect` or a date `Input` read as the answer on a line. */

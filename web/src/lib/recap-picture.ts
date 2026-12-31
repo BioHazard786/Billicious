@@ -30,7 +30,7 @@ export interface Picture {
 }
 
 /** The icons of the categories in the app are one file, each a single path. */
-const loadIcons = async () => {
+export const loadIcons = async () => {
   try {
     const answer = await fetch("/categories.svg");
     return new DOMParser().parseFromString(await answer.text(), "image/svg+xml");

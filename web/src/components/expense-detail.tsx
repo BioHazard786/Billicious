@@ -1,6 +1,6 @@
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { offerUndo } from "@/components/deleted-expenses";
@@ -20,6 +20,7 @@ import { lookOf, placeName } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import { swapRefund, type Amounts } from "@/lib/money/split";
 import { showDay } from "@/lib/show-date";
+import { readySnap } from "@/lib/snap";
 import { deleteExpense } from "@/lib/store/actions";
 import { cn } from "@/lib/utils";
 import { shareOf, useStore } from "@/lib/store/hooks";
@@ -34,6 +35,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
   const [expense, setExpense] = useState(latest);
   if (latest && latest !== expense) setExpense(latest);
   const isGone = !latest;
+  const receipt = useRef<HTMLDivElement>(null);
+  const snap = useRef<ReturnType<typeof readySnap>>(undefined);
   useEffect(() => {
     if (isGone) close();
     // `close` is new on every render, and once is enough.
@@ -88,8 +91,14 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
           action="Delete"
           aria-label="Delete"
           description="It disappears for everyone in the group, and balances change with it."
+          // Now, because on phones the question squeezes the receipt.
+          onClick={() => {
+            if (receipt.current) snap.current = readySnap(receipt.current);
+          }}
           onConfirm={async () => {
             await deleteExpense(store, expense);
+            // Only for show: without it the receipt just slides away.
+            snap.current?.then((turnToDust) => turnToDust()).catch(() => {});
             offerUndo(store, expense);
           }}
           size="icon"
@@ -100,7 +109,7 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
         </ConfirmButton>
       </OverlayBar>
       <div className="px-5 pb-8">
-        <Receipt>
+        <Receipt ref={receipt}>
           <header className="@container flex flex-col items-center pt-3 pb-7 text-center">
             <CategoryCircle
               className="size-16"
