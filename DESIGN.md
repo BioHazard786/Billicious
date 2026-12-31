@@ -48,10 +48,10 @@ Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of the
 ## Patterns
 
 - **Frosted:** only what floats over the page (`frosted`): the phone's navigation bar and the save bar of the expense form. What scrolls behind shows through, blurred. Never on cards, receipts or lists.
-- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with Add, the same four tabs, Spending, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
-- **Page or overlay:** something you glance at or finish in one go lies over the page (`Overlay`): an expense, settling up, a new group, a new friend, picking a group. Something you work in or read at length is a page: adding and editing an expense, spending, group settings, import, a repeating expense. When in doubt, a page.
+- **Navigation:** a floating bar with a pill behind the current tab and a separate round plus button. From 768px it becomes a sidebar with Add, the same four tabs, Spending, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
+- **Page or overlay:** something you glance at or finish in one go lies over the page (`Overlay`): an expense, quick add, settling up, a new group, a new friend. Something you work in or read at length is a page: the full expense form, spending, group settings, import, a repeating expense. When in doubt, a page.
 - **Pages below a group:** a narrow column under `BackBar`, with an arrow to go back or a cross to leave a form. The sidebar stays. On phones a form hides the navigation bar, so only its own save bar floats.
-- **Overlays:** on phones a drawer that can be swiped away, on wider screens a 512px sheet at the right, or a dialog for something small (new group, new friend, picking a group). Each has its own address, takes one step in the history, and closes back to where you were. Once something is typed, only the cross closes it, never a slip. `OverlayBar` is its top: title, actions, cross, and an arrow when it was opened from another overlay.
+- **Overlays:** on phones a drawer that can be swiped away, on wider screens a 512px sheet at the right, or a dialog for something small (quick add, new group, new friend). Each has its own address, takes one step in the history, and closes back to where you were. Once something is typed, only the cross closes it, never a slip. `OverlayBar` is its top: title, actions, cross, and an arrow when it was opened from another overlay.
 - **Questions and search:** also a drawer on phones and a dialog on wider screens.
 - **Search:** one palette finds expenses, groups and actions. It opens from the sidebar, from the round search button on phones, or with ⌘K / Ctrl K.
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
@@ -79,10 +79,13 @@ Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of the
 - **Budget:** a striped lime ring on a `forest` block on Spending, open at the bottom, with Billi inside: asleep below half, cool below 80%, a grimace above. What is left and what was spent stand beside it in words. The ring has no other color: the words say when it's over. One line on the group's poster.
 - **View-only page:** no buttons except "Get Billicious", on a lime card with a cat.
 - **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, and a receipt with three facts, their icons and logos, and a bar of where the money went. A white cat sips on top of it and may lean over the edge of the amount, as long as every digit can be read. Below is the group photo: everyone is a cat with their name, a coat of their own and the mood of their balance, ten at most. "Hide amounts" puts the number of expenses in place of the big one, and the words never say who owes.
+- **Last used:** on the sign-in page, the way someone signed in last time is the one lime button. It comes first, with a small forest "Last used" tag and Billi growing out of its edge in the same paint.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
-- **Adding an expense:** the line above the button says what it does to you: "You lend ₹1,800".
+- **Plus button:** a tap opens Quick add. Holding it turns it into a cross and fans out four lime circles with names: Scan, Speak, Refund and Settle up. The one the thumb points at grows and swaps its colors, and its name stands above in `type-display`, because the thumb hides the small one. Letting go chooses it. Letting go without sliding keeps the fan open for a tap. On wider screens a right click opens the same four as a menu. Nothing is only there: all four can be reached without holding.
+- **Quick add:** one box for the whole expense, "Swiggy 450 with Sara". What was understood appears below on a lime block while it is typed: a huge amount, the category, and a sentence about who paid for whom, with Billi thinking until the expense is ready. The group is a chip in its color, picked by the names in the text or by a tap. The button always says what will happen: "Add, you lend ₹225". A name nobody has is pointed out, never left out in silence. "More options" opens the full form, already filled in.
+- **Adding an expense:** in the full form the line above the button says what it does to you: "You lend ₹1,800".
 - **Other currencies:** never added to the big amount. A pill below it says what and where: "You also owe €50 in Berlin weekend".
-- **Group tiles:** blocks in the group's color. Faces of the others and the name on top, "You owe" and the amount at the bottom. A cat grows out of the top edge in the same paint and line (`CardCat`): sunglasses when you're owed, a grimace when you owe, asleep on its paws when settled. Two in a row on phones, three on wide screens. The last card is New group, in lime, with three cats huddled on its bottom edge, each in a group's color. When it has a row to itself it lies down, and their ears stick out over the top. Only here do cats have a color other than what they sit on. The sidebar and "Who’s it with?" offer it too.
+- **Group tiles:** blocks in the group's color. Faces of the others and the name on top, "You owe" and the amount at the bottom. A cat grows out of the top edge in the same paint and line (`CardCat`): sunglasses when you're owed, a grimace when you owe, asleep on its paws when settled. Two in a row on phones, three on wide screens. The last card is New group, in lime, with three cats huddled on its bottom edge, each in a group's color. When it has a row to itself it lies down, and their ears stick out over the top. Only here do cats have a color other than what they sit on. The sidebar and Quick add offer it too.
 - **Group header:** a poster with the name, the faces and the balance. The four actions are 56px `tone-flip` circles on it.
 - **Expense header:** centered on top of its receipt, with the category, the name and one big amount.
 - **Lists:** open rows on the page, not boxes. 48px circle, title with a muted second line, amount on the right with its meaning below ("you lent"). Days are headings with a thin line (`ListHeading`): Today, Yesterday, 19 March.
@@ -108,10 +111,11 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `mascot`, `logo` | app icon, header |
 | `split` | sign-in, first expense |
 | `cash` | you're owed, payment recorded |
-| `thinking` | you owe, AI at work |
+| `thinking` | you owe, AI at work, Quick add still needs something |
+| `cool` | Quick add is ready |
 | `party` | all settled |
 | `no-content` | nothing yet on Home and in Activity |
-| `waving` | no friends yet |
+| `waving` | no friends yet, the last used way to sign in |
 | `sipping` | nothing spent yet |
 | `waving`, `cheering`, `peeking` | together on the New group card; `waving` on the view-only page |
 | `cool`, `thrilled`, `waving` | in a recap's photo: is owed |

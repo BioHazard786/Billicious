@@ -9,7 +9,7 @@ Split expenses with friends, with or without a connection. Free, open source, an
 - Pay by UPI from the app, and settle one friend across all your groups at once
 - Comments on every expense, a history of what changed, and a way back for deleted expenses
 - Photos of receipts and people, kept in your own R2 or S3 bucket
-- Scan a receipt or describe an expense ("Dinner 2400 paid by Sara, split with me"). On Android, share a UPI screenshot or a bank message to the installed app
+- Add an expense in one line: "Swiggy 450 with Sara". Type it, say it or scan the receipt. Hold the plus button to go straight to one of them. On Android, share a UPI screenshot or a bank message to the installed app
 - Connect Claude, ChatGPT or another AI assistant to look up and add expenses. It can never edit or delete
 - Any currency, refunds, repeating expenses, fewest payments to settle up
 - 25 categories with 240 more inside them, picked from the name: "Swiggy dinner" gets Swiggy's logo. Groups can add their own
