@@ -229,6 +229,36 @@ export const calendarMonth = (costs: Cost[], picked: string | null, now = today(
   return costs.filter((cost) => cost.month === month).length < FEWEST_IN_CALENDAR ? null : month;
 };
 
+export const REGULAR_MONTHS = 6;
+const REGULAR_TIMES = 3;
+const MOST_REGULARS = 6;
+
+/**
+ * The places someone keeps going back to, by how often. Only what has a color of its own counts, so
+ * brands and what a group named itself: "Lunch" isn't a place.
+ */
+export const regularsOf = (costs: Cost[], now = today()) => {
+  const months = lastMonths(now.slice(0, 7), now).slice(-REGULAR_MONTHS);
+  return totalsBy(
+    costs.filter(
+      ({ look, main, month, sub }) =>
+        sub !== "" && look.color !== main.color && months.includes(month),
+    ),
+    ({ category, sub }) => `${category} ${sub}`,
+  )
+    .map(({ amount, costs: own, key }) => ({
+      amount,
+      // Getting money back isn't another visit.
+      count: own.filter((cost) => cost.amount > 0).length,
+      key,
+      look: own[0]!.look,
+      months: months.map((month) => sum(own.filter((cost) => cost.month === month))),
+    }))
+    .filter(({ count }) => count >= REGULAR_TIMES)
+    .toSorted((a, b) => b.count - a.count)
+    .slice(0, MOST_REGULARS);
+};
+
 /** With the sides swapped, someone's cost is what they paid. A refund they got comes off. */
 const paidBy = (row: Row, id: string) => costOf({ ...row, owed: row.paid, paid: row.owed }, id);
 

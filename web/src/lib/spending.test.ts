@@ -12,6 +12,7 @@ import {
   lastMonths,
   monthParts,
   paceOf,
+  regularsOf,
   sum,
   totalsBy,
   usualMonth,
@@ -136,6 +137,25 @@ test("the calendar takes the picked month, the only one, or this one", () => {
   const both = [...trip, ...costs(row("2026-12-01", 100))];
   expect(calendarMonth(both, null, now)).toBeNull();
   expect(calendarMonth(both, "2026-08", now)).toBe("2026-08");
+});
+
+test("regulars are brands used three times, with a bar for each of six months", () => {
+  const swiggy = { sub: "swiggy" };
+  const regulars = regularsOf(
+    costs(
+      row("2026-12-05", 400, swiggy),
+      row("2026-12-04", 100, { ...swiggy, kind: "refund" }),
+      row("2026-11-05", 200, swiggy),
+      row("2026-07-05", 200, swiggy),
+      row("2026-06-30", 999, swiggy),
+      ...["01", "02", "03"].map((day) => row(`2026-12-${day}`, 100, { sub: "lunch" })),
+      ...["01", "02"].map((day) => row(`2026-12-${day}`, 100, { sub: "zomato" })),
+    ),
+    now,
+  );
+  expect(regulars).toHaveLength(1);
+  expect(regulars[0]).toMatchObject({ amount: 700, count: 3, look: { label: "Swiggy" } });
+  expect(regulars[0]?.months).toEqual([200, 0, 0, 0, 200, 300]);
 });
 
 test("paid and share add up to the same, also with a refund", () => {

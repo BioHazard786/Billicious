@@ -260,6 +260,10 @@ const Commands = () => {
             <ClockCounterClockwiseIcon />
             Activity
           </CommandItem>
+          <CommandItem onSelect={() => go({ to: "/spending" })}>
+            <ChartBarIcon />
+            Your spending
+          </CommandItem>
           <CommandItem onSelect={() => go({ to: "/account" })}>
             <UserCircleIcon />
             Account

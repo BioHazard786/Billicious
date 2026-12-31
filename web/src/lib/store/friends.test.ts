@@ -4,7 +4,7 @@ import { balancesOf, directDebts, type MoneyMove } from "@/lib/money/split";
 
 import { friendsOf, paymentsFor, totalsWith } from "@/lib/store/friends";
 import type { GroupSummary } from "@/lib/store/hooks";
-import type { Group, Member } from "@/lib/store/store";
+import type { Expense, Group, Member } from "@/lib/store/store";
 
 const PEOPLE = ["me", "sara", "omar", "zoe", "nour"];
 
@@ -16,6 +16,7 @@ const summaryOf = (id: string, currency: string, moves: MoneyMove[]) => {
   return {
     balances,
     debts: directDebts(moves),
+    expenses: moves as Expense[],
     group: { currency, id } as Group,
     lastUsed: 0,
     me: members[0]!,

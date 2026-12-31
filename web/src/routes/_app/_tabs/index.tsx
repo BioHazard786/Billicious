@@ -1,4 +1,4 @@
-import { AtIcon } from "@phosphor-icons/react";
+import { AtIcon, ChartBarIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import type { CSSProperties } from "react";
@@ -30,7 +30,11 @@ import {
 } from "@/components/ui/empty";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Loader } from "@/components/ui/loader";
+import { useMySpending } from "@/hooks/use-my-spending";
+import { today } from "@/lib/dates";
 import { formatMoney } from "@/lib/money/format";
+import { costOf } from "@/lib/money/split";
+import { showMonthName } from "@/lib/show-date";
 import { cn } from "@/lib/utils";
 import {
   groupTitle,
@@ -107,6 +111,7 @@ function Home() {
     >
       <InviteCards />
       <PickUsername />
+      <SpentThisMonth />
       <h2 className="text-xl font-semibold tracking-tight">Groups</h2>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {groups.map((summary) => (
@@ -148,6 +153,37 @@ const PickUsername = () => {
       <ItemContent>
         <ItemTitle>Pick your username</ItemTitle>
         <ItemDescription>Friends need it to invite you.</ItemDescription>
+      </ItemContent>
+    </Item>
+  );
+};
+
+/** The way to the Spending page, which has no tab on phones. */
+const SpentThisMonth = () => {
+  const [main] = useMySpending();
+  if (!main) return null;
+  const month = today().slice(0, 7);
+  const spent = main.groups
+    .flatMap(({ expenses, me }) =>
+      expenses.map((expense) =>
+        expense.kind !== "payment" && expense.date.startsWith(month) ? costOf(expense, me.id) : 0,
+      ),
+    )
+    .reduce((all, amount) => all + amount, 0);
+  return (
+    <Item className="mb-10" render={<Link to="/spending" />} variant="muted">
+      <ItemMedia>
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <ChartBarIcon className="size-5" weight="bold" />
+        </span>
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle className="tabular-nums">
+          {spent > 0 ? `You spent ${formatMoney(spent, main.currency)}` : "Your spending"}
+        </ItemTitle>
+        <ItemDescription>
+          {spent > 0 ? `In ${showMonthName(month)}, across all groups` : "Across all groups"}
+        </ItemDescription>
       </ItemContent>
     </Item>
   );

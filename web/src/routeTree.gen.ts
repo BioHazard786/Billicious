@@ -20,6 +20,7 @@ import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
 import { Route as AppTabsAccountRouteImport } from './routes/_app/_tabs/account'
 import { Route as AppTabsActivityRouteImport } from './routes/_app/_tabs/activity'
 import { Route as AppTabsFriendsRouteImport } from './routes/_app/_tabs/friends'
+import { Route as AppTabsSpendingRouteImport } from './routes/_app/_tabs/spending'
 import { Route as AppJoinTokenRouteImport } from './routes/_app/join.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
@@ -104,6 +105,11 @@ const AppTabsActivityRoute = AppTabsActivityRouteImport.update({
 const AppTabsFriendsRoute = AppTabsFriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => AppTabsRoute,
+} as any)
+const AppTabsSpendingRoute = AppTabsSpendingRouteImport.update({
+  id: '/spending',
+  path: '/spending',
   getParentRoute: () => AppTabsRoute,
 } as any)
 const AppJoinTokenRoute = AppJoinTokenRouteImport.update({
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
+  '/spending': typeof AppTabsSpendingRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
+  '/spending': typeof AppTabsSpendingRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/_app/_tabs/account': typeof AppTabsAccountRoute
   '/_app/_tabs/activity': typeof AppTabsActivityRoute
   '/_app/_tabs/friends': typeof AppTabsFriendsRoute
+  '/_app/_tabs/spending': typeof AppTabsSpendingRoute
   '/_app/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/activity'
     | '/friends'
+    | '/spending'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/activity'
     | '/friends'
+    | '/spending'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
@@ -512,6 +523,7 @@ export interface FileRouteTypes {
     | '/_app/_tabs/account'
     | '/_app/_tabs/activity'
     | '/_app/_tabs/friends'
+    | '/_app/_tabs/spending'
     | '/_app/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
@@ -654,6 +666,13 @@ declare module '@tanstack/react-router' {
       path: '/friends'
       fullPath: '/friends'
       preLoaderRoute: typeof AppTabsFriendsRouteImport
+      parentRoute: typeof AppTabsRoute
+    }
+    '/_app/_tabs/spending': {
+      id: '/_app/_tabs/spending'
+      path: '/spending'
+      fullPath: '/spending'
+      preLoaderRoute: typeof AppTabsSpendingRouteImport
       parentRoute: typeof AppTabsRoute
     }
     '/_app/join/$token': {
@@ -915,6 +934,7 @@ interface AppTabsRouteChildren {
   AppTabsAccountRoute: typeof AppTabsAccountRoute
   AppTabsActivityRoute: typeof AppTabsActivityRoute
   AppTabsFriendsRoute: typeof AppTabsFriendsRoute
+  AppTabsSpendingRoute: typeof AppTabsSpendingRoute
   AppTabsIndexRoute: typeof AppTabsIndexRoute
   AppTabsFriendsFriendIdRoute: typeof AppTabsFriendsFriendIdRoute
   AppTabsGroupsGroupIdRoute: typeof AppTabsGroupsGroupIdRouteWithChildren
@@ -924,6 +944,7 @@ const AppTabsRouteChildren: AppTabsRouteChildren = {
   AppTabsAccountRoute: AppTabsAccountRoute,
   AppTabsActivityRoute: AppTabsActivityRoute,
   AppTabsFriendsRoute: AppTabsFriendsRoute,
+  AppTabsSpendingRoute: AppTabsSpendingRoute,
   AppTabsIndexRoute: AppTabsIndexRoute,
   AppTabsFriendsFriendIdRoute: AppTabsFriendsFriendIdRoute,
   AppTabsGroupsGroupIdRoute: AppTabsGroupsGroupIdRouteWithChildren,

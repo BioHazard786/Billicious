@@ -29,6 +29,7 @@ export const ExpenseRow = ({
   members,
   own,
   second,
+  side,
 }: {
   expense: Expense;
   groupCurrency: string;
@@ -38,6 +39,8 @@ export const ExpenseRow = ({
   own: OwnCategory[];
   /** Replaces the usual second line. */
   second?: string;
+  /** Replaces the balance on the right, with an amount in the group's currency. */
+  side?: { amount: number; label: string };
 }) => {
   const isPayment = expense.kind === "payment";
   const net = shareOf(expense, meId);
@@ -77,7 +80,12 @@ export const ExpenseRow = ({
         </ItemDescription>
       </ItemContent>
       <span className="shrink-0 text-right text-base tabular-nums">
-        {isPayment ? (
+        {side ? (
+          <>
+            <span className="block font-semibold">{formatMoney(side.amount, groupCurrency)}</span>
+            <span className="block text-sm text-muted-foreground">{side.label}</span>
+          </>
+        ) : isPayment ? (
           <span className="font-semibold">{total}</span>
         ) : (
           <>

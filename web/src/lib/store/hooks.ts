@@ -83,6 +83,8 @@ export type GroupData = NonNullable<ReturnType<typeof useGroup>>;
 export interface GroupSummary {
   balances: Amounts;
   debts: ReturnType<typeof debtsOf>;
+  /** In no order. */
+  expenses: Expense[];
   group: Group;
   lastUsed: number;
   me: Member;
@@ -110,6 +112,7 @@ export const useSummaries = (): GroupSummary[] => {
       return {
         balances,
         debts: debtsOf(group, balances, moves),
+        expenses: moves,
         group,
         lastUsed: moves.reduce((last, move) => Math.max(last, move.updatedAt), group.createdAt),
         me,

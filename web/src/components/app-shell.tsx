@@ -1,4 +1,5 @@
 import {
+  ChartBarIcon,
   ClockCounterClockwiseIcon,
   HouseSimpleIcon,
   MagnifyingGlassIcon,
@@ -32,6 +33,13 @@ const TABS = [
   { icon: ClockCounterClockwiseIcon, label: "Activity", to: "/activity" },
   { icon: UserCircleIcon, label: "Account", to: "/account" },
 ] as const;
+
+/** On phones, Home leads to it. Four tabs are enough there. */
+const SIDEBAR = [
+  ...TABS.slice(0, 3),
+  { icon: ChartBarIcon, label: "Spending", to: "/spending" } as const,
+  ...TABS.slice(3),
+];
 
 /** Inside a group it adds there. Anywhere else it asks which group first. */
 const useAddLink = () => {
@@ -71,7 +79,7 @@ const AppSidebar = () => {
       </Link>
       <nav aria-label="Main">
         <SidebarMenu className="gap-1">
-          {TABS.map(({ icon: Icon, label, to }) => (
+          {SIDEBAR.map(({ icon: Icon, label, to }) => (
             <SidebarMenuItem key={to}>
               <SidebarMenuButton
                 isActive={path === to}
