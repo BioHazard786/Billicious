@@ -17,7 +17,7 @@ import { Receipt } from "@/components/receipt";
 import { buttonVariants } from "@/components/ui/button";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
-import type { Amounts } from "@/lib/money/split";
+import { swapRefund, type Amounts } from "@/lib/money/split";
 import { showDay } from "@/lib/show-date";
 import { deleteExpense } from "@/lib/store/actions";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
   if (!expense) return null;
 
   const isPayment = expense.kind === "payment";
+  const isRefund = expense.kind === "refund";
+  const { owed, paid } = swapRefund(expense);
   const money = (amount: number) => formatMoney(amount, expense.currency);
 
   const net = isPayment ? 0 : shareOf(expense, me.id);
@@ -70,7 +72,7 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
 
   return (
     <>
-      <OverlayBar title={isPayment ? "Payment" : "Expense"}>
+      <OverlayBar title={isPayment ? "Payment" : isRefund ? "Refund" : "Expense"}>
         {isPayment ? null : (
           <Link
             className={buttonVariants({ variant: "secondary" })}
@@ -113,7 +115,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
             )}
             {net === 0 ? null : (
               <p className={cn("mt-3 font-medium tabular-nums", net > 0 && "text-positive")}>
-                You {net > 0 ? "lent" : "borrowed"} {formatMoney(Math.abs(net), group.currency)}
+                You {isRefund ? (net > 0 ? "get back" : "owe") : net > 0 ? "lent" : "borrowed"}{" "}
+                {formatMoney(Math.abs(net), group.currency)}
               </p>
             )}
             <div className="mt-5 flex flex-wrap justify-center gap-2 text-sm font-medium *:rounded-full *:border *:border-input/50 *:px-3.5 *:py-1.5">
@@ -123,8 +126,8 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
               )}
             </div>
           </header>
-          {listPeople("Paid by", expense.paid)}
-          {listPeople(isPayment ? "Received by" : "Split between", expense.owed)}
+          {listPeople(isRefund ? "Money went to" : "Paid by", paid)}
+          {listPeople(isPayment ? "Received by" : "Split between", owed)}
           {expense.items?.length ? (
             <section className="border-t border-dashed border-input/60 py-4">
               <h2 className="mb-1 text-sm text-muted-foreground">Items</h2>

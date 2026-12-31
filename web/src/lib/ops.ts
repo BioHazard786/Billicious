@@ -27,7 +27,7 @@ const money = z.object({
     .array(z.object({ amount: units, members: z.array(id).max(50), name: z.string().max(120) }))
     .max(100)
     .nullable(),
-  kind: z.enum(["expense", "payment"]),
+  kind: z.enum(["expense", "payment", "refund"]),
   notes: z.string().max(1000),
   owed: amounts,
   paid: amounts,

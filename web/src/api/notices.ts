@@ -33,8 +33,12 @@ const sentence = (item: ExpenseNews, memberId: string, who: string | null, curre
       ? `${who} recorded that you got ${total}.`
       : `${who} recorded that you paid ${total}.`;
   }
-  const did = who ? `${who} ${what} “${row.title}”.` : `“${row.title}” was added.`;
+  const isRefund = row.kind === "refund";
+  const did = who
+    ? `${who} ${what} ${isRefund ? "the refund " : ""}“${row.title}”.`
+    : `“${row.title}” was added.`;
   if (what === "deleted" || net === 0) return did;
+  if (isRefund) return `${did} You ${net > 0 ? `get ${money} back` : `owe ${money}`}.`;
   return `${did} You ${net > 0 ? "lent" : "owe"} ${money}.`;
 };
 

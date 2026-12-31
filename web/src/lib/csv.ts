@@ -1,7 +1,7 @@
 import { CATEGORIES, type Category } from "./categories";
 import { currencyDigits } from "./money/format";
 import { parseUnits, unitsToText } from "./money/parse";
-import { netOf, splitEqually, type Amounts } from "./money/split";
+import { netOf, splitEqually, swapRefund, type Amounts } from "./money/split";
 import type { ExpenseData } from "./ops";
 import type { ExpenseRow } from "@/db/schema";
 
@@ -42,6 +42,9 @@ const safeText = (text: string) => quote(/^[=+\-@\t\r]/.test(text) ? `'${text}` 
 const signedText = (units: number, digits: number) =>
   (units < 0 ? "-" : "") + unitsToText(Math.abs(units), digits);
 
+/** They stand in the category column, which is how Splitwise marks a payment. */
+const KIND_LABELS = { payment: "Payment", refund: "Refund" };
+
 const FIXED = ["Date", "Description", "Category", "Cost", "Currency"];
 
 /** The layout Splitwise uses: one column per person, holding what they paid minus what they owe. */
@@ -52,8 +55,8 @@ export const exportCsv = (expenses: ExpenseRow[], members: { id: string; name: s
       const digits = currencyDigits(expense.currency);
       const net = netOf({ ...expense, groupAmount: expense.amount });
       const category =
-        expense.kind === "payment"
-          ? "Payment"
+        expense.kind !== "expense"
+          ? KIND_LABELS[expense.kind]
           : (CATEGORIES[expense.category as Category]?.label ?? "General");
       return [
         expense.date,
@@ -74,7 +77,7 @@ export interface ImportedRow {
   category: Category;
   currency: string;
   date: string;
-  isPayment: boolean;
+  kind: ExpenseData["kind"];
   /** Column number of each person to what they are up or down. */
   net: Record<number, number>;
   title: string;
@@ -144,7 +147,12 @@ export const readSplitwise = (text: string) => {
       category: guessCategory(`${category} ${title}`),
       currency,
       date,
-      isPayment: category === "Payment",
+      kind:
+        category === KIND_LABELS.payment
+          ? "payment"
+          : category === KIND_LABELS.refund
+            ? "refund"
+            : "expense",
       net,
       title: title.slice(0, 120) || "Expense",
     });
@@ -181,6 +189,15 @@ export const paidAndOwed = (
   return { owed, paid };
 };
 
+/** For a refund, whoever is down got the money, so it is read as an expense and swapped back. */
+const sidesOf = ({ amount, kind, net }: ImportedRow, ids: string[]) => {
+  const asExpense =
+    kind === "refund"
+      ? Object.fromEntries(Object.entries(net).map(([column, part]) => [column, -part]))
+      : net;
+  return swapRefund({ kind, ...paidAndOwed({ amount, net: asExpense }, ids) });
+};
+
 /** The same file gives the same ids, so importing it again adds nothing twice. */
 export const importId = async (groupId: string, row: ImportedRow, occurrence: number) => {
   const text = JSON.stringify([
@@ -212,10 +229,9 @@ export const importedExpense = (
   date: row.date,
   groupAmount,
   items: null,
-  kind: row.isPayment ? "payment" : "expense",
   notes: "",
   splitMode: "exact",
   title: row.title,
   weights: null,
-  ...paidAndOwed(row, ids),
+  ...sidesOf(row, ids),
 });

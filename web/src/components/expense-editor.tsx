@@ -2,6 +2,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
 import { AmountInput } from "@/components/amount-input";
+import { Segments } from "@/components/choices";
 import { CurrencySelect } from "@/components/currency-select";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/expense-row";
@@ -89,6 +90,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   });
 
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
+  const isRefund = draft.kind === "refund";
   const isForeign = draft.currency !== group.currency;
   const { money, problem } = finishDraft(draft, group.currency, original);
 
@@ -154,7 +156,10 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
           },
         );
       }
-      toast.add({ title: original ? "Changes saved" : "Expense added", type: "success" });
+      toast.add({
+        title: original ? "Changes saved" : isRefund ? "Refund added" : "Expense added",
+        type: "success",
+      });
       leave();
     } catch (error) {
       setFailure(describeError(error));
@@ -162,7 +167,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
     }
   };
 
-  const title = rule ? "Repeating expense" : original ? "Edit expense" : "Add expense";
+  const noun = isRefund ? "refund" : "expense";
+  const title = rule ? "Repeating expense" : `${original ? "Edit" : "Add"} ${noun}`;
+  const question = isRefund ? "What was refunded?" : "What was it for?";
   return (
     <Page narrow>
       <BackBar isForm leave={leave} title={title} />
@@ -200,6 +207,18 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               />
             </Field>
           ) : null}
+          {rule ? null : (
+            <Segments
+              label="Kind"
+              // A refund never repeats.
+              onChange={(kind) => change(kind === "refund" ? { kind, repeat: "never" } : { kind })}
+              options={[
+                { label: "Expense", value: "expense" },
+                { label: "Refund", value: "refund" },
+              ]}
+              value={draft.kind}
+            />
+          )}
           <Receipt className="@container">
             <div className="flex items-center justify-between gap-3">
               <label className="font-semibold" htmlFor="amount">
@@ -255,7 +274,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             <div className="flex items-center gap-3 border-t border-dashed border-input/60 py-3">
               <CategoryCircle category={draft.category} />
               <Input
-                aria-label="What was it for?"
+                aria-label={question}
                 autoComplete="off"
                 className="bg-transparent! px-3 font-semibold not-focus:border-transparent"
                 maxLength={120}
@@ -263,11 +282,11 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                   const title = event.currentTarget.value;
                   change(isCategoryMine ? { title } : { category: guessCategory(title), title });
                 }}
-                placeholder="What was it for?"
+                placeholder={question}
                 value={draft.title}
               />
             </div>
-            <ReceiptLine htmlFor="payer" label="Paid by">
+            <ReceiptLine htmlFor="payer" label={isRefund ? "Money went to" : "Paid by"}>
               <NativeSelect
                 className={lineSelect}
                 id="payer"
@@ -287,7 +306,9 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             </ReceiptLine>
             {draft.payer === null ? (
               <fieldset className="pb-3">
-                <legend className="sr-only">How much each person paid</legend>
+                <legend className="sr-only">
+                  How much each person {isRefund ? "got" : "paid"}
+                </legend>
                 {people.map((member) => (
                   <div className="flex items-center gap-3 py-1" key={member.id}>
                     <EntityAvatar
@@ -324,7 +345,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 value={draft.date}
               />
             </ReceiptLine>
-            {before ? null : (
+            {before || isRefund ? null : (
               <ReceiptLine htmlFor="repeat" label="Repeat">
                 <NativeSelect
                   className={lineSelect}
@@ -430,7 +451,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               <p className="pt-1.5 text-center text-sm font-medium tabular-nums">
                 {net === 0
                   ? "Your balance stays the same"
-                  : `You ${net > 0 ? "lend" : "borrow"} ${formatMoney(Math.abs(net), draft.currency)}`}
+                  : `You ${isRefund ? (net > 0 ? "get back" : "owe") : net > 0 ? "lend" : "borrow"} ${formatMoney(Math.abs(net), draft.currency)}`}
               </p>
             ) : null}
             <Button
@@ -439,7 +460,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               size="lg"
               type="submit"
             >
-              {original ? "Save changes" : "Add expense"}
+              {original ? "Save changes" : `Add ${noun}`}
               <Shortcut className="bg-forest/10 text-current" name="save" />
             </Button>
           </div>

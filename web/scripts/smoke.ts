@@ -789,6 +789,28 @@ await check("an AI assistant can read and add for the person who allowed it", as
     title: "Hotel",
   });
   assert.equal((await find(uneven.value.id))?.owed[place], 30_000);
+  // Money that came back lowers what was spent, and its sides are swapped only where it is saved.
+  const refund = await use("add_expense", {
+    ...add,
+    amount: "200",
+    refund: true,
+    title: "Deposit",
+  });
+  assert.equal(refund.value.sharedBy.length, 2);
+  const saved = await find(refund.value.id);
+  assert.equal(saved?.kind, "refund");
+  assert.deepEqual(
+    [Object.values(saved.owed), Object.values(saved.paid)],
+    [[20_000], [10_000, 10_000]],
+  );
+  assert.equal(
+    (await use("get_spending", { groupId: id, whose: "everyone" })).value.spending[0].total,
+    "1800.02 INR",
+  );
+  assert.equal(
+    (await ali.ops(id, [{ base: saved.lastOpId, id: saved.id, type: "expense.delete" }])).status,
+    200,
+  );
   for (const wrong of [
     { amount: "ten" },
     { groupId: crypto.randomUUID() },

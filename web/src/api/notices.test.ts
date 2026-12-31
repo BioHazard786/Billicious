@@ -48,6 +48,18 @@ test("a payment says who got the money", () => {
   });
 });
 
+test("a refund says who gets something back", () => {
+  const refund = { kind: "refund", title: "Hotel" } as const;
+  const got = row({ ...refund, owed: { a: 90_000 }, paid: { a: 45_000, s: 45_000 } });
+  expect(bodies([{ row: got, what: "added" }])).toEqual({
+    sara: "Ali added the refund “Hotel”. You get ₹450 back.",
+  });
+  const owes = row({ ...refund, owed: { s: 90_000 }, paid: { a: 45_000, s: 45_000 } });
+  expect(bodies([{ row: owes, what: "added" }])).toEqual({
+    sara: "Ali added the refund “Hotel”. You owe ₹450.",
+  });
+});
+
 test("many changes make one notification, and a repeating one has no author", () => {
   const news: News[] = [
     { row: row(), what: "added" },

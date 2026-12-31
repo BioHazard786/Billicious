@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_app/_tabs/groups/$groupId/expenses/$expe
 function Edit() {
   const { expenseId, groupId } = Route.useParams();
   const { expenses } = useCurrentGroup();
-  const expense = expenses.find((row) => row.id === expenseId && row.kind === "expense");
+  const expense = expenses.find((row) => row.id === expenseId && row.kind !== "payment");
   return expense ? (
     <ExpenseEditor before={expense} />
   ) : (

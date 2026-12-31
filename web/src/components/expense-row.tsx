@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
+import { swapRefund } from "@/lib/money/split";
 import { shareOf } from "@/lib/store/hooks";
 import type { Expense, Member } from "@/lib/store/store";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,8 @@ export const ExpenseRow = ({
 }) => {
   const isPayment = expense.kind === "payment";
   const net = shareOf(expense, meId);
-  const payer = payersOf(expense, members, meId);
+  const isRefund = expense.kind === "refund";
+  const payer = payersOf(swapRefund(expense), members, meId);
   const receiver = nameIn(members, Object.keys(expense.owed)[0] ?? "", meId, "you");
   const total = formatMoney(expense.amount, expense.currency);
 
@@ -87,7 +89,12 @@ export const ExpenseRow = ({
           ) : null}
         </ItemTitle>
         <ItemDescription className={second ? "line-clamp-none" : "line-clamp-1"}>
-          {second ?? (isPayment ? "Payment" : `${payer} paid ${total}`)}
+          {second ??
+            (isPayment
+              ? "Payment"
+              : isRefund
+                ? `${payer} got ${total} back`
+                : `${payer} paid ${total}`)}
         </ItemDescription>
       </ItemContent>
       <span className="shrink-0 text-right text-base tabular-nums">
@@ -101,7 +108,15 @@ export const ExpenseRow = ({
               </span>
             )}
             <span className="block text-sm text-muted-foreground">
-              {net > 0 ? "you lent" : net < 0 ? "you borrowed" : "not involved"}
+              {net === 0
+                ? "not involved"
+                : isRefund
+                  ? net > 0
+                    ? "you get back"
+                    : "you owe"
+                  : net > 0
+                    ? "you lent"
+                    : "you borrowed"}
             </span>
           </>
         )}

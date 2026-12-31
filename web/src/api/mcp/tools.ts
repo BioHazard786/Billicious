@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, isNull, like, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, like, lte, ne, or, sql } from "drizzle-orm";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
@@ -9,7 +9,7 @@ import { guessCategory } from "@/lib/csv";
 import { crossRate, finishDraft, newDraft, paymentData } from "@/lib/draft";
 import { currencyDigits } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
-import { costOf, type Amounts } from "@/lib/money/split";
+import { costOf, swapRefund, type Amounts } from "@/lib/money/split";
 import { MAX_COMMENT, opsRequest, type ExpenseData, type Op } from "@/lib/ops";
 import { groupTitle } from "@/lib/store/friends";
 
@@ -85,6 +85,7 @@ const addMoney = async (user: SessionUser, { group }: OneGroup, data: ExpenseDat
         eq(expense.createdBy, user.id),
         gt(expense.createdAt, Date.now() - SAME_WITHIN_MS),
         isNull(expense.deletedAt),
+        eq(expense.kind, data.kind),
         eq(expense.title, data.title),
         eq(expense.amount, data.amount),
         eq(expense.currency, data.currency),
@@ -163,7 +164,7 @@ export const TOOLS = [
   }),
 
   tool({
-    description: `Search expenses and payments, newest first, ${PAGE} at a time.`,
+    description: `Search expenses, refunds and payments, newest first, ${PAGE} at a time. In a refund, paidBy is who got the money.`,
     input: z.object({
       category: category.optional(),
       from: day.optional().describe("The first day, as YYYY-MM-DD."),
@@ -207,6 +208,7 @@ export const TOOLS = [
           if (!one) return [];
           const nameOf = (id: string) =>
             id === one.me.id ? "me" : (one.members.get(id)?.name ?? "Someone");
+          const { owed, paid } = swapRefund(row);
           const list = (amounts: Amounts) =>
             Object.entries(amounts)
               .filter(([, part]) => part > 0)
@@ -228,8 +230,8 @@ export const TOOLS = [
               id: row.id,
               kind: row.kind,
               notes: row.notes || undefined,
-              paidBy: list(row.paid),
-              sharedBy: list(row.owed),
+              paidBy: list(paid),
+              sharedBy: list(owed),
               title: row.title,
               url: expenseLink(row.groupId, row.id),
             },
@@ -244,7 +246,7 @@ export const TOOLS = [
 
   tool({
     description:
-      "How much was spent, by category and by month, without payments between people. Currencies are kept apart.",
+      "How much was spent, by category and by month. Refunds are taken off, and payments between people don't count. Currencies are kept apart.",
     input: z.object({
       from: day.optional().describe("The first day, as YYYY-MM-DD."),
       groupId: groupId.optional().describe("Leave out for all groups together."),
@@ -264,6 +266,7 @@ export const TOOLS = [
             category: expense.category,
             groupAmount: expense.groupAmount,
             groupId: expense.groupId,
+            kind: expense.kind,
             month: sql<string>`substr(${expense.date}, 1, 7)`,
             owed: expense.owed,
             paid: expense.paid,
@@ -273,7 +276,7 @@ export const TOOLS = [
             and(
               sql`${expense.groupId} IN ${groupsOf(user.id)}`,
               isNull(expense.deletedAt),
-              eq(expense.kind, "expense"),
+              ne(expense.kind, "payment"),
               input.groupId ? eq(expense.groupId, input.groupId) : undefined,
               input.from ? gte(expense.date, input.from) : undefined,
               input.to ? lte(expense.date, input.to) : undefined,
@@ -331,6 +334,10 @@ export const TOOLS = [
       groupId,
       notes: z.string().max(1000).default(""),
       paidBy: personId.default("me"),
+      refund: z
+        .boolean()
+        .default(false)
+        .describe("True when money came back. Then paidBy is who got it, and it lowers spending."),
       split: z
         .enum(["equal", "exact", "percent", "shares"])
         .default("equal")
@@ -388,6 +395,7 @@ export const TOOLS = [
           }),
           amount: input.amount,
           category: input.category ?? guessCategory(input.title),
+          kind: input.refund ? "refund" : "expense",
           notes: input.notes,
           rate,
           splitMode: input.split,
@@ -404,7 +412,7 @@ export const TOOLS = [
         countedAs:
           currency === group.currency ? undefined : money(data.groupAmount, group.currency),
         group: groupTitle(one),
-        sharedBy: Object.entries(data.owed).map(([id, part]) => ({
+        sharedBy: Object.entries(swapRefund(data).owed).map(([id, part]) => ({
           amount: money(part, currency),
           name: nameOf(id),
         })),

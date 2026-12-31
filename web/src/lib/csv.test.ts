@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import type { ExpenseRow } from "@/db/schema";
 
 import { exportCsv, importId, importedExpense, parseCsv, readSplitwise } from "./csv";
-import { netOf } from "./money/split";
+import { costOf, netOf } from "./money/split";
 
 const FILE = `Date,Description,Category,Cost,Currency,Ali,"Khan, Sara",Kabir
 
@@ -30,12 +30,12 @@ test("a Splitwise export keeps everyone's balance", () => {
   const file = readSplitwise(FILE);
   expect(file?.names).toEqual(["Ali", "Khan, Sara", "Kabir"]);
   expect(file?.skipped).toBe(2);
-  expect(file?.rows.map((row) => [row.title, row.category, row.isPayment])).toEqual([
-    ['Dinner, "big" one', "food", false],
-    ["Taxi", "transport", false],
-    ["Sara K. paid Ali S.", "general", true],
-    ["Only mine", "general", false],
-    ["Ramen", "food", false],
+  expect(file?.rows.map((row) => [row.title, row.category, row.kind])).toEqual([
+    ['Dinner, "big" one', "food", "expense"],
+    ["Taxi", "transport", "expense"],
+    ["Sara K. paid Ali S.", "general", "payment"],
+    ["Only mine", "general", "expense"],
+    ["Ramen", "food", "expense"],
   ]);
   for (const row of file?.rows ?? []) {
     const data = importedExpense(row, ["a", "b", "c"], row.amount);
@@ -59,6 +59,25 @@ test("our own export can be imported again", () => {
   expect(again?.rows.map((row) => row.net)).toEqual(rows.map((row) => row.net));
   const [first] = saved;
   expect(exportCsv([{ ...first, title: "=1+1" } as ExpenseRow], members)).toContain("'=1+1");
+});
+
+test("a refund comes back from our own export as a refund", () => {
+  const [some] = readSplitwise(FILE)!.rows;
+  const refund: ExpenseRow = {
+    ...(importedExpense(some!, ["a", "b", "c"], 9000) as ExpenseRow),
+    amount: 9000,
+    createdAt: 0,
+    kind: "refund",
+    owed: { a: 9000 },
+    paid: { a: 3000, b: 3000, c: 3000 },
+    title: "Hotel",
+  };
+  const members = ["a", "b", "c"].map((id) => ({ id, name: id }));
+  const [row] = readSplitwise(exportCsv([refund], members))!.rows;
+  const back = importedExpense(row!, ["a", "b", "c"], 9000);
+  expect(back).toMatchObject({ category: "travel", kind: "refund" });
+  expect(netOf(back)).toEqual(netOf(refund));
+  expect(["a", "b", "c", null].map((id) => costOf(back, id))).toEqual([-3000, -3000, -3000, -9000]);
 });
 
 test("import ids are stable, distinct and accepted by the server", async () => {

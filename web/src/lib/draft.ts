@@ -9,6 +9,7 @@ import {
   convert,
   splitEqually,
   splitItems,
+  swapRefund,
   type Amounts,
   type Item,
 } from "./money/split";
@@ -35,6 +36,8 @@ export interface Draft {
   /** Who shares it when the split is equal. */
   included: string[];
   items: DraftItem[];
+  /** For a refund, `payer` and `paid` say who got the money. */
+  kind: "expense" | "refund";
   notes: string;
   /** What each person paid, used only when `payer` is null. */
   paid: Typed;
@@ -61,6 +64,7 @@ export const newDraft = (options: {
   exact: {},
   included: options.members,
   items: [],
+  kind: "expense",
   notes: "",
   paid: {},
   payer: options.payer,
@@ -110,7 +114,8 @@ export const crossRate = (rates: Record<string, number>, from: string, to: strin
   return a && b ? plainRate(Number((b / a).toPrecision(7))) : null;
 };
 
-export const draftOf = (row: ExpenseRow | RecurringRow, groupCurrency: string): Draft => {
+export const draftOf = (saved: ExpenseRow | RecurringRow, groupCurrency: string): Draft => {
+  const row = swapRefund(saved);
   const digits = currencyDigits(row.currency);
   const payers = Object.keys(row.paid).filter((id) => row.paid[id]);
   const mode = row.splitMode;
@@ -124,6 +129,7 @@ export const draftOf = (row: ExpenseRow | RecurringRow, groupCurrency: string): 
     items: (row.items ?? []).map((item) =>
       newItem({ ...item, amount: unitsToText(item.amount, digits) }),
     ),
+    kind: row.kind === "refund" ? "refund" : "expense",
     notes: row.notes,
     paid: payers.length > 1 ? typed(row.paid, digits) : {},
     payer: payers.length === 1 ? (payers[0] ?? null) : null,
@@ -194,9 +200,10 @@ export const finishDraft = (
   }
 
   const paid = draft.payer ? { [draft.payer]: amount } : readAll(draft.paid, digits);
-  if (!paid) return problem("paid", "One of the amounts paid isn’t a number");
+  const isRefund = draft.kind === "refund";
+  if (!paid) return problem("paid", "One of the amounts per person isn’t a number");
   const unpaid = difference(paid, amount, show);
-  if (unpaid) return problem("paid", `Who paid: ${unpaid}`);
+  if (unpaid) return problem("paid", `${isRefund ? "Who got it" : "Who paid"}: ${unpaid}`);
 
   let owed: Amounts;
   let weights: Amounts | null = null;
@@ -246,20 +253,20 @@ export const finishDraft = (
   }
 
   return {
-    money: {
+    money: swapRefund({
       amount,
       category: draft.category,
       currency: draft.currency,
       groupAmount,
       items,
-      kind: "expense",
+      kind: draft.kind,
       notes: draft.notes.trim(),
       owed,
       paid,
       splitMode: draft.splitMode,
-      title: draft.title.trim() || CATEGORIES[draft.category].label,
+      title: draft.title.trim() || (isRefund ? "Refund" : CATEGORIES[draft.category].label),
       weights,
-    },
+    }),
     problem: null,
   };
 };

@@ -145,6 +145,17 @@ export const debtsOf = (
   moves: MoneyMove[],
 ): Debt[] => (group.simplify ? simplify(balances) : directDebts(moves));
 
-/** What an expense cost everyone, or one person, in the group's currency. */
-export const costOf = ({ groupAmount, owed }: MoneyMove, memberId: string | null) =>
-  memberId === null ? groupAmount : (allocate(groupAmount, owed)[memberId] ?? 0);
+/**
+ * A refund is saved with its sides swapped: whoever got the money "owes" it, and those who share it
+ * "paid". So balances need no special case. This swaps them, and swaps them back to show or edit.
+ */
+export const swapRefund = <T extends Pick<MoneyMove, "owed" | "paid"> & { kind: string }>(
+  row: T,
+): T => (row.kind === "refund" ? { ...row, owed: row.paid, paid: row.owed } : row);
+
+/** What an expense cost everyone, or one person, in the group's currency. Below zero for a refund. */
+export const costOf = (row: MoneyMove & { kind: string }, memberId: string | null) => {
+  const { groupAmount, kind, owed } = swapRefund(row);
+  const cost = memberId === null ? groupAmount : (allocate(groupAmount, owed)[memberId] ?? 0);
+  return kind === "refund" && cost !== 0 ? -cost : cost;
+};

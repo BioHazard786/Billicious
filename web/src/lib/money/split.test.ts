@@ -6,6 +6,7 @@ import {
   allocate,
   balancesOf,
   convert,
+  costOf,
   directDebts,
   type MoneyMove,
   simplify,
@@ -24,6 +25,15 @@ for (const { items, name, total: all, want } of cases.items) {
 }
 for (const { amount, from, name, rate, to, want } of cases.convert) {
   test(`convert: ${name}`, () => expect(convert(amount, rate, from, to)).toBe(want));
+}
+for (const { moves: rows, name, spent, want } of cases.balances) {
+  const moves = rows.map((row) => ({ ...row, owed: amounts(row.owed), paid: amounts(row.paid) }));
+  test(`balances: ${name}`, () => {
+    expect(balancesOf(moves)).toEqual(amounts(want));
+    for (const [id, cost] of Object.entries(spent)) {
+      expect(moves.reduce((all, move) => all + costOf(move, id), 0)).toBe(cost);
+    }
+  });
 }
 for (const { balances, name, want } of cases.simplify) {
   test(`simplify: ${name}`, () => expect(simplify(amounts(balances))).toEqual(want));

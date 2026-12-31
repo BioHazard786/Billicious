@@ -1,7 +1,7 @@
 import type { Version } from "@/db/schema";
 
 import { formatMoney } from "./money/format";
-import type { Amounts } from "./money/split";
+import { swapRefund, type Amounts } from "./money/split";
 import { showDate } from "./show-date";
 
 export interface FieldChange {
@@ -18,10 +18,11 @@ const shares = (amounts: Amounts) =>
 
 /** What someone changed between two versions of an expense, in words. */
 export const changesBetween = (
-  before: Version,
-  after: Version,
+  old: Version,
+  now: Version,
   names: { category: (key: string) => string; person: (memberId: string) => string },
 ): FieldChange[] => {
+  const [before, after] = [swapRefund(old), swapRefund(now)];
   const changes: FieldChange[] = [];
   const compare = (label: string, read: (version: Version) => string) => {
     const [from, to] = [read(before), read(after)];
@@ -36,17 +37,18 @@ export const changesBetween = (
       .toSorted((a, b) => a.localeCompare(b))
       .join(", ");
 
+  compare("Kind", ({ kind }) => (kind === "refund" ? "Refund" : "Expense"));
   compare("Name", ({ title }) => title);
   const hasNewTotal = compare("Amount", ({ amount, currency }) => formatMoney(amount, currency));
   compare("Date", ({ date }) => showDate(date));
   compare("Category", ({ category }) => names.category(category));
   // A new total moves every share, so shares only count as changed when the total is the same.
   if (
-    !compare("Paid by", ({ paid }) => people(paid)) &&
+    !compare(after.kind === "refund" ? "Money went to" : "Paid by", ({ paid }) => people(paid)) &&
     !hasNewTotal &&
     differs(({ paid }) => shares(paid))
   ) {
-    changes.push({ label: "Who paid how much" });
+    changes.push({ label: after.kind === "refund" ? "Who got how much" : "Who paid how much" });
   }
   if (
     !compare("Split between", ({ owed }) => people(owed)) &&

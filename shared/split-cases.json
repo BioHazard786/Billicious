@@ -28,6 +28,26 @@
     { "name": "rupees to dinar", "amount": 100000, "rate": "0.00337", "from": 2, "to": 3, "want": 3370 },
     { "name": "half rounds up", "amount": 1, "rate": "0.5", "from": 2, "to": 2, "want": 1 }
   ],
+  "balances": [
+    {
+      "name": "a refund is saved with its sides swapped: owed is who got the money, paid is who shares it",
+      "moves": [
+        { "kind": "expense", "amount": 1000, "groupAmount": 1000, "paid": { "a": 1000 }, "owed": { "a": 334, "b": 333, "c": 333 } },
+        { "kind": "refund", "amount": 400, "groupAmount": 400, "paid": { "a": 200, "b": 200 }, "owed": { "b": 400 } }
+      ],
+      "want": { "a": 866, "b": -533, "c": -333 },
+      "spent": { "a": 134, "b": 133, "c": 333 }
+    },
+    {
+      "name": "a full refund in another currency leaves nothing",
+      "moves": [
+        { "kind": "expense", "amount": 1001, "groupAmount": 83541, "paid": { "a": 1001 }, "owed": { "a": 334, "b": 334, "c": 333 } },
+        { "kind": "refund", "amount": 1001, "groupAmount": 83541, "paid": { "a": 334, "b": 334, "c": 333 }, "owed": { "a": 1001 } }
+      ],
+      "want": { "a": 0, "b": 0, "c": 0 },
+      "spent": { "a": 0, "b": 0, "c": 0 }
+    }
+  ],
   "simplify": [
     { "name": "settled", "balances": { "a": 0, "b": 0 }, "want": [] },
     { "name": "chain collapses", "balances": { "a": -500, "b": 0, "c": 500 }, "want": [{ "from": "a", "to": "c", "amount": 500 }] },

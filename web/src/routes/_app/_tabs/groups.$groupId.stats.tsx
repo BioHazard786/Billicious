@@ -57,7 +57,7 @@ function Stats() {
   const money = (amount: number) => formatMoney(amount, group.currency);
 
   const costs = expenses
-    .filter((expense) => expense.kind === "expense")
+    .filter((expense) => expense.kind !== "payment")
     .map((expense) => ({
       amount: costOf(expense, scope === "everyone" ? null : me.id),
       category: expense.category in CATEGORIES ? (expense.category as Category) : "general",
@@ -70,10 +70,13 @@ function Stats() {
     month,
   }));
   const shown = picked ? costs.filter((row) => row.month === picked) : costs;
-  const categories = [...Map.groupBy(shown, (row) => row.category)]
+  const all = [...Map.groupBy(shown, (row) => row.category)]
     .map(([category, rows]) => ({ amount: sum(rows), category }))
-    .filter(({ amount }) => amount > 0)
     .toSorted((a, b) => b.amount - a.amount);
+  const categories = all.filter(({ amount }) => amount > 0);
+  const spent = categories.reduce((total, { amount }) => total + amount, 0);
+  // More came back than was spent, for example for something bought in an earlier month.
+  const refunded = all.filter(({ amount }) => amount < 0);
 
   return (
     <Page narrow>
@@ -212,7 +215,7 @@ function Stats() {
               >
                 {categories.map(({ amount, category }) => {
                   const { color, icon: Icon, label } = CATEGORIES[category];
-                  const share = amount / sum(shown);
+                  const share = amount / spent;
                   const isBig = share > BIG_SHARE;
                   return (
                     <li
@@ -242,6 +245,14 @@ function Stats() {
                 })}
               </ul>
             )}
+            {refunded.length > 0 ? (
+              <p className="mt-3 text-muted-foreground tabular-nums">
+                Got back:{" "}
+                {refunded
+                  .map(({ amount, category }) => `${CATEGORIES[category].label} ${money(-amount)}`)
+                  .join(", ")}
+              </p>
+            ) : null}
           </section>
         </>
       )}

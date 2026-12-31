@@ -63,7 +63,8 @@ export interface Comment {
 }
 
 const moneyColumns = {
-  kind: text("kind", { enum: ["expense", "payment"] }).notNull(),
+  /** A refund has its sides swapped, see `swapRefund`. */
+  kind: text("kind", { enum: ["expense", "payment", "refund"] }).notNull(),
   title: text("title").notNull(),
   category: text("category").notNull(),
   notes: text("notes").notNull(),

@@ -4,6 +4,7 @@ import type { ExpenseRow } from "@/db/schema";
 
 import { crossRate, draftOf, finishDraft, newDraft, newItem, type Draft } from "./draft";
 import { parseUnits, unitsToText } from "./money/parse";
+import { balancesOf, costOf } from "./money/split";
 
 test("reads amounts the way people write them", () => {
   const cases: [string, number, number | null][] = [
@@ -119,4 +120,27 @@ test("a saved expense opens in the form unchanged", () => {
     const row = { ...money, date: "2026-12-29" } as ExpenseRow;
     expect(finishDraft(draftOf(row, "INR"), "INR", row).money).toEqual(money);
   }
+});
+
+test("a refund cancels its expense exactly, and opens in the form as it was typed", () => {
+  const drafts: Partial<Draft>[] = [
+    {},
+    { percent: { a: "20", b: "30", c: "50" }, splitMode: "percent" },
+    { paid: { a: "33.34", b: "66.67" }, payer: null },
+    { currency: "USD", rate: "83.4567" },
+  ];
+  for (const change of drafts) {
+    const draft = base({ amount: "100.01", ...change });
+    const expense = finishDraft(draft, "INR").money!;
+    const refund = finishDraft({ ...draft, kind: "refund" }, "INR").money!;
+    expect(refund.kind).toBe("refund");
+    for (const left of Object.values(balancesOf([expense, refund]))) expect(left).toBe(0);
+    for (const id of ["a", "b", "c", null]) {
+      expect(costOf(expense, id) + costOf(refund, id)).toBe(0);
+    }
+    const opened = draftOf({ ...refund, date: "2026-12-29" } as ExpenseRow, "INR");
+    expect(opened.kind).toBe("refund");
+    expect(finishDraft(opened, "INR", refund).money).toEqual(refund);
+  }
+  expect(finishDraft(base({ kind: "refund", title: "" }), "INR").money?.title).toBe("Refund");
 });
