@@ -2,14 +2,16 @@ import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 
 import { db } from "@/db";
 import { expense, group, member, recurring } from "@/db/schema";
+import { budgetNews, spentByMonth } from "@/lib/budget";
 import { nextOccurrence, today } from "@/lib/dates";
 
+import { byMonth, readSpending } from "./budget";
 import { tellUsers } from "./hub";
 import { lockGroup, runBatch, withRetry } from "./lock";
 import { noticesOf } from "./notices";
 
-/** Each rule takes about three of the 50 queries a free Worker may make per run. */
-const RULES_PER_RUN = 12;
+/** Each rule takes up to five of the 50 queries a free Worker may make per run. */
+const RULES_PER_RUN = 9;
 
 const addOne = (ruleId: string, day: string) =>
   withRetry(async () => {
@@ -34,15 +36,19 @@ const addOne = (ruleId: string, day: string) =>
       seq,
       updatedAt: now,
     };
-    await runBatch(
+    const answers = await runBatch(
       lockGroup(found.group.id, found.group.seq),
       db.insert(expense).values(row).onConflictDoNothing(),
       db
         .update(recurring)
         .set({ nextDate: nextOccurrence(startDate, frequency, nextDate) })
         .where(eq(recurring.id, id)),
+      readSpending(found.group.id),
     );
-    return { group: found.group, row };
+    const spending = byMonth(answers.at(-1) as Awaited<ReturnType<typeof readSpending>>);
+    const after = spentByMonth([row]);
+    const budget = budgetNews(found.group, { after, before: {}, now: spending }, day.slice(0, 7));
+    return { budget, group: found.group, row };
   });
 
 /** Adds every repeating expense that is due, one date per rule each run. */
@@ -74,7 +80,9 @@ export const addDueExpenses = async () => {
   for (const [groupId, ones] of byGroup) {
     const members = people.filter((person) => person.groupId === groupId);
     const news = ones.map(({ row }) => ({ row, what: "added" as const }));
-    const notices = ones[0] && noticesOf({ actor: null, group: ones[0].group, members, news });
+    const budget = ones.findLast((one) => one.budget)?.budget;
+    const notices =
+      ones[0] && noticesOf({ actor: null, budget, group: ones[0].group, members, news });
     tellUsers(
       members.map((person) => person.userId),
       notices,

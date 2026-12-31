@@ -2,7 +2,16 @@ import { expect, test } from "bun:test";
 
 import type { ExpenseRow } from "@/db/schema";
 
-import { crossRate, draftOf, finishDraft, newDraft, newItem, type Draft } from "./draft";
+import {
+  crossRate,
+  draftOf,
+  finishDraft,
+  newDraft,
+  newItem,
+  splitToKeep,
+  usualSplit,
+  type Draft,
+} from "./draft";
 import { parseUnits, unitsToText } from "./money/parse";
 import { balancesOf, costOf } from "./money/split";
 
@@ -143,4 +152,27 @@ test("a refund cancels its expense exactly, and opens in the form as it was type
     expect(finishDraft(opened, "INR", refund).money).toEqual(refund);
   }
   expect(finishDraft(base({ kind: "refund", title: "" }), "INR").money?.title).toBe("Refund");
+});
+
+test("a usual split starts the next expense, and copes with someone leaving", () => {
+  const keep = (change: Partial<Draft>) => {
+    const draft = base(change);
+    return splitToKeep(draft, finishDraft(draft, "INR").money!);
+  };
+  const owed = (change: Partial<Draft> | null) =>
+    finishDraft(base(change ?? {}), "INR").money?.owed;
+
+  const percent = keep({ percent: { a: "60", b: "40" }, splitMode: "percent" })!;
+  expect(percent).toEqual({ mode: "percent", weights: { a: 6000, b: 4000 } });
+  expect(owed(usualSplit(percent, ["a", "b", "c"]))).toEqual({ a: 6000, b: 4000 });
+  expect(usualSplit(percent, ["a", "c"])).toBeNull();
+
+  const shares = keep({ shares: { a: "2", b: "1", c: "1" }, splitMode: "shares" })!;
+  expect(owed(usualSplit(shares, ["a", "b"]))).toEqual({ a: 6667, b: 3333 });
+
+  const equal = keep({ included: ["a", "b"] })!;
+  expect(owed(usualSplit(equal, ["a", "b", "c"]))).toEqual({ a: 5000, b: 5000 });
+  expect(usualSplit(equal, ["c"])).toBeNull();
+
+  expect(keep({ exact: { a: "100" }, splitMode: "exact" })).toBeNull();
 });

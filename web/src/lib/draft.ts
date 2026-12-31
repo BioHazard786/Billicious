@@ -1,4 +1,4 @@
-import type { ExpenseRow, RecurringRow } from "@/db/schema";
+import type { DefaultSplit, ExpenseRow, RecurringRow } from "@/db/schema";
 
 import { CATEGORIES, type Category } from "./categories";
 import type { Frequency } from "./dates";
@@ -76,6 +76,40 @@ export const newDraft = (options: {
   title: "",
 });
 
+const typed = (amounts: Amounts, digits: number): Typed =>
+  Object.fromEntries(Object.entries(amounts).map(([id, part]) => [id, unitsToText(part, digits)]));
+
+/**
+ * How a new expense starts in a group with a usual split. Without someone who has left, percentages
+ * no longer add up, so it is null and the expense starts equal.
+ */
+export const usualSplit = (
+  { mode, weights }: DefaultSplit,
+  members: string[],
+): Partial<Draft> | null => {
+  const here = Object.fromEntries(Object.entries(weights).filter(([id]) => members.includes(id)));
+  const count = Object.keys(here).length;
+  if (count === 0 || (mode === "percent" && count < Object.keys(weights).length)) return null;
+  if (mode === "equal") return { included: Object.keys(here), splitMode: mode };
+  return { [mode]: typed(here, 2), splitMode: mode };
+};
+
+/** Tells whether two splits are the same, whatever order their people are in. */
+export const splitKey = ({ mode, weights }: DefaultSplit) =>
+  JSON.stringify([mode, Object.entries(weights).toSorted(([a], [b]) => (a < b ? -1 : 1))]);
+
+/** What `usualSplit` needs to start like this one. Null for the ways that only fit one expense. */
+export const splitToKeep = (
+  { included, splitMode }: Draft,
+  money: MoneyData,
+): DefaultSplit | null => {
+  if (splitMode === "equal") {
+    return { mode: splitMode, weights: Object.fromEntries(included.map((id) => [id, 1])) };
+  }
+  if (splitMode !== "percent" && splitMode !== "shares") return null;
+  return { mode: splitMode, weights: money.weights ?? {} };
+};
+
 export const newItem = (item: Partial<Omit<DraftItem, "key">> = {}): DraftItem => ({
   amount: "",
   key: crypto.randomUUID(),
@@ -85,9 +119,6 @@ export const newItem = (item: Partial<Omit<DraftItem, "key">> = {}): DraftItem =
 });
 
 const isCategory = (key: string): key is Category => key in CATEGORIES;
-
-const typed = (amounts: Amounts, digits: number): Typed =>
-  Object.fromEntries(Object.entries(amounts).map(([id, part]) => [id, unitsToText(part, digits)]));
 
 const plainRate = (rate: number) => rate.toFixed(10).replace(/\.?0+$/, "");
 

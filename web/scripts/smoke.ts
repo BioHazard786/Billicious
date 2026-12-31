@@ -913,4 +913,39 @@ await check(
   },
 );
 
+await check("a usual split, a budget and muting, which nobody else can see", async () => {
+  const { bill, id, place } = await shared();
+  const { groups, members } = await ali.sync();
+  const mine = members.find((row) => row.groupId === id && row.id !== place)!.id;
+  assert.deepEqual(
+    [groups.find((group) => group.id === id)!].map(({ budget, defaultSplit }) => [
+      budget,
+      defaultSplit,
+    ]),
+    [[null, null]],
+  );
+  const update = (change: object) => ali.ops(id, [{ ...change, type: "group.update" } as Op]);
+  const split = { mode: "percent", weights: { [mine]: 6000, [place]: 4000 } };
+  const budget = { amount: 2000, period: "month" };
+  assert.equal((await update({ budget, defaultSplit: split })).status, 200);
+  assert.equal((await update({ name: "Goa again" })).status, 200);
+  const seen = (await sara.sync()).groups.find((group) => group.id === id)!;
+  assert.deepEqual([seen.budget, seen.defaultSplit, seen.name], [budget, split, "Goa again"]);
+  for (const weights of [{ [mine]: 6000 }, { [mine]: 6000, [crypto.randomUUID()]: 4000 }]) {
+    assert.equal((await update({ defaultSplit: { mode: "percent", weights } })).status, 422);
+  }
+
+  assert.equal((await sara.ops(id, [{ muted: true, type: "group.mute" }])).status, 200);
+  const mutedFor = async (who: typeof ali) =>
+    (await who.sync()).members.find((row) => row.id === place)!.muted;
+  assert.deepEqual([await mutedFor(sara), await mutedFor(ali)], [true, false]);
+
+  // Goes over the budget, which reads the total in the same batch.
+  const put: Op = { base: null, data: bill("Boat"), id: crypto.randomUUID(), type: "expense.put" };
+  assert.equal((await ali.ops(id, [put])).status, 200);
+  const again: Op = { ...put, id: crypto.randomUUID() };
+  assert.equal((await ali.ops(id, [again])).status, 200);
+  assert.equal((await update({ budget: null, defaultSplit: null })).status, 200);
+});
+
 process.exit();

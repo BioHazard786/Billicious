@@ -126,6 +126,10 @@ export const fillFrom = (
   const included = new Set(
     reading.sharedBy?.flatMap((name) => findPerson(name, people, meId) ?? []),
   );
-  if (included.size > 0) draft.included = [...included];
+  if (included.size > 0) {
+    draft.included = [...included];
+    // Named people share equally, whatever the group's usual split is.
+    draft.splitMode ??= "equal";
+  }
   return draft;
 };

@@ -35,13 +35,23 @@ import { CATEGORIES, type Category } from "@/lib/categories";
 import { useConfig } from "@/lib/config";
 import { guessCategory } from "@/lib/csv";
 import { nextOccurrence, today } from "@/lib/dates";
-import { crossRate, draftOf, finishDraft, newDraft, type Draft } from "@/lib/draft";
+import {
+  crossRate,
+  draftOf,
+  finishDraft,
+  newDraft,
+  splitKey,
+  splitToKeep,
+  usualSplit,
+  type Draft,
+} from "@/lib/draft";
 import { formatMoney } from "@/lib/money/format";
+import { swapRefund } from "@/lib/money/split";
 import { loadRates } from "@/lib/rates";
 import { showDate } from "@/lib/show-date";
-import { saveExpense, saveRule } from "@/lib/store/actions";
+import { saveExpense, saveRule, updateGroup } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
-import type { Expense, Recurring } from "@/lib/store/store";
+import type { Expense, Group, Recurring } from "@/lib/store/store";
 
 const REPEATS: { label: string; value: Draft["repeat"] }[] = [
   { label: "Never", value: "never" },
@@ -63,15 +73,22 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const saved = before ?? rule;
   // Editing starts from what is saved now. If it changes meanwhile, saving reports the conflict.
   const [original] = useState(saved);
+  const everyone = active.map((member) => member.id);
+  const [usual] = useState(() =>
+    saved || !group.defaultSplit ? undefined : usualSplit(group.defaultSplit, everyone),
+  );
   const [draft, setDraft] = useState<Draft>(() =>
     saved
       ? draftOf(saved, group.currency)
-      : newDraft({
-          currency: group.currency,
-          date: today(),
-          members: active.map((member) => member.id),
-          payer: me.id,
-        }),
+      : {
+          ...newDraft({
+            currency: group.currency,
+            date: today(),
+            members: everyone,
+            payer: me.id,
+          }),
+          ...usual,
+        },
   );
   const [rateNote, setRateNote] = useState("");
   const [rateIsMine, setRateIsMine] = useState(Boolean(saved));
@@ -95,6 +112,23 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const { money, problem } = finishDraft(draft, group.currency, original);
 
   const net = (money?.paid[me.id] ?? 0) - (money?.owed[me.id] ?? 0);
+
+  const equal: Group["defaultSplit"] = {
+    mode: "equal",
+    weights: Object.fromEntries(everyone.map((id) => [id, 1])),
+  };
+  const split = money && !original ? splitToKeep(draft, money) : null;
+  const canKeepSplit = split && splitKey(split) !== splitKey(group.defaultSplit ?? equal);
+  const keepSplit = async () => {
+    if (!split) return;
+    const isPlain = splitKey(split) === splitKey(equal);
+    try {
+      await updateGroup(store, group.id, { defaultSplit: isPlain ? null : split });
+      toast.add({ title: "New expenses here start with this split", type: "success" });
+    } catch (error) {
+      toast.add({ title: describeError(error), type: "error" });
+    }
+  };
 
   // Someone who left still belongs in the expenses they were part of.
   const people = [...members.values()].filter(
@@ -409,13 +443,23 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
 
           <section>
             <h2 className="mb-3 text-xl font-semibold tracking-tight">Split</h2>
+            {usual === null ? (
+              <p className="mb-3 text-sm text-muted-foreground">
+                Someone in this group’s usual split has left, so this starts equal.
+              </p>
+            ) : null}
             <SplitEditor
               draft={draft}
               meId={me.id}
               members={people}
               onChange={change}
-              owed={money?.owed ?? null}
+              owed={money ? swapRefund(money).owed : null}
             />
+            {canKeepSplit ? (
+              <Button className="mt-2" onClick={keepSplit} size="sm" variant="secondary">
+                Use this split every time
+              </Button>
+            ) : null}
           </section>
 
           <Field>

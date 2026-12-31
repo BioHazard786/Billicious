@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { expense } from "@/db/schema";
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { guessCategory } from "@/lib/csv";
-import { crossRate, finishDraft, newDraft, paymentData } from "@/lib/draft";
+import { crossRate, finishDraft, newDraft, paymentData, usualSplit } from "@/lib/draft";
 import { currencyDigits } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
 import { costOf, swapRefund, type Amounts } from "@/lib/money/split";
@@ -340,8 +340,10 @@ export const TOOLS = [
         .describe("True when money came back. Then paidBy is who got it, and it lowers spending."),
       split: z
         .enum(["equal", "exact", "percent", "shares"])
-        .default("equal")
-        .describe("Every way but equal needs a value for each person in sharedBy."),
+        .optional()
+        .describe(
+          "Every way but equal needs a value for each person in sharedBy. Leave out both for the group's usual split, which is equal unless someone changed it.",
+        ),
       sharedBy: z
         .array(
           z.object({
@@ -355,7 +357,7 @@ export const TOOLS = [
         )
         .max(50)
         .optional()
-        .describe("Everyone in the group when left out, which only works for an equal split."),
+        .describe("Everyone in the group when left out."),
       title: z.string().trim().min(1).max(120).describe("Short, such as “Dinner”."),
     }),
     name: "add_expense",
@@ -370,13 +372,20 @@ export const TOOLS = [
         id: place(one, person),
         value,
       }));
-      if (input.split !== "equal" && !people?.every(({ value }) => value !== undefined)) {
-        throw new ApiError("invalid", `Give each person in sharedBy a value for “${input.split}”`);
+      const split = input.split ?? "equal";
+      if (split !== "equal" && !people?.every(({ value }) => value !== undefined)) {
+        throw new ApiError("invalid", `Give each person in sharedBy a value for “${split}”`);
       }
       if (people && new Set(people.map(({ id }) => id)).size < people.length) {
         throw new ApiError("invalid", "Someone is in sharedBy twice");
       }
-      const active = [...members.values()].filter((person) => person.leftAt === null);
+      const active = [...members.values()]
+        .filter((person) => person.leftAt === null)
+        .map(({ id }) => id);
+      const usual =
+        input.split || people || !group.defaultSplit
+          ? null
+          : usualSplit(group.defaultSplit, active);
       const values = Object.fromEntries((people ?? []).map(({ id, value }) => [id, value ?? ""]));
       const rate =
         currency === group.currency
@@ -390,7 +399,7 @@ export const TOOLS = [
           ...newDraft({
             currency,
             date: input.date,
-            members: people?.map(({ id }) => id) ?? active.map(({ id }) => id),
+            members: people?.map(({ id }) => id) ?? active,
             payer: place(one, input.paidBy),
           }),
           amount: input.amount,
@@ -398,9 +407,9 @@ export const TOOLS = [
           kind: input.refund ? "refund" : "expense",
           notes: input.notes,
           rate,
-          splitMode: input.split,
+          splitMode: split,
           title: input.title,
-          ...(input.split === "equal" ? {} : { [input.split]: values }),
+          ...(split === "equal" ? usual : { [split]: values }),
         },
         group.currency,
       );

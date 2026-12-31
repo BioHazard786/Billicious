@@ -45,7 +45,10 @@ test("a sentence without a model", () => {
   });
   expect(sentence("Lunch 300 paid by Kabir, split with me").included).toEqual(["k", "z"]);
   expect(sentence("Lunch 300 with Kabir").included).toEqual(["z", "k"]);
+  // Naming people beats a usual split, such as 60/40.
+  expect(sentence("Lunch 300 with Kabir").splitMode).toBe("equal");
   const plain = sentence("groceries 560");
+  expect(plain.splitMode).toBeUndefined();
   expect(plain).toMatchObject({ amount: "560", title: "Groceries" });
   expect(plain.included).toBeUndefined();
   expect(plain.payer).toBeUndefined();

@@ -7,11 +7,18 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
+import type { Budget } from "../lib/budget";
 import type { Amounts, Item } from "../lib/money/split";
 import { user } from "./auth-schema";
 
 export const SPLIT_MODES = ["equal", "exact", "percent", "shares", "items"] as const;
 export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
+
+/** How a group usually splits. `weights` as in an expense, or one for each who shares equally. */
+export interface DefaultSplit {
+  mode: "equal" | "percent" | "shares";
+  weights: Amounts;
+}
 
 export const group = sqliteTable("group", {
   id: text("id").primaryKey(),
@@ -25,6 +32,10 @@ export const group = sqliteTable("group", {
     .notNull()
     .references(() => user.id),
   inviteToken: text("invite_token").notNull().unique(),
+  /** Opens a page where anyone can look, without an account. Null while that is off. */
+  viewToken: text("view_token").unique(),
+  defaultSplit: text("default_split", { mode: "json" }).$type<DefaultSplit>(),
+  budget: text("budget", { mode: "json" }).$type<Budget>(),
   /** Goes up by one with every write to the group. NOT NULL is what makes `lockGroup` work. */
   seq: integer("seq").notNull(),
   createdAt: integer("created_at").notNull(),
@@ -46,6 +57,8 @@ export const member = sqliteTable(
     invitedUserId: text("invited_user_id").references(() => user.id),
     invitedBy: text("invited_by").references(() => user.id),
     declinedAt: integer("declined_at"),
+    /** Wants no notifications from this group. Nobody else is told. */
+    muted: integer("muted", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [
     index("member_group_idx").on(table.groupId),

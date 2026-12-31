@@ -11,6 +11,7 @@ import {
 } from "recharts";
 
 import Sipping from "@/components/cats/sipping";
+import { BudgetBar } from "@/components/budget-bar";
 import { Segments } from "@/components/choices";
 import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
@@ -81,6 +82,7 @@ function Stats() {
   return (
     <Page narrow>
       <BackBar leave={leave} title="Spending" />
+      <BudgetBar />
       {costs.length === 0 ? (
         <Empty className="py-16">
           <EmptyHeader>

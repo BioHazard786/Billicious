@@ -52,14 +52,17 @@ const concerns = ({ row, what }: ExpenseNews, memberId: string, userId: string) 
 /** One notification for each person who is part of what happened, never for whoever did it. */
 export const noticesOf = ({
   actor,
+  budget = null,
   group,
   members,
   news,
 }: {
   /** Null when the app did it by itself. */
   actor: { id: string; name: string } | null;
+  /** From `budgetNews`. It concerns everyone in the group. */
+  budget?: string | null;
   group: Pick<GroupRow, "currency" | "direct" | "id" | "name">;
-  members: Pick<MemberRow, "id" | "leftAt" | "userId">[];
+  members: Pick<MemberRow, "id" | "leftAt" | "muted" | "userId">[];
   news: News[];
 }) => {
   const notices = new Map<string, Notice>();
@@ -80,16 +83,27 @@ export const noticesOf = ({
     }
   }
   const expenses = news.filter((item) => item.what !== "invited");
-  for (const { id, leftAt, userId } of members) {
-    if (!userId || leftAt !== null || userId === actor?.id) continue;
+  for (const { id, leftAt, muted, userId } of members) {
+    if (!userId || leftAt !== null || muted || userId === actor?.id) continue;
     const mine = expenses.filter((item) => concerns(item, id, userId));
     const [first, ...rest] = mine;
-    if (!first) continue;
+    if (!first) {
+      if (budget) {
+        notices.set(userId, {
+          body: budget,
+          tag: group.id,
+          title,
+          url: `/groups/${group.id}/stats`,
+        });
+      }
+      continue;
+    }
     const isAlone = rest.length === 0;
+    const body = isAlone
+      ? sentence(first, id, who, group.currency)
+      : `${who ?? "Billicious"} made ${mine.length} changes you’re part of.`;
     notices.set(userId, {
-      body: isAlone
-        ? sentence(first, id, who, group.currency)
-        : `${who ?? "Billicious"} made ${mine.length} changes you’re part of.`,
+      body: budget ? `${body} ${budget}` : body,
       tag: group.id,
       title,
       url:

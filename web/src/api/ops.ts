@@ -8,15 +8,18 @@ import {
   member,
   recurring,
   revision,
+  type DefaultSplit,
   type ExpenseRow,
   type GroupRow,
   type MemberRow,
   type RecurringRow,
 } from "@/db/schema";
+import { budgetNews, spentByMonth } from "@/lib/budget";
 import { addDays, today } from "@/lib/dates";
 import { balancesOf, type Amounts } from "@/lib/money/split";
 import type { MoneyData, Op, OpsRequest } from "@/lib/ops";
 
+import { byMonth, readSpending } from "./budget";
 import { ApiError, type SessionUser } from "./http";
 import { tellUsers } from "./hub";
 import { lockGroup, runBatch, withRetry, type Statement } from "./lock";
@@ -85,6 +88,16 @@ const checkMoney = (state: State, data: MoneyData, before?: MoneyData) => {
     if (!person || (person.leftAt && !alreadyIn.has(id))) {
       throw new ApiError("invalid", "Someone in the split is not in the group");
     }
+  }
+};
+
+const checkSplit = (state: State, { mode, weights }: DefaultSplit) => {
+  const all = total(weights);
+  if (all === 0 || (mode === "percent" && all !== 10_000)) {
+    throw new ApiError("invalid", "The split does not add up");
+  }
+  if (Object.keys(weights).some((id) => state.members.get(id)?.leftAt !== null)) {
+    throw new ApiError("invalid", "Someone in the split is not in the group");
   }
 };
 
@@ -192,13 +205,19 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
     case "group.create":
       // Already created by an earlier try of this request.
       return [];
-    case "group.update":
-      return [
-        db
-          .update(group)
-          .set({ name: op.name ?? state.group.name, simplify: op.simplify ?? state.group.simplify })
-          .where(eq(group.id, groupId)),
-      ];
+    case "group.update": {
+      const { type: _, ...changed } = op;
+      if (op.defaultSplit) checkSplit(state, op.defaultSplit);
+      if (Object.keys(changed).length === 0) return [];
+      Object.assign(state.group, changed);
+      return [db.update(group).set(changed).where(eq(group.id, groupId))];
+    }
+    case "group.mute": {
+      const mine = [...state.members.values()].find((person) => person.userId === user.id);
+      if (!mine || mine.muted === op.muted) return [];
+      mine.muted = op.muted;
+      return [db.update(member).set({ muted: op.muted }).where(eq(member.id, mine.id))];
+    }
     case "group.delete":
       ownerOnly();
       return [db.update(group).set({ deletedAt: now }).where(eq(group.id, groupId))];
@@ -219,7 +238,15 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       if (active >= (state.group.direct ? 2 : MAX_MEMBERS)) {
         throw new ApiError("invalid", "This group is full");
       }
-      const row = { ...NO_INVITE, groupId, id: op.id, leftAt: null, name: op.name, userId: null };
+      const row = {
+        ...NO_INVITE,
+        groupId,
+        id: op.id,
+        leftAt: null,
+        muted: false,
+        name: op.name,
+        userId: null,
+      };
       state.members.set(op.id, row);
       // A copy, because inviting changes the row before the insert is sent.
       const insert = db.insert(member).values({ ...row });
@@ -408,8 +435,10 @@ const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => 
 const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) => {
   if (op?.type !== "group.create") throw new ApiError("not_found");
   const row: GroupRow = {
+    budget: null,
     createdAt: now,
     currency: op.currency,
+    defaultSplit: null,
     deletedAt: null,
     direct: op.direct,
     id: groupId,
@@ -418,12 +447,14 @@ const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) =>
     ownerId: user.id,
     seq: 0,
     simplify: true,
+    viewToken: null,
   };
   const creator: MemberRow = {
     ...NO_INVITE,
     groupId,
     id: op.memberId,
     leftAt: null,
+    muted: false,
     name: user.name,
     userId: user.id,
   };
@@ -459,19 +490,28 @@ export const applyOps = async ({ groupId, key, ops }: OpsRequest, user: SessionU
       rules: byId(loaded.rules),
       unusedPhotos: [],
     };
+    // Now, because the rows themselves change below.
+    const before = spentByMonth(loaded.expenses);
     const statements: Statement[] = [];
     for (const op of ops) statements.push(...(await plan(state, op, change)));
+    const after = spentByMonth([...state.expenses.values()]);
+    let budget: string | null = null;
     if (created || statements.length > 0) {
       const [first, ...rest] = [
         ...(created?.statements ?? []),
         lockGroup(groupId, row.seq),
         ...statements,
       ];
-      if (first) await runBatch(first, ...rest);
+      if (first && row.budget && JSON.stringify(after) !== JSON.stringify(before)) {
+        const answers = await runBatch(first, ...rest, readSpending(groupId));
+        const now = byMonth(answers.at(-1) as Awaited<ReturnType<typeof readSpending>>);
+        budget = budgetNews(row, { after, before, now }, today().slice(0, 7));
+      } else if (first) await runBatch(first, ...rest);
     }
     return {
       notices: noticesOf({
         actor: user,
+        budget,
         group: row,
         members: [...members.values()],
         news: state.news,

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { FREQUENCIES, SPLIT_MODES } from "@/db/schema";
 
+import { BUDGET_PERIODS } from "./budget";
+
 /** The JSON contract of `POST /api/v1/ops`. The Android app sends the same shapes. */
 
 const MAX_AMOUNT = 1e13;
@@ -55,6 +57,15 @@ const op = z.discriminatedUnion("type", [
     type: z.literal("group.create"),
   }),
   z.object({
+    budget: z
+      .object({ amount: units.min(1), period: z.enum(BUDGET_PERIODS) })
+      .nullable()
+      .optional(),
+    /** How new expenses start out. Null goes back to equal between everyone. */
+    defaultSplit: z
+      .object({ mode: z.enum(["equal", "percent", "shares"]), weights: amounts })
+      .nullable()
+      .optional(),
     name: name.optional(),
     simplify: z.boolean().optional(),
     type: z.literal("group.update"),
@@ -67,6 +78,8 @@ const op = z.discriminatedUnion("type", [
   z.object({ id, type: z.literal("member.invite"), userId: userId.nullable() }),
   z.object({ id, name, type: z.literal("member.update") }),
   z.object({ id, type: z.literal("member.remove") }),
+  /** Stops this person's own notifications from the group, apart from reminders to pay. */
+  z.object({ muted: z.boolean(), type: z.literal("group.mute") }),
   z.object({ base, data: expenseData, id: expenseId, type: z.literal("expense.put") }),
   z.object({ base, id: expenseId, type: z.literal("expense.delete") }),
   /** Brings back one that was deleted, as it was. */

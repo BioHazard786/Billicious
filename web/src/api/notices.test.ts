@@ -6,11 +6,11 @@ import { noticesOf, type News } from "./notices";
 
 const group = { currency: "INR", direct: false, id: "g", name: "Goa" };
 const members = [
-  { id: "a", leftAt: null, userId: "ali" },
-  { id: "s", leftAt: null, userId: "sara" },
-  { id: "o", leftAt: null, userId: null },
-  { id: "z", leftAt: 1, userId: "zoe" },
-  { id: "n", leftAt: null, userId: "nour" },
+  { id: "a", leftAt: null, muted: false, userId: "ali" },
+  { id: "s", leftAt: null, muted: false, userId: "sara" },
+  { id: "o", leftAt: null, muted: false, userId: null },
+  { id: "z", leftAt: 1, muted: false, userId: "zoe" },
+  { id: "n", leftAt: null, muted: false, userId: "nour" },
 ];
 const actor = { id: "ali", name: "Ali" };
 const row = (extra: Partial<ExpenseRow> = {}) =>
@@ -81,6 +81,17 @@ test("a comment reaches whoever has a share, added it or commented before", () =
     nour: "Ali on “Dinner”: Was this lunch?",
     sara: "Ali on “Dinner”: Was this lunch?",
   });
+});
+
+test("a muted group stays quiet, and a budget concerns everyone else", () => {
+  const news: News[] = [{ row: row(), what: "added" }];
+  const quiet = members.map((person) => ({ ...person, muted: person.id === "s" }));
+  expect(noticesOf({ actor, group, members: quiet, news }).size).toBe(0);
+  const told = noticesOf({ actor, budget: "Used up.", group, members, news });
+  expect([...told].map(([id, { body, url }]) => [id, body, url])).toEqual([
+    ["sara", "Ali added “Dinner”. You owe ₹300. Used up.", "/groups/g/expenses/e"],
+    ["nour", "Used up.", "/groups/g/stats"],
+  ]);
 });
 
 test("an invite reaches someone who is not in the group", () => {

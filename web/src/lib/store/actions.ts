@@ -6,7 +6,7 @@ import { paymentData } from "@/lib/draft";
 import { keepUntilSent } from "@/lib/photos";
 
 import { paymentsFor, type FriendTotal } from "./friends";
-import type { Expense, Member, Recurring, Store } from "./store";
+import type { Expense, Group, Member, Recurring, Store } from "./store";
 
 const history = (store: Store, key: string) => {
   const now = Date.now();
@@ -35,6 +35,7 @@ const newPlace = (store: Store, groupId: string, id: string, person: NewPerson):
   invitedBy: person.userId ? store.user.id : null,
   invitedUserId: person.userId ?? null,
   leftAt: null,
+  muted: false,
   name: person.name,
   upiId: null,
   userId: null,
@@ -68,8 +69,10 @@ export const createGroup = async (
   ];
   await store.change(id, ops, () => {
     store.groups.insert({
+      budget: null,
       createdAt: Date.now(),
       currency,
+      defaultSplit: null,
       deletedAt: null,
       direct,
       id,
@@ -79,6 +82,7 @@ export const createGroup = async (
       ownerId: store.user.id,
       seq: 0,
       simplify: true,
+      viewToken: null,
     });
     store.members.insert([
       {
@@ -95,10 +99,18 @@ export const createGroup = async (
 export const updateGroup = (
   store: Store,
   id: string,
-  change: { name?: string; simplify?: boolean },
+  change: Partial<Pick<Group, "budget" | "defaultSplit" | "name" | "simplify">>,
 ) =>
   store.change(id, [{ ...change, type: "group.update" }], () =>
     store.groups.update(id, (draft) => void Object.assign(draft, change)),
+  );
+
+/** Stops this person's notifications from a group. `memberId` is their own place in it. */
+export const muteGroup = (store: Store, groupId: string, memberId: string, muted: boolean) =>
+  store.change(groupId, [{ muted, type: "group.mute" }], () =>
+    store.members.update(memberId, (draft) => {
+      draft.muted = muted;
+    }),
   );
 
 const askFor = (store: Store, placeId: string, userId: string | null) =>

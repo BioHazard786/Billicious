@@ -10,6 +10,7 @@ import { Link, Outlet, createFileRoute, useChildMatches } from "@tanstack/react-
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import Split from "@/components/cats/split";
+import { useBudget } from "@/components/budget-bar";
 import { Segments } from "@/components/choices";
 import { DebtList } from "@/components/debt-list";
 import { ExpenseRow } from "@/components/expense-row";
@@ -82,6 +83,7 @@ const GroupHome = () => {
   const friend = group.direct ? friendIn(data) : undefined;
   const title = groupTitle(data);
   const params = { groupId: group.id };
+  const budget = useBudget();
 
   return (
     <PosterPage
@@ -131,6 +133,15 @@ const GroupHome = () => {
               <FitAmount className={balance === 0 ? "mt-10" : "mt-3"} size={7}>
                 {amount}
               </FitAmount>
+              {budget ? (
+                <Link
+                  className="mt-4 inline-block font-medium tabular-nums underline underline-offset-4"
+                  params={params}
+                  to="/groups/$groupId/stats"
+                >
+                  Budget: {budget.text}
+                </Link>
+              ) : null}
             </header>
             <div className="grid auto-cols-fr grid-flow-col">
               <Link className={ACTION} params={params} to="/groups/$groupId/add">

@@ -10,7 +10,7 @@ import {
   UserPlusIcon,
 } from "@phosphor-icons/react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ActionRow, actionRow } from "@/components/action-row";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -23,15 +23,20 @@ import { BackBar, Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { describeError } from "@/lib/api";
+import type { Budget } from "@/lib/budget";
+import { useConfig } from "@/lib/config";
 import { exportCsv } from "@/lib/csv";
-import { formatMoney } from "@/lib/money/format";
+import { currencyDigits, formatMoney } from "@/lib/money/format";
+import { parseUnits, unitsToText } from "@/lib/money/parse";
 import { shareInvite } from "@/lib/share";
 import { showDate } from "@/lib/show-date";
-import { deleteRule, renameMember, updateGroup } from "@/lib/store/actions";
+import { deleteRule, muteGroup, renameMember, updateGroup } from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +90,80 @@ const InlineName = ({
   />
 );
 
+/** Saves when you leave it, press Enter or pick another period. Empty means no budget. */
+const BudgetField = ({
+  budget,
+  currency,
+  onSave,
+}: {
+  budget: Budget | null;
+  currency: string;
+  onSave: (budget: Budget | null) => void;
+}) => {
+  const digits = currencyDigits(currency);
+  const saved = budget ? unitsToText(budget.amount, digits) : "";
+  const [text, setText] = useState(saved);
+  const [period, setPeriod] = useState<Budget["period"]>(budget?.period ?? "month");
+  // Shows a change from someone else. A new key would do too, but close the menu right after typing.
+  const [seen, setSeen] = useState(budget);
+  if (seen?.amount !== budget?.amount || seen?.period !== budget?.period) {
+    setSeen(budget);
+    setText(saved);
+    if (budget) setPeriod(budget.period);
+  }
+  const save = (next: Budget["period"]) => {
+    const amount = parseUnits(text, digits);
+    if (text.trim() !== "" && amount === null) {
+      setText(saved);
+      return;
+    }
+    const made = amount ? { amount, period: next } : null;
+    if (made?.amount !== budget?.amount || (made && made.period !== budget?.period)) onSave(made);
+  };
+
+  return (
+    <Field>
+      <div className="flex gap-2">
+        <InputGroup className="flex-1">
+          <InputGroupAddon>{currency}</InputGroupAddon>
+          <InputGroupInput
+            aria-describedby="budget-hint"
+            aria-label="Budget"
+            className="tabular-nums"
+            inputMode="decimal"
+            onBlur={() => save(period)}
+            onChange={(event) => setText(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+            placeholder="No budget"
+            value={text}
+          />
+        </InputGroup>
+        <NativeSelect
+          aria-label="Budget for"
+          className="w-36 shrink-0"
+          onChange={(event) => {
+            const next = event.currentTarget.value as Budget["period"];
+            setPeriod(next);
+            save(next);
+          }}
+          value={period}
+        >
+          <NativeSelectOption value="month">a month</NativeSelectOption>
+          <NativeSelectOption value="total">in total</NativeSelectOption>
+        </NativeSelect>
+      </div>
+      <FieldDescription id="budget-hint">
+        For the whole group. Everyone hears when 80% is spent, and when it’s used up.
+      </FieldDescription>
+    </Field>
+  );
+};
+
 function Settings() {
   const store = useStore();
+  const { push } = useConfig();
   const navigate = useNavigate();
   const { active, expenses, group, me, members, rules } = useCurrentGroup();
   const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId" });
@@ -108,6 +185,18 @@ function Settings() {
     link.download = `${group.name.replaceAll(/[^\p{L}\p{N}]+/gu, "-")}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const nameOf = (id: string) => (id === me.id ? "You" : (members.get(id)?.name ?? "Someone"));
+  const describeSplit = ({ mode, weights }: NonNullable<typeof group.defaultSplit>) => {
+    if (mode === "equal") return `Equally: ${Object.keys(weights).map(nameOf).join(", ")}`;
+    return Object.entries(weights)
+      .map(([id, part]) =>
+        mode === "percent"
+          ? `${nameOf(id)} ${unitsToText(part, 2)}%`
+          : `${nameOf(id)} ${unitsToText(part, 2)}`,
+      )
+      .join(", ");
   };
 
   const removeMember = (id: string) => store.changeNow(group.id, [{ id, type: "member.remove" }]);
@@ -250,6 +339,50 @@ function Settings() {
           </Field>
         </Section>
       )}
+
+      <Section title="Budget">
+        <BudgetField
+          budget={group.budget}
+          currency={group.currency}
+          onSave={(budget) => void updateGroup(store, group.id, { budget }).catch(fail)}
+        />
+      </Section>
+
+      {group.defaultSplit ? (
+        <Section title="Usual split">
+          <div className="flex items-center gap-4 rounded-3xl bg-card p-4">
+            <p className="min-w-0 flex-1 break-words">{describeSplit(group.defaultSplit)}</p>
+            <Button
+              onClick={() => void updateGroup(store, group.id, { defaultSplit: null }).catch(fail)}
+              size="sm"
+              variant="secondary"
+            >
+              Clear
+            </Button>
+          </div>
+        </Section>
+      ) : null}
+
+      {push ? (
+        <Section title="Notifications">
+          <Field className="rounded-3xl bg-card p-4" orientation="horizontal">
+            <FieldContent>
+              <FieldLabel className="text-base font-semibold" htmlFor="mute">
+                Mute {group.direct ? "this tab" : "this group"}
+              </FieldLabel>
+              <FieldDescription id="mute-hint">
+                Only for you, and nobody is told. Reminders to pay still arrive.
+              </FieldDescription>
+            </FieldContent>
+            <Switch
+              aria-describedby="mute-hint"
+              checked={me.muted}
+              id="mute"
+              onCheckedChange={(muted) => void muteGroup(store, group.id, me.id, muted).catch(fail)}
+            />
+          </Field>
+        </Section>
+      ) : null}
 
       {rules.length > 0 ? (
         <Section title="Repeating">

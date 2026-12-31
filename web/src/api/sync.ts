@@ -33,6 +33,8 @@ export const pull = async (userId: string, cursors: Record<string, number>) => {
       .select({
         ...getTableColumns(member),
         image: pictureOf(user),
+        // Nobody else's business.
+        muted: sql`${member.muted} AND ${member.userId} IS ${userId}`.mapWith(Boolean),
         name: sql<string>`coalesce(${user.name}, ${member.name})`,
         // Only while they are in the group with you.
         upiId: sql<string | null>`CASE WHEN ${member.leftAt} IS NULL THEN ${user.upiId} END`,
