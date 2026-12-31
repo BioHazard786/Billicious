@@ -6,6 +6,7 @@ import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 export default defineConfig({
   worker: {
     name: "billicious",
+    domains: ["billicious.zaidbox.com"],
     compatibilityDate: "2026-12-01",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,

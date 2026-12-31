@@ -6,7 +6,7 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), Bun 1
 
 Use a domain on your Cloudflare account, or the free `billicious.<your-subdomain>.workers.dev`. The dashboard shows your subdomain under Workers & Pages.
 
-Passkeys only work on the address they were made for, so decide now rather than later. For your own domain, add `domains: ["split.example.com"],` below `name` in `web/cloudflare.config.ts`.
+Passkeys only work on the address they were made for, so decide now rather than later. `web/cloudflare.config.ts` holds the address of the original site under `domains`. Put yours there, such as `domains: ["split.example.com"],`, or delete the line for the free address.
 
 ## 2. Make the database
 
@@ -18,7 +18,7 @@ bunx cf auth login
 bunx cf d1 create --name billicious
 ```
 
-Put the ID it prints in `web/package.json`, under `config.d1`. Then create the tables:
+Put the ID it prints in `web/package.json`, under `config.d1`, in place of the one that is there. Then create the tables:
 
 ```bash
 bun run db:migrate:remote
