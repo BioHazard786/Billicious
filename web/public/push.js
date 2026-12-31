@@ -3,7 +3,7 @@ self.addEventListener("push", (event) => {
   const { body, tag, title, url } = event.data.json();
   event.waitUntil(
     self.registration.showNotification(title, {
-      badge: "/icon-192.png",
+      badge: "/badge.png",
       body,
       data: { url },
       icon: "/icon-192.png",

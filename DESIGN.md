@@ -48,7 +48,7 @@ Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of the
 ## Patterns
 
 - **Frosted:** only what floats over the page (`frosted`): the phone's navigation bar and the save bar of the expense form. What scrolls behind shows through, blurred. Never on cards, receipts or lists.
-- **Navigation:** a floating bar with a pill behind the current tab and a separate round plus button. From 768px it becomes a sidebar with Add, the same four tabs, Spending, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
+- **Navigation:** a floating bar with a pill behind the current tab and a separate round plus button. Your own face stands for Account, with a ring when you're there. From 768px it becomes a sidebar with Add, the same four tabs, Spending, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
 - **Page or overlay:** something you glance at or finish in one go lies over the page (`Overlay`): an expense, quick add, settling up, a new group, a new friend. Something you work in or read at length is a page: the full expense form, spending, group settings, import, a repeating expense. When in doubt, a page.
 - **Pages below a group:** a narrow column under `BackBar`, with an arrow to go back or a cross to leave a form. The sidebar stays. On phones a form hides the navigation bar, so only its own save bar floats.
 - **Overlays:** on phones a drawer that can be swiped away, on wider screens a 512px sheet at the right, or a dialog for something small (quick add, new group, new friend). Each has its own address, takes one step in the history, and closes back to where you were. Once something is typed, only the cross closes it, never a slip. `OverlayBar` is its top: title, actions, cross, and an arrow when it was opened from another overlay.
@@ -108,7 +108,7 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 
 | Cat | When |
 |---|---|
-| `mascot`, `logo` | app icon, header |
+| `logo` | header |
 | `split` | sign-in, first expense |
 | `cash` | you're owed, payment recorded |
 | `thinking` | you owe, AI at work, Quick add still needs something |
@@ -131,6 +131,18 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `stop` | no access, dead invite or view-only link |
 | `404` | page not found |
 
+## App icon
+
+The B of the logo in `forest` on `lime`, in `web/public/icon.svg`. One shape and no words, so it can still be read at 16px. The PNGs are full squares without transparency, because phones cut the corners themselves. The B stays within the middle 80%, so Android can cut a circle. After changing it, from `web/public/`:
+
+```sh
+for f in icon-192:192 icon-512:512 apple-touch-icon:180; do
+  magick -density 300 -background '#9fe870' icon.svg -flatten -resize ${f#*:} -alpha off -strip -depth 8 PNG24:${f%:*}.png
+done
+```
+
+`badge.png` is the same B in white on nothing, for Android's status bar, which only uses the shape.
+
 ## Words
 
 Plain and short, sentence case. Buttons say what happens: "Add expense", "Settle up". Errors say what went wrong and what to do next. Headlines may be playful; anything about money is literal.
@@ -141,7 +153,7 @@ A page with nothing to show yet has `Loader`: Billi's face in dots, with a wave 
 
 ## Motion
 
-Besides the loader, only in answer to a tap: a round button presses in, a drawer slides up or a sheet slides in, the receipt of a saved payment slides in. Respect the reduced-motion setting.
+Besides the loader, only in answer to a tap: a round button presses in, a drawer slides up or a sheet slides in, the receipt of a saved payment slides in. A deleted expense or payment turns to dust from left to right (`web/src/lib/snap.ts`). That is for deleting alone, so it stays special. Respect the reduced-motion setting.
 
 ## Not ours
 
