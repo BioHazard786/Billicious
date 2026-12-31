@@ -2,7 +2,7 @@ import { mcp } from "@better-auth/mcp";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer, jwt, username } from "better-auth/plugins";
+import { bearer, jwt, lastLoginMethod, username } from "better-auth/plugins";
 import { z } from "zod";
 
 // Relative, because the auth CLI cannot resolve "@/".
@@ -24,6 +24,8 @@ interface AuthConfig {
 }
 
 const DAY = 60 * 60 * 24;
+/** 400 days is the longest browsers keep a cookie. */
+const LONGEST = DAY * 400;
 
 /** The address AI assistants connect to. Their access tokens are only valid for it. */
 export const mcpUrl = (baseURL: string) => `${baseURL}/api/mcp`;
@@ -55,6 +57,8 @@ export const createAuth = (config: AuthConfig) =>
       // The Android app sends its session as a bearer token instead of a cookie.
       bearer(),
       username({ displayUsername: false, maxUsernameLength: USERNAME_MAX }),
+      // Only a cookie with "email", "google" or "passkey" in it, for the sign-in page.
+      lastLoginMethod({ maxAge: LONGEST }),
       jwt({ disableSettingJwtHeader: true }),
       // Lets Claude, ChatGPT and others register themselves. They get nothing until someone signs in
       // and approves them on the consent page, and then only what that person can see.
@@ -73,8 +77,8 @@ export const createAuth = (config: AuthConfig) =>
     // Off by default on Workers, which never set NODE_ENV. Without it, passwords can be guessed freely.
     rateLimit: { enabled: true, storage: "database" },
     secret: config.secret,
-    // 400 days is the longest browsers keep a cookie; each day of use renews it.
-    session: { expiresIn: DAY * 400, updateAge: DAY },
+    // Each day of use renews it.
+    session: { expiresIn: LONGEST, updateAge: DAY },
     socialProviders: config.google
       ? {
           google: {

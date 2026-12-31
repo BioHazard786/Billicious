@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import Logo from "@/components/cats/logo";
 import Split from "@/components/cats/split";
+import { LastUsed } from "@/components/last-used";
 import { ReceiptWithCat } from "@/components/receipt";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import { useConfig } from "@/lib/config";
 import { renewPush } from "@/lib/push";
 import { safePath } from "@/lib/safe-path";
 import { forgetUser, rememberUser } from "@/lib/session";
+import { useLastMethod } from "@/lib/sign-in-method";
 
 export const Route = createFileRoute("/login")({
   component: Login,
@@ -58,6 +60,8 @@ function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const { google } = useConfig();
+  const lastMethod = useLastMethod();
+  const last = isNew ? null : lastMethod;
   const [failure, setFailure] = useState(
     search.error ? (GOOGLE_ERRORS[search.error] ?? "Google sign-in didn’t finish. Try again.") : "",
   );
@@ -105,6 +109,47 @@ function Login() {
     );
   };
 
+  const buttons = {
+    google: google ? (
+      <Button
+        className={last === "google" ? "relative mt-10" : undefined}
+        disabled={busy}
+        key="google"
+        onClick={() =>
+          run(() =>
+            authClient.signIn.social({
+              callbackURL: target,
+              errorCallbackURL: "/login",
+              provider: "google",
+            }),
+          )
+        }
+        size="lg"
+        variant={last === "google" ? "default" : "secondary"}
+      >
+        {last === "google" ? <LastUsed /> : null}
+        <GoogleLogoIcon data-icon="inline-start" weight="bold" />
+        Continue with Google
+      </Button>
+    ) : null,
+    passkey: isNew ? null : (
+      <Button
+        className={last === "passkey" ? "relative mt-10" : undefined}
+        disabled={busy}
+        key="passkey"
+        onClick={() => run(() => authClient.signIn.passkey({ autoFill: false }))}
+        size="lg"
+        variant={last === "passkey" ? "default" : "secondary"}
+      >
+        {last === "passkey" ? <LastUsed /> : null}
+        <FingerprintIcon data-icon="inline-start" weight="bold" />
+        Use a passkey
+      </Button>
+    ),
+  };
+  const first = last === "google" || last === "passkey" ? buttons[last] : null;
+  const others = Object.values(buttons).filter((button) => button && button !== first);
+
   return (
     <div className="min-h-dvh overflow-hidden bg-lime text-forest">
       <div className="mx-auto grid min-h-dvh max-w-6xl content-start gap-x-16 px-4 pt-6 pb-10 sm:px-10 lg:grid-cols-[1fr_28rem] lg:content-center lg:items-center">
@@ -128,6 +173,12 @@ function Login() {
 
               <form onSubmit={submit}>
                 <FieldGroup>
+                  {first ? (
+                    <>
+                      {first}
+                      <FieldSeparator>or</FieldSeparator>
+                    </>
+                  ) : null}
                   {isNew ? (
                     <Field>
                       <FieldLabel htmlFor="name">Your name</FieldLabel>
@@ -197,42 +248,20 @@ function Login() {
                       </FieldDescription>
                     ) : null}
                   </Field>
-                  <Button disabled={busy} size="lg" type="submit">
+                  <Button
+                    className={last === "email" ? "relative mt-10" : undefined}
+                    disabled={busy}
+                    size="lg"
+                    type="submit"
+                    variant={first ? "secondary" : "default"}
+                  >
+                    {last === "email" ? <LastUsed /> : null}
                     {busy ? <Spinner data-icon="inline-start" /> : null}
                     {isNew ? "Create account" : "Sign in"}
                   </Button>
 
-                  {google || !isNew ? <FieldSeparator>or</FieldSeparator> : null}
-                  {google ? (
-                    <Button
-                      disabled={busy}
-                      onClick={() =>
-                        run(() =>
-                          authClient.signIn.social({
-                            callbackURL: target,
-                            errorCallbackURL: "/login",
-                            provider: "google",
-                          }),
-                        )
-                      }
-                      size="lg"
-                      variant="secondary"
-                    >
-                      <GoogleLogoIcon data-icon="inline-start" weight="bold" />
-                      Continue with Google
-                    </Button>
-                  ) : null}
-                  {isNew ? null : (
-                    <Button
-                      disabled={busy}
-                      onClick={() => run(() => authClient.signIn.passkey({ autoFill: false }))}
-                      size="lg"
-                      variant="secondary"
-                    >
-                      <FingerprintIcon data-icon="inline-start" weight="bold" />
-                      Use a passkey
-                    </Button>
-                  )}
+                  {others.length > 0 ? <FieldSeparator>or</FieldSeparator> : null}
+                  {others}
                 </FieldGroup>
               </form>
 
