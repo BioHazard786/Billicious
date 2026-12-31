@@ -12,6 +12,7 @@ import { GroupPicker } from "@/components/group-picker";
 import { InvitePeople } from "@/components/invite-people";
 import { NewGroup } from "@/components/new-group";
 import { Overlay } from "@/components/overlay";
+import { Recap } from "@/components/recap";
 import { UpiForm, UsernameForm } from "@/components/profile-form";
 import { StatusBanner } from "@/components/status-banner";
 import { useStore } from "@/lib/store/hooks";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_app/_tabs")({
   validateSearch: z.object({
     expense: z.string().optional().catch(undefined),
     open: z
-      .enum(["add", "deleted", "friend", "group", "invite", "upi", "username"])
+      .enum(["add", "deleted", "friend", "group", "invite", "recap", "upi", "username"])
       .optional()
       .catch(undefined),
     /** With `open: "invite"`: whose place it is for. */
@@ -48,6 +49,10 @@ function Tabs() {
           ) : open === "deleted" ? (
             <GroupGate id={groupId}>
               <DeletedExpenses />
+            </GroupGate>
+          ) : open === "recap" ? (
+            <GroupGate id={groupId}>
+              <Recap />
             </GroupGate>
           ) : open === "invite" ? (
             <GroupGate id={groupId}>

@@ -77,6 +77,21 @@ function Settle() {
           <Button className="mt-5 w-full" onClick={close} size="lg">
             Done
           </Button>
+          {isEven ? (
+            <Link
+              className={buttonVariants({
+                className: "mt-3 w-full",
+                size: "lg",
+                variant: "secondary",
+              })}
+              params={{ groupId: group.id }}
+              replace
+              search={{ open: "recap" }}
+              to="/groups/$groupId"
+            >
+              Share a recap
+            </Link>
+          ) : null}
         </ReceiptWithCat>
       </div>
     );

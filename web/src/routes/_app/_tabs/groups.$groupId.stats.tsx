@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ShareNetworkIcon } from "@phosphor-icons/react";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import {
   Bar,
@@ -17,6 +18,7 @@ import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
 import { useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
+import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -256,6 +258,18 @@ function Stats() {
               </p>
             ) : null}
           </section>
+          <Link
+            className={buttonVariants({
+              className: "mt-8 w-full",
+              size: "lg",
+              variant: "secondary",
+            })}
+            search={(now) => ({ ...now, open: "recap" })}
+            to="."
+          >
+            <ShareNetworkIcon data-icon="inline-start" weight="bold" />
+            Share a recap
+          </Link>
         </>
       )}
     </Page>

@@ -36,7 +36,7 @@ import { useConfig } from "@/lib/config";
 import { exportCsv } from "@/lib/csv";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
-import { shareInvite, shareView } from "@/lib/share";
+import { saveFile, shareInvite, shareView } from "@/lib/share";
 import { showDate } from "@/lib/show-date";
 import { deleteRule, muteGroup, renameMember, updateGroup } from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";
@@ -178,16 +178,11 @@ function Settings() {
   const params = { groupId: group.id };
   const fail = (error: unknown) => toast.add({ title: describeError(error), type: "error" });
 
-  const download = () => {
-    const url = URL.createObjectURL(
+  const download = () =>
+    saveFile(
       new Blob([`\uFEFF${exportCsv(expenses, [...members.values()])}`], { type: "text/csv" }),
+      `${group.name.replaceAll(/[^\p{L}\p{N}]+/gu, "-")}.csv`,
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${group.name.replaceAll(/[^\p{L}\p{N}]+/gu, "-")}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
 
   const nameOf = (id: string) => (id === me.id ? "You" : (members.get(id)?.name ?? "Someone"));
   const describeSplit = ({ mode, weights }: NonNullable<typeof group.defaultSplit>) => {

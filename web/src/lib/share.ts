@@ -37,3 +37,24 @@ export const shareView = (token: string, name: string) => {
 
 export const shareReminder = (text: string, url: string) =>
   share({ text, url }, `${text} ${url}`, "Message copied. Send it to them.");
+
+export const canShareFile = (file: File) =>
+  matchMedia("(pointer: coarse)").matches && Boolean(navigator.canShare?.({ files: [file] }));
+
+export const shareFile = async (file: File) => {
+  try {
+    await navigator.share({ files: [file] });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return;
+    saveFile(file, file.name);
+  }
+};
+
+export const saveFile = (file: Blob, name: string) => {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
