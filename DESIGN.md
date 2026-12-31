@@ -78,7 +78,7 @@ Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of the
 - **Refund:** the expense form with "Refund" chosen: "Money went to" instead of "Paid by". In lists it says who got how much back.
 - **Budget:** a striped lime ring on a `forest` block on Spending, open at the bottom, with Billi inside: asleep below half, cool below 80%, a grimace above. What is left and what was spent stand beside it in words. The ring has no other color: the words say when it's over. One line on the group's poster.
 - **View-only page:** no buttons except "Get Billicious", on a lime card with a cat.
-- **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, three facts on a receipt, and a cat with a white coat at the bottom right. "Hide amounts" puts the number of expenses in its place.
+- **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, and a receipt with three facts, their icons and logos, and a bar of where the money went. A white cat sips on top of it. Below is the group photo: everyone is a cat with their name, a coat of their own and the mood of their balance, ten at most. "Hide amounts" puts the number of expenses in place of the big one, and the words never say who owes.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
 - **Adding an expense:** the line above the button says what it does to you: "You lend ₹1,800".
 - **Other currencies:** never added to the big amount. A pill below it says what and where: "You also owe €50 in Berlin weekend".
@@ -113,7 +113,11 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `no-content` | nothing yet on Home and in Activity |
 | `waving` | no friends yet |
 | `sipping` | nothing spent yet |
-| `waving`, `cheering`, `peeking` | together on the New group card; `waving` on the view-only page, `cheering` on a recap |
+| `waving`, `cheering`, `peeking` | together on the New group card; `waving` on the view-only page |
+| `cool`, `thrilled`, `waving` | in a recap's photo: is owed |
+| `pleading`, `grimacing` | in a recap's photo: owes |
+| `resting`, `sipping` | in a recap's photo: even; `sipping` also on its receipt |
+| `waving`, `cheering`, `thrilled`, `cool` | in a recap's photo, with confetti: all settled |
 | `cool`, `grimacing`, `resting` | on a group's card: you're owed, you owe, settled |
 | `thrilled`, `pleading` | on a payment: to you, by you |
 | `sleeping`, `cool`, `grimacing` | in the budget ring: plenty left, going well, nearly gone or over |
