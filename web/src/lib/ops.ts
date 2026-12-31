@@ -20,6 +20,9 @@ const expenseId = z
   .string()
   .regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(:\d{4}-\d\d-\d\d)?$/);
 
+export const MAX_CATEGORY_NAME = 40;
+const categoryId = z.string().regex(/^own-[a-z0-9]{12}$/);
+
 const money = z.object({
   amount: units.min(1),
   category: z.string().min(1).max(30),
@@ -72,6 +75,19 @@ const op = z.discriminatedUnion("type", [
     simplify: z.boolean().optional(),
     type: z.literal("group.update"),
   }),
+  /** Adds a category to the group, or changes one it made. Every member may. */
+  z.object({
+    color: z.string().regex(/^#[0-9a-f]{6}$/),
+    /** A name in `categories.svg`, but never a company's logo. */
+    icon: z.string().regex(/^(?!brand-|.*-logo$)[a-z][a-z0-9-]{1,39}$/),
+    id: categoryId,
+    name: z.string().trim().min(1).max(MAX_CATEGORY_NAME),
+    /** The main category it is part of, or null for a new main one. Never changes afterwards. */
+    parent: z.string().min(1).max(30).nullable(),
+    type: z.literal("category.put"),
+  }),
+  /** Takes it out of the picker. Expenses keep it. */
+  z.object({ id: categoryId, type: z.literal("category.remove") }),
   z.object({ type: z.literal("group.delete") }),
   z.object({ type: z.literal("group.resetInvite") }),
   /** Makes the link that lets anyone look, or stops it for good. */

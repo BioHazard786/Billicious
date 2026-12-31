@@ -2,6 +2,7 @@ import type { ExpenseData, Op, RecurringData } from "@/lib/ops";
 
 import type { Rejected } from "@/lib/store/rejected";
 import { api } from "@/lib/api";
+import { putOwn, type OwnCategory } from "@/lib/categories";
 import { paymentData } from "@/lib/draft";
 import { keepUntilSent } from "@/lib/photos";
 
@@ -104,6 +105,22 @@ export const updateGroup = (
 ) =>
   store.change(id, [{ ...change, type: "group.update" }], () =>
     store.groups.update(id, (draft) => void Object.assign(draft, change)),
+  );
+
+/** Adds a category to a group, or changes one it made. Ask `putOwn` first whether that works. */
+export const saveCategory = (store: Store, group: Group, category: Omit<OwnCategory, "hidden">) =>
+  store.change(group.id, [{ ...category, type: "category.put" }], () =>
+    store.groups.update(group.id, (draft) => {
+      [draft.categories] = putOwn(group.categories, category);
+    }),
+  );
+
+/** Only takes it out of the picker, because expenses may have it. */
+export const removeCategory = (store: Store, groupId: string, id: string) =>
+  store.change(groupId, [{ id, type: "category.remove" }], () =>
+    store.groups.update(groupId, (draft) => {
+      for (const one of draft.categories) if (one.id === id) one.hidden = true;
+    }),
   );
 
 /** Stops this person's notifications from a group. `memberId` is their own place in it. */

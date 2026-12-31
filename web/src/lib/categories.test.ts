@@ -11,6 +11,7 @@ import {
   placeName,
   placeNamed,
   placeOf,
+  putOwn,
   type OwnCategory,
 } from "@/lib/categories";
 
@@ -119,6 +120,32 @@ test("a group's own categories, also once they are removed", () => {
     expect(placeNamed("The band › Amps", all)).toEqual(second);
   }
   expect(placeNamed("Dining out", own)).toBeNull();
+});
+
+test("one can be added, changed and brought back, but not twice or in the wrong place", () => {
+  const add = (change: Partial<OwnCategory>, list = own) =>
+    putOwn(list, { ...mess, id: "own-dddddddddddd", name: "Mess 2", ...change });
+  expect(add({})[0]).toHaveLength(4);
+  for (const wrong of [
+    { name: "hostel MESS" },
+    { name: "Swiggy" },
+    { name: "Groceries", parent: null },
+    { parent: "nonsense" },
+    // Only two levels.
+    { parent: mess.id },
+  ]) {
+    expect([add(wrong)[0], typeof add(wrong)[1]]).toEqual([own, "string"]);
+  }
+  const removed = [{ ...mess, hidden: true }, band];
+  expect(add({ parent: "food" }, removed)[1]).toBeNull();
+  // Its place stays, whatever is asked for.
+  expect(putOwn(removed, { ...mess, name: "Canteen", parent: "home" })[0][0]).toEqual({
+    ...mess,
+    name: "Canteen",
+  });
+  const full = Array.from({ length: 50 }, (_, at) => ({ ...mess, id: `own-${at}`, name: `${at}` }));
+  expect(add({}, full)[1]).toContain("more categories");
+  expect(add({}, [{ ...full[0]!, hidden: true }, ...full.slice(1)])[1]).toBeNull();
 });
 
 test("a title goes where it went last time in this group", () => {

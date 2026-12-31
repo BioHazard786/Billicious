@@ -949,6 +949,63 @@ await check("an app that knows no subcategories doesn't lose them", async () => 
   assert.equal(await put({ category: "travel" }), null);
 });
 
+await check("a group's own categories: everyone adds, nothing gets lost", async () => {
+  const { bill, id } = await shared();
+  const own = (name: string, change: object = {}) =>
+    ({
+      color: "#a9bbf5",
+      icon: "bowl-food",
+      id: `own-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+      name,
+      parent: "food",
+      type: "category.put",
+      ...change,
+    }) as Op & { id: string };
+  const listed = async (who: typeof ali) =>
+    (await who.sync()).groups.find((group) => group.id === id)?.categories ?? [];
+
+  const [mess, band] = [own("Hostel mess"), own("The band", { parent: null })];
+  const both = await Promise.all([ali.ops(id, [mess]), sara.ops(id, [band])]);
+  assert.deepEqual(
+    both.map(({ status }) => status),
+    [200, 200],
+  );
+  assert.deepEqual((await listed(sara)).map(({ name }) => name).toSorted(), [
+    "Hostel mess",
+    "The band",
+  ]);
+  assert.equal((await outsider.ops(id, [own("Mine")])).status, 404);
+  for (const wrong of [
+    own("Hostel mess"),
+    own("Deep", { parent: mess.id }),
+    own("Logo", { icon: "brand-swiggy" }),
+    own("Paint", { color: "red" }),
+    own("Key", { id: "food" }),
+  ]) {
+    assert.ok((await ali.ops(id, [wrong])).status >= 400, JSON.stringify(wrong));
+  }
+
+  const expenseId = crypto.randomUUID();
+  const data = { ...bill("Thursday"), category: "food", sub: mess.id };
+  const ops: Op[] = [
+    { base: null, data, id: expenseId, type: "expense.put" },
+    { on: true, type: "group.view" },
+  ];
+  assert.equal((await ali.ops(id, ops)).status, 200);
+  assert.equal((await sara.ops(id, [{ id: mess.id, type: "category.remove" }])).status, 200);
+  assert.equal((await listed(ali)).find((one) => one.id === mess.id)?.hidden, true);
+  // Still named on the page for people without an account, but without its ID.
+  const token = (await ali.sync()).groups.find((group) => group.id === id)?.viewToken;
+  const text = await (await fetch(`${BASE}/api/v1/view/${token}`)).text();
+  assert.equal(JSON.parse(text).expenses[0].look.label, "Hostel mess");
+  assert.ok(!text.includes("own-"));
+
+  const many = Array.from({ length: 49 }, (_, at) => own(`Own ${at}`));
+  assert.equal((await ali.ops(id, many.slice(0, 25))).status, 200);
+  assert.equal((await ali.ops(id, many.slice(25))).status, 200);
+  assert.equal((await ali.ops(id, [own("One more")])).status, 422);
+});
+
 await check("a usual split, a budget and muting, which nobody else can see", async () => {
   const { bill, id, place } = await shared();
   const { groups, members } = await ali.sync();

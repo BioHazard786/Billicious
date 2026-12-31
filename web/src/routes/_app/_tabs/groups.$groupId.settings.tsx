@@ -4,6 +4,7 @@ import {
   DownloadSimpleIcon,
   EyeIcon,
   EyeSlashIcon,
+  PlusIcon,
   ShareNetworkIcon,
   SignOutIcon,
   TrashIcon,
@@ -18,9 +19,10 @@ import { ActionRow, actionRow } from "@/components/action-row";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
 import { CategoryCircle } from "@/components/category-circle";
+import { CategoryForm } from "@/components/category-form";
 import { useCurrentGroup } from "@/components/group-context";
 import { AddPeople, placeStatus } from "@/components/invite-people";
-import { useLeave } from "@/components/overlay";
+import { OverlayBar, OverlayFrame, useClose, useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -30,7 +32,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
-import { lookOf } from "@/lib/categories";
+import { lookOf, type OwnCategory } from "@/lib/categories";
 import { describeError } from "@/lib/api";
 import type { Budget } from "@/lib/budget";
 import { useConfig } from "@/lib/config";
@@ -39,7 +41,13 @@ import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
 import { saveFile, shareInvite, shareView } from "@/lib/share";
 import { showDate } from "@/lib/show-date";
-import { deleteRule, muteGroup, renameMember, updateGroup } from "@/lib/store/actions";
+import {
+  deleteRule,
+  muteGroup,
+  removeCategory,
+  renameMember,
+  updateGroup,
+} from "@/lib/store/actions";
 import { isWaiting, useStore } from "@/lib/store/hooks";
 import { cn } from "@/lib/utils";
 
@@ -161,6 +169,76 @@ const BudgetField = ({
         For the whole group. Everyone hears when 80% is spent, and when it’s used up.
       </FieldDescription>
     </Field>
+  );
+};
+
+const EditCategory = ({ before }: { before?: OwnCategory }) => {
+  const close = useClose();
+  return (
+    <>
+      <OverlayBar title={before ? "Edit category" : "New category"} />
+      <CategoryForm before={before} onSaved={close} />
+    </>
+  );
+};
+
+/** The categories this group made. Everyone in it may change them. */
+const OwnCategories = () => {
+  const store = useStore();
+  const { group } = useCurrentGroup();
+  const [open, setOpen] = useState<OwnCategory | "new" | null>(null);
+
+  return (
+    <Section title="Categories">
+      <ul>
+        {group.categories
+          .filter(({ hidden }) => !hidden)
+          .map((one) => (
+            <li className="flex items-center gap-2" key={one.id}>
+              <button
+                className="flex min-h-18 min-w-0 flex-1 items-center gap-4 rounded-2xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setOpen(one)}
+                type="button"
+              >
+                <CategoryCircle look={{ color: one.color, icon: one.icon, label: one.name }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{one.name}</span>
+                  {one.parent ? (
+                    <span className="block truncate text-sm text-muted-foreground">
+                      In {lookOf({ category: one.parent, sub: "" }, group.categories).label}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+              <ConfirmButton
+                action="Remove"
+                aria-label={`Remove ${one.name}`}
+                description="It can’t be picked any more. Expenses that have it keep it."
+                onConfirm={() => removeCategory(store, group.id, one.id)}
+                size="icon-sm"
+                title={`Remove “${one.name}”?`}
+                variant="ghost"
+              >
+                <TrashIcon />
+              </ConfirmButton>
+            </li>
+          ))}
+      </ul>
+      <div className="-mx-2">
+        <Button className={actionRow} onClick={() => setOpen("new")} variant="ghost">
+          <ActionRow
+            description="With a name, a color and an icon you pick. Everyone here can use it."
+            icon={PlusIcon}
+            title="New category"
+          />
+        </Button>
+      </div>
+      {open ? (
+        <OverlayFrame isSmall onClosed={() => setOpen(null)}>
+          <EditCategory before={open === "new" ? undefined : open} />
+        </OverlayFrame>
+      ) : null}
+    </Section>
   );
 };
 
@@ -398,6 +476,8 @@ function Settings() {
           onSave={(budget) => void updateGroup(store, group.id, { budget }).catch(fail)}
         />
       </Section>
+
+      <OwnCategories />
 
       {group.defaultSplit ? (
         <Section title="Usual split">

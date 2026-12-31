@@ -1,9 +1,11 @@
-import { DotsNineIcon } from "@phosphor-icons/react";
+import { DotsNineIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { CategoryCircle } from "@/components/category-circle";
+import { CategoryForm } from "@/components/category-form";
 import { useCurrentGroup } from "@/components/group-context";
 import { OverlayBar, OverlayFrame, useClose } from "@/components/overlay";
+import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -72,6 +74,21 @@ const Tile = ({
   </button>
 );
 
+const NewTile = ({ onClick }: { onClick: () => void }) => (
+  <li>
+    <button
+      className="group flex w-full flex-col items-center gap-1.5 text-center text-xs text-muted-foreground outline-none"
+      onClick={onClick}
+      type="button"
+    >
+      <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground group-focus-visible:outline-3 group-focus-visible:outline-ring/60">
+        <PlusIcon className="size-1/2" />
+      </span>
+      New category
+    </button>
+  </li>
+);
+
 const GRID = "grid grid-cols-4 gap-x-2 gap-y-4";
 
 const AllCategories = ({
@@ -86,19 +103,17 @@ const AllCategories = ({
   const close = useClose();
   const [search, setSearch] = useState("");
   const [inside, setInside] = useState<string | null>(null);
+  const [isMaking, setIsMaking] = useState(false);
 
   const mains = allMains(own);
   const main = mains.find(({ key }) => key === inside);
+  const pick = (place: Place) => {
+    onChange(place);
+    close();
+  };
   const tile = (look: Look, place: Place) => (
     <li key={`${place.category}/${place.sub}`}>
-      <Tile
-        isPicked={isSame(place, value)}
-        look={look}
-        onPick={() => {
-          onChange(place);
-          close();
-        }}
-      />
+      <Tile isPicked={isSame(place, value)} look={look} onPick={() => pick(place)} />
     </li>
   );
 
@@ -113,6 +128,14 @@ const AllCategories = ({
       ])
     : [];
 
+  if (isMaking) {
+    return (
+      <>
+        <OverlayBar onBack={() => setIsMaking(false)} title="New category" />
+        <CategoryForm name={search.trim()} onSaved={pick} parent={inside} />
+      </>
+    );
+  }
   if (main) {
     return (
       <>
@@ -120,6 +143,7 @@ const AllCategories = ({
         <ul className={cn(GRID, "px-5 pt-1 pb-8")}>
           {tile({ ...main, label: `Any ${main.label}` }, { category: main.key, sub: "" })}
           {subsOf(main.key, own).map((sub) => tile(sub, { category: main.key, sub: sub.key }))}
+          <NewTile onClick={() => setIsMaking(true)} />
         </ul>
       </>
     );
@@ -148,11 +172,18 @@ const AllCategories = ({
                 />
               </li>
             ))}
+            <NewTile onClick={() => setIsMaking(true)} />
           </ul>
         ) : found.length > 0 ? (
           <ul className={GRID}>{found}</ul>
         ) : (
-          <p className="text-muted-foreground">Nothing matches “{search.trim()}”.</p>
+          <div className="flex flex-col items-start gap-4">
+            <p className="text-muted-foreground">Nothing matches “{search.trim()}”.</p>
+            <Button onClick={() => setIsMaking(true)} type="button" variant="secondary">
+              <PlusIcon data-icon="inline-start" weight="bold" />
+              Make this category
+            </Button>
+          </div>
         )}
       </div>
     </>

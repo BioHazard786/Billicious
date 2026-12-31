@@ -15,6 +15,7 @@ import {
   type RecurringRow,
 } from "@/db/schema";
 import { budgetNews, spentByMonth } from "@/lib/budget";
+import { putOwn } from "@/lib/categories";
 import { addDays, today } from "@/lib/dates";
 import { balancesOf, type Amounts } from "@/lib/money/split";
 import type { MoneyData, Op, OpsRequest } from "@/lib/ops";
@@ -215,6 +216,17 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       if (Object.keys(changed).length === 0) return [];
       Object.assign(state.group, changed);
       return [db.update(group).set(changed).where(eq(group.id, groupId))];
+    }
+    case "category.put":
+    case "category.remove": {
+      const { categories } = state.group;
+      const [changed, problem] =
+        op.type === "category.put"
+          ? putOwn(categories, op)
+          : [categories.map((one) => (one.id === op.id ? { ...one, hidden: true } : one)), null];
+      if (problem) throw new ApiError("invalid", problem);
+      state.group.categories = changed;
+      return [db.update(group).set({ categories: changed }).where(eq(group.id, groupId))];
     }
     case "group.mute": {
       const mine = [...state.members.values()].find((person) => person.userId === user.id);

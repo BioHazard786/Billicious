@@ -680,6 +680,34 @@ export interface OwnCategory {
   parent: string | null;
 }
 
+/** Each group's, not counting removed ones. */
+const MOST_OWN = 50;
+/** With the removed ones, which are kept for the expenses that have them. */
+const MOST_EVER = 200;
+
+/** Adds one to a group's list, or changes it. The second value says why it can't. */
+export const putOwn = (
+  own: OwnCategory[],
+  { color, icon, id, name, parent }: Omit<OwnCategory, "hidden">,
+): [OwnCategory[], string | null] => {
+  const before = own.find((one) => one.id === id);
+  // Moving it would take it off the expenses that have it.
+  const made = { color, hidden: false, icon, id, name, parent: before ? before.parent : parent };
+  const others = own.filter((one) => one.id !== id);
+  const place = made.parent;
+  if (place !== null && !allMains(others).some(({ key }) => key === place)) {
+    return [own, "The category it belongs to isn’t there"];
+  }
+  const near = place === null ? allMains(others) : subsOf(place, others);
+  if (near.some(({ label }) => label.toLowerCase() === name.toLowerCase())) {
+    return [own, `“${name}” is already there`];
+  }
+  if (others.filter(({ hidden }) => !hidden).length >= MOST_OWN || others.length >= MOST_EVER) {
+    return [own, "This group can’t have more categories of its own"];
+  }
+  return [before ? own.map((one) => (one.id === id ? made : one)) : [...own, made], null];
+};
+
 /** `sub` is empty when only the main category was picked. */
 export interface Place {
   category: string;
@@ -905,6 +933,20 @@ export const inkOn = (color: string) => {
     : "#ffffff";
 };
 
+/** What a category of your own can be painted in. */
+export const PASTELS = [
+  { color: "#a9bbf5", name: "Blue" },
+  { color: "#a6dcf0", name: "Sky" },
+  { color: "#9fdcd0", name: "Mint" },
+  { color: "#b5df86", name: "Green" },
+  { color: "#f5d565", name: "Yellow" },
+  { color: "#ffc091", name: "Orange" },
+  { color: "#f5aaa3", name: "Red" },
+  { color: "#f0b6da", name: "Pink" },
+  { color: "#c9b8e8", name: "Purple" },
+  { color: "#d3d8cf", name: "Grey" },
+];
+
 /** Every icon in use, for the script that draws them into one file. */
 export const ICONS = [
   ...new Set(
@@ -914,3 +956,6 @@ export const ICONS = [
     ]),
   ),
 ].toSorted();
+
+/** Those for a category of your own. Logos belong to their companies. */
+export const OWN_ICONS = ICONS.filter((name) => !/^brand-|-logo$/.test(name));
