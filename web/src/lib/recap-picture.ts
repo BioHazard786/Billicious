@@ -213,7 +213,8 @@ export const drawRecap = async ({
   const paperWidth = inside + 80;
   const top = bigEnd + 200;
   const bottom = top + 45 + facts.length * row + bar;
-  const sitterSize = 185;
+  // She leans over the last digit, but only so far that it can still be read.
+  const sitterSize = 200 + bigSize * 0.18;
   drawCat(sitter, PAPER, WIDTH - EDGE - sitterSize / 2, top + 4, sitterSize);
   const room = inside - sitterSize - 30;
   const underSize = Math.min(42, Math.floor((42 * room) / widthOf(under, words(42))));
