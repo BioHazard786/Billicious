@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { fillFrom, parseReading, type ReadRequest } from "./reading";
-import { readReceiptByRules, readSentenceByRules } from "./rules";
+import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "./rules";
 
 const people = [
   { id: "z", name: "Zoya" },
@@ -106,6 +106,51 @@ test("a payment in a UPI app, or a bank's message about it", () => {
     const { amount, date, items, title } = fillFrom(reading, context);
     expect([title, Number(amount), date, items]).toEqual(["Swiggy", 1450, "2026-12-12", undefined]);
   }
+});
+
+test("what a scan really makes of a payment screenshot", () => {
+  // As read from real screenshots, with other names and numbers.
+  const conference =
+    "M\nTo City Conference\n8,550\npaper id - 1234. For NETCONF\nPay again\n20 Jul 2026, 10:03pm\nPunjab National Bank\n1234\nUPI transaction ID\n612345678901\nTO: CITY PROJECT AC\nFrom: Z OYA (Punjab National Bank)";
+  // The big amount got lost here, and the account's last digits must not take its place.
+  const momo =
+    "To Asha Momo shop\nmomo\nPay again\n30 Dec 2026,7:03pm\n Punjab National Bank\n1234\n Payment of Z120 completed\nReceiver's bank has confirmed\ndeposit of money to Asha Mom o shop's\nbank account\nUPI reference number\n612345678901";
+  const read = (text: string) =>
+    fillFrom(readReceiptByRules(ask("receipt", text)), {
+      ...context,
+      today: "2026-12-31",
+    });
+  expect(read(conference)).toMatchObject({
+    amount: "8550",
+    date: "2026-07-20",
+    title: "City Conference",
+  });
+  expect(read(momo)).toMatchObject({ amount: "120", date: "2026-12-30", title: "Asha Momo shop" });
+  expect(read(momo.replace("Payment of Z120", "Payment")).amount).toBeUndefined();
+  expect(read(conference.replace("8,550", "72,000.00")).amount).toBe("72000");
+  expect(read(conference.replace("8,550", "F 2,255.50")).amount).toBe("2255.50");
+  expect([conference, momo].map(isMoneyIn)).toEqual([false, false]);
+});
+
+test("money that came in is not an expense", () => {
+  const incoming = [
+    "Transaction Successful\n26 November 2026 at 10:33 AM\nReceived from\n******1234 7,000\nCredited to\nBHIM zoya@upi 7,000\nUTR:612345678901",
+    "BHIM - Bharat's Own Payments App\nReceived\nF110.00\nBanking Name\nKABIR\n30th Dec 26,\nCredited account\nPayment transferred from KABIR's account",
+    "Your A/c XX1234 is credited with Rs.500.00 on 12-12-26 by UPI Ref 612345678901",
+  ];
+  const outgoing = [
+    "ICICI Bank Acct XX123 debited for Rs 450.00 on 12-Dec-26; Swiggy credited. UPI:612345678901.",
+    "Dinner 2400 paid by Sara",
+    "CAFE\nTotal 315.00\nPayment received UPI 315.00",
+  ];
+  expect([...incoming, ...outgoing].map(isMoneyIn)).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
 });
 
 test("amounts with Indian grouping, and a date in words", () => {

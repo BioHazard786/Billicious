@@ -31,9 +31,9 @@ const currencyIn = (text: string) =>
 const pad = (part: string | number) => String(part).padStart(2, "0");
 
 const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
-/** "12 Dec 2026", "12-Dec-26", "12Dec26" and "Dec 12, 2026". */
+/** "12 Dec 2026", "30th Dec 26", "12-Dec-26", "12Dec26" and "Dec 12, 2026". */
 const NAMED_DATE = new RegExp(
-  String.raw`\b(\d{1,2})[\s-]*(${MONTHS})[a-z]*[\s,-]*(20\d\d|\d\d)\b|\b(${MONTHS})[a-z]*\s*(\d{1,2}),?\s*(20\d\d)\b`,
+  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*(${MONTHS})[a-z]*[\s,-]*(20\d\d|\d\d)\b(?!:)|\b(${MONTHS})[a-z]*\s*(\d{1,2}),?\s*(20\d\d)\b`,
   "i",
 );
 
@@ -60,7 +60,20 @@ const size = (amount: string) =>
 const letters = (text: string) => text.match(/\p{L}/gu)?.length ?? 0;
 
 /** What UPI apps and banks write about a payment. */
-const PAYMENT = /\b(debited|utr|upi|vpa|a\/c)\b|\bpaid to\s*$/im;
+const PAYMENT = /\b(debited|utr|upi|vpa|bhim|a\/c)\b|\bpaid to\s*$/im;
+/** Money that came in is not an expense. */
+export const isMoneyIn = (text: string) =>
+  PAYMENT.test(text) &&
+  /\b(received|credited)\b/i.test(text) &&
+  !/\b(debited|sent)\b|\bpaid to\b/i.test(text) &&
+  !TOTAL.test(text);
+
+/**
+ * An amount without its ₹, on a line of its own. From a thousand up it must have commas, as every UPI
+ * app writes it, or it could be the end of an account or transaction number.
+ */
+const BARE_AMOUNT =
+  /^\W*(?:[A-Z]\s?)?((?:\d{1,2}(?:,\d{2})*,\d{3}|[1-9]\d{2},\d{3}|[1-9]\d{0,2})(?:\.\d{2})?)\W*$/m;
 const PAYEE = /\bto\b[\s:]*(?:vpa\s+)?(.+)|;\s*(.+?)\s+credited\b/gi;
 
 /** Reads a screenshot from a UPI app, or a bank's message. Null when it isn't clearly one. */
@@ -69,8 +82,9 @@ const readPayment = (text: string): Reading | null => {
   const total =
     new RegExp(String.raw`(?:₹|\brs\.?|\binr)\s*(${AMOUNT})`, "i").exec(text)?.[1] ??
     new RegExp(String.raw`\bdebited (?:by|for|with)\s+(${AMOUNT})`, "i").exec(text)?.[1] ??
-    // Scans often lose the ₹ of the big amount, which stands on a line of its own.
-    new RegExp(String.raw`^\W*(?!\d{8})(${AMOUNT})\W*$`, "m").exec(text)?.[1];
+    // Scans can lose the ₹ or take it for a letter: "Payment of Z120".
+    new RegExp(String.raw`\bpayment of\W*[a-z]?(${AMOUNT})`, "i").exec(text)?.[1] ??
+    BARE_AMOUNT.exec(text)?.[1];
   const payee = [...text.matchAll(PAYEE)]
     .map(([, to, credited]) =>
       (to ?? credited ?? "")

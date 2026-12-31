@@ -4,7 +4,7 @@ import { askBrowserModel, browserModelStatus } from "./browser-model";
 import { askOwnServer } from "./own-server";
 import { preparePhoto, readText } from "./photo";
 import type { ReadRequest, Reading } from "./reading";
-import { readReceiptByRules, readSentenceByRules } from "./rules";
+import { isMoneyIn, readReceiptByRules, readSentenceByRules } from "./rules";
 import { readAiSettings } from "./settings";
 
 export type Step = "photo" | "thinking";
@@ -16,8 +16,12 @@ export interface Result {
   reading: Reading;
 }
 
+/** The screenshot or message is about money someone sent you. */
+export class MoneyIn extends Error {}
+
 /** Your own server first, then the browser's model, then the cloud if allowed, then plain rules. */
 const understand = async (request: ReadRequest, noteSoFar?: string): Promise<Result> => {
+  if (isMoneyIn(request.text)) throw new MoneyIn();
   const { cloud, server } = readAiSettings();
   let note = noteSoFar;
   if (server && !note) {

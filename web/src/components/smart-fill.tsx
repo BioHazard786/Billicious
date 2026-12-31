@@ -8,7 +8,7 @@ import { SHORTCUTS } from "@/components/shortcut";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { readReceipt, readSentence, type Result, type Step } from "@/lib/ai";
+import { MoneyIn, readReceipt, readSentence, type Result, type Step } from "@/lib/ai";
 import { fillFrom } from "@/lib/ai/reading";
 import { startListening, speechSupport } from "@/lib/ai/speech";
 import { today } from "@/lib/dates";
@@ -82,9 +82,12 @@ export const SmartFill = ({
       if (!isOpen.current) return;
       setMessage({
         isBad: true,
-        text: navigator.onLine
-          ? "That photo couldn’t be read. Try another one, or type it in."
-          : "The first scan needs a connection. After that it works offline.",
+        text:
+          error instanceof MoneyIn
+            ? "This is money you received, not an expense. If a friend paid you back, use “Settle up” in the group. If it’s a refund, choose Refund and type it in."
+            : navigator.onLine
+              ? "That photo couldn’t be read. Try another one, or type it in."
+              : "The first scan needs a connection. After that it works offline.",
       });
     } finally {
       setStep(null);
