@@ -25,6 +25,9 @@ Offline-first expense splitting. The web app and its API live in `web/`. An Andr
 - `/api/v1/ops` and `/api/v1/sync` are the contract with the Android app. Add fields, never change or remove them.
 - Money is a whole number of minor units (paise, cents). Never a decimal.
 - A refund is saved with its sides swapped, so balances need no special case. Use `swapRefund` to show or edit one, and `costOf` to add up spending.
+- Read a category through `placeOf`, `lookOf` or `placeName` in `web/src/lib/categories.ts`, always with the group's own (`group.categories`). An expense saved without a subcategory gets it from its name there.
+- After adding a category or icon, run `bun run icons`. It writes `web/public/categories.svg`; never edit that file.
+- Charts are drawn with `web/src/components/chart.tsx`, and their numbers come from `web/src/lib/spending.ts`, which has tests.
 - MCP tools (`web/src/api/mcp/`) write only through `applyOps`, so they follow the same rules as the app. They add, and never edit or delete.
 - `/api/v1/view/$token` is the only data that opens without an account. Never add IDs, usernames, photos, notes, comments or UPI IDs to it.
 - Three things are read from the API when opened, not from the store: an expense's history, a group's deleted expenses, and the devices and apps on Account. Keep it at those three, so phones stay light.

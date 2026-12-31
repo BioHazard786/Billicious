@@ -87,7 +87,7 @@ export const CategoryBands = ({
   return (
     <>
       {categories.length === 0 ? (
-        <p className="text-muted-foreground">Nothing spent this month.</p>
+        <p className="text-muted-foreground">Nothing spent.</p>
       ) : (
         <ul className="flex flex-col overflow-hidden rounded-[2rem]">
           {categories.map(({ amount, costs: own, key }) => {

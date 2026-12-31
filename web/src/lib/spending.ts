@@ -162,10 +162,11 @@ export const comparison = (costs: Cost[], month: string, now = today()) => {
   };
 };
 
-/** What a whole month usually costs. Null before there are two to go by. */
+/** What a whole month usually costs. Null before there are two to go by, or when it is nothing. */
 export const usualMonth = (costs: Cost[], now = today()) => {
   const earlier = earlierMonths(costs, now.slice(0, 7));
-  return earlier.length < 2 ? null : median(earlier.map((month) => spentBy(costs, month, 31)));
+  const usual = median(earlier.map((month) => spentBy(costs, month, 31)));
+  return earlier.length < 2 || usual <= 0 ? null : usual;
 };
 
 const runningTotal = (costs: Cost[], month: string, days: number) => {

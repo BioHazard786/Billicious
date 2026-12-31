@@ -30,7 +30,7 @@ Lime is a fill, never text on white: it can't be read there. Links are normal te
 
 `tone` paints something in the pastel in `--tone` with `forest` text. In the dark theme the paint turns deep and the pastel becomes the text. `tone-flip` is the other way around, for buttons on a `tone` and for what you have to pay. On a `tone` there is no red or green: the words say who owes.
 
-Category circles are pastel with a `forest` icon in both themes. They are listed in `web/src/lib/categories.ts`.
+Categories have two levels: Food & Drinks, and in it Swiggy or Lunch. All of them are in `web/src/lib/categories.ts`. A main category has a pastel and an icon in `forest`, the same in both themes. What is in it has its own icon on that pastel. **A brand shows its logo on its own color**, or its first letter when we have no logo. Those are the only colors in the app that aren't ours. Icons are never drawn by hand: `bun run icons` collects them into `web/public/categories.svg`.
 
 ## Type
 
@@ -48,20 +48,35 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 ## Patterns
 
 - **Frosted:** only what floats over the page (`frosted`): the phone's navigation bar and the save bar of the expense form. What scrolls behind shows through, blurred. Never on cards, receipts or lists.
-- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with Add, the same four tabs, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
+- **Navigation:** a floating bar with a pill behind the current tab and a separate round Add button. From 768px it becomes a sidebar with Add, the same four tabs, Spending, search and your groups, each with a square in its color. It has no lines around it: the sidebar is a grey frame, and the page is a sheet with 32px corners lying in it.
 - **Page or overlay:** something you glance at or finish in one go lies over the page (`Overlay`): an expense, settling up, a new group, a new friend, picking a group. Something you work in or read at length is a page: adding and editing an expense, spending, group settings, import, a repeating expense. When in doubt, a page.
 - **Pages below a group:** a narrow column under `BackBar`, with an arrow to go back or a cross to leave a form. The sidebar stays. On phones a form hides the navigation bar, so only its own save bar floats.
 - **Overlays:** on phones a drawer that can be swiped away, on wider screens a 512px sheet at the right, or a dialog for something small (new group, new friend, picking a group). Each has its own address, takes one step in the history, and closes back to where you were. Once something is typed, only the cross closes it, never a slip. `OverlayBar` is its top: title, actions, cross, and an arrow when it was opened from another overlay.
 - **Questions and search:** also a drawer on phones and a dialog on wider screens.
 - **Search:** one palette finds expenses, groups and actions. It opens from the sidebar, from the round search button on phones, or with ⌘K / Ctrl K.
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
-- **Where the money went:** one block of bands in the category colors. A band is taller the more was spent, and never too low for its text, so it always says the percentage too.
-- **Charts:** one color, `chart-1`. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
+- **Picking a category:** the form shows the eight the group uses most, and "All" opens every one with a search. Only the main one is fine too. A group's own ones can be made there or in its settings, and removing one only hides it.
+- **Spending:** a group has its page, and `/spending` is your own share across all groups. Both start with one huge amount and a sentence about it ("₹2,300 less than usual by now"). On phones a card on Home leads to yours, on wider screens the sidebar.
+- **Charts:** each answers one question under its own heading, and is left out when it has nothing to say:
+
+  | Chart | When |
+  |---|---|
+  | Months: columns cut into categories, a dashed line for the usual month | two months with spending |
+  | Pace: this month's running total, last month dashed, the budget as a line | this and last month have spending |
+  | Days: a calendar in one color, darker for more | five expenses in the month |
+  | Categories: bands that open into what is in them, then the expenses | always |
+  | People: paid to the left, their share to the right | two people |
+  | Who paid for what: ribbons in category colors | three people, two of them paid, two categories |
+  | By group: one bar in the groups' colors | two groups, only on your own page |
+  | Your regulars: brands, with a tiny bar a month | three times in six months, only on your own page |
+
+  Categories keep their own color, at most five and "Other". Everything else is `chart-1`. Dashed means "for comparison". Amounts are in text color, with a legend for two colors or more. A chart is never the only way: the period picker does what tapping a column does, and what is drawn is also there as text and by keyboard.
+- **Bands:** a band is taller the more was spent, and never too low for its text, so it always says the percentage too.
 - **Poster:** Home and a group's page open with a flood of color from edge to edge, and the rest is a sheet with round corners pulled over it (`PosterPage`). It starts at the left: words, then the amount. Its buttons are a shade of its color (`roundButton`), and the browser's bar takes the color too. Only these two, and the view-only page, which is a group's page for people without an account. Another one would make it ordinary.
 - **Home's poster:** lime when you're owed or settled, forest when you owe. Billi sits on the edge of the sheet and never touches the amount.
 - **Receipt:** one bill or one payment is on paper with a torn edge (`Receipt`), with dashed lines between its parts (`ReceiptLine`: what it is, then the answer). It is used to add, read, pay and import. Never for balances, lists of groups or settings.
 - **Refund:** the expense form with "Refund" chosen: "Money went to" instead of "Paid by". In lists it says who got how much back.
-- **Budget:** a lime bar in a card on Spending, with what was spent and what is left in words. The bar has no other color: the words say when it's over. One line on the group's poster.
+- **Budget:** a striped lime ring in a card on Spending, open at the bottom, with Billi inside: asleep below half, cool below 80%, a grimace above. What is left and what was spent stand beside it in words. The ring has no other color: the words say when it's over. One line on the group's poster.
 - **View-only page:** no buttons except "Get Billicious", on a lime card with a cat.
 - **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, three facts on a receipt, and a cat with a white coat at the bottom right. "Hide amounts" puts the number of expenses in its place.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
@@ -101,6 +116,7 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `waving`, `cheering`, `peeking` | together on the New group card; `waving` on the view-only page, `cheering` on a recap |
 | `cool`, `grimacing`, `resting` | on a group's card: you're owed, you owe, settled |
 | `thrilled`, `pleading` | on a payment: to you, by you |
+| `sleeping`, `cool`, `grimacing` | in the budget ring: plenty left, going well, nearly gone or over |
 | `sleeping` | offline |
 | `crying` | something broke |
 | `stop` | no access, dead invite or view-only link |

@@ -104,6 +104,8 @@ test("usual is the median of earlier months, and by now means by this day", () =
   expect(comparison(all, "2026-09", now)).toBeNull();
   expect([usualMonth([], now), comparison([], "2026-12", now)]).toEqual([null, null]);
   expect(usualMonth(costs(row("2026-11-01", 500)), now)).toBeNull();
+  // Most months had nothing, so nothing is usual.
+  expect(usualMonth(costs(row("2026-06-01", 500)), now)).toBeNull();
 });
 
 test("the pace needs last month, and stops today", () => {

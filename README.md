@@ -11,7 +11,9 @@ Split expenses with friends, with or without a connection. Free, open source, an
 - Photos of receipts and people, kept in your own R2 or S3 bucket
 - Scan a receipt or describe an expense ("Dinner 2400 paid by Sara, split with me"). On Android, share a UPI screenshot or a bank message to the installed app
 - Connect Claude, ChatGPT or another AI assistant to look up and add expenses. It can never edit or delete
-- Any currency, refunds, repeating expenses, spending charts, fewest payments to settle up
+- Any currency, refunds, repeating expenses, fewest payments to settle up
+- 25 categories with 240 more inside them, picked from the name: "Swiggy dinner" gets Swiggy's logo. Groups can add their own
+- See where the money goes, for a group and for yourself: months, pace, days, categories and who paid for what
 - A usual split and a budget for each group, and a switch to mute it
 - A view-only link for people without an account, and a picture that sums up the trip
 - See where you are signed in and which apps are connected, and end any of them
@@ -56,4 +58,4 @@ For now the reader knows Latin letters only.
 
 ## License
 
-MIT. The receipt reader's models in `web/public/ocr/` are [PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR), under Apache 2.0.
+MIT. The receipt reader's models in `web/public/ocr/` are [PP-OCRv5](https://github.com/PaddlePaddle/PaddleOCR), under Apache 2.0. The icons are from [Phosphor](https://phosphoricons.com) (MIT) and [Simple Icons](https://simpleicons.org) (CC0). Logos belong to their owners, who have nothing to do with this project.
