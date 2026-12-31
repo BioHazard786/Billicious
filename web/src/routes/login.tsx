@@ -25,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { UsernameBox } from "@/components/username-box";
 import { authClient } from "@/lib/auth-client";
 import { useConfig } from "@/lib/config";
+import { renewPush } from "@/lib/push";
 import { safePath } from "@/lib/safe-path";
 import { forgetUser, rememberUser } from "@/lib/session";
 
@@ -65,6 +66,7 @@ function Login() {
   useEffect(() => {
     if (!session || isForApp()) return;
     rememberUser(session.user);
+    renewPush();
     location.replace(target);
   }, [session, target]);
 
@@ -75,7 +77,10 @@ function Login() {
       const { error } = await action();
       if (error) setFailure(error.message || "That didn’t work. Try again.");
       // Someone else may have been signed in here before, and this page is about to go away.
-      else if (isForApp()) forgetUser();
+      else if (isForApp()) {
+        forgetUser();
+        renewPush();
+      }
     } catch {
       setFailure("Couldn’t reach the server. Check your connection and try again.");
     } finally {

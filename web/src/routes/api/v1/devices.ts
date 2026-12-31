@@ -11,8 +11,8 @@ export const Route = createFileRoute("/api/v1/devices")({
         await hubOf(user.id).removeDevice((await readBody(request, forgetRequest)).endpoint);
         return { ok: true };
       }),
-      POST: signedIn(async ({ request, user }) => {
-        await hubOf(user.id).addDevice(await readBody(request, deviceRequest));
+      POST: signedIn(async ({ request, sessionId, user }) => {
+        await hubOf(user.id).addDevice(await readBody(request, deviceRequest), sessionId);
         return { ok: true };
       }),
     },

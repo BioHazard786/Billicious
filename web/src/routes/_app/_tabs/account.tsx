@@ -7,8 +7,10 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
+import { AccountAccess } from "@/components/account-access";
+import { AccountRow, AccountSection } from "@/components/account-section";
 import { ActionRow, actionRow } from "@/components/action-row";
 import { AiSettings } from "@/components/ai-settings";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -27,13 +29,6 @@ import { useMe, useStore, useStoreStatus, useSummaries } from "@/lib/store/hooks
 import { describeDevice } from "@/lib/user-agent";
 
 export const Route = createFileRoute("/_app/_tabs/account")({ component: Account });
-
-const Section = ({ children, title }: { children: ReactNode; title: string }) => (
-  <section className="mt-9">
-    <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
-    {children}
-  </section>
-);
 
 const fail = (title: string) => toast.add({ title, type: "error" });
 
@@ -86,15 +81,20 @@ function Account() {
         </div>
       ) : null}
 
-      {online ? <WaysToSignIn hasGoogle={config.google} /> : null}
-
-      {online && config.push ? (
-        <Section title="Notifications">
-          <NotificationSwitch pushKey={config.push} userId={user.id} />
-        </Section>
+      {online ? (
+        <>
+          <WaysToSignIn hasGoogle={config.google} />
+          <AccountAccess />
+        </>
       ) : null}
 
-      <Section title="Look">
+      {online && config.push ? (
+        <AccountSection title="Notifications">
+          <NotificationSwitch pushKey={config.push} userId={user.id} />
+        </AccountSection>
+      ) : null}
+
+      <AccountSection title="Look">
         <div className="-mx-2">
           <Button className={actionRow} onClick={toggleTheme} variant="ghost">
             <ActionRow
@@ -104,11 +104,11 @@ function Account() {
             />
           </Button>
         </div>
-      </Section>
+      </AccountSection>
 
-      <Section title="Reading receipts and sentences">
+      <AccountSection title="Reading receipts and sentences">
         <AiSettings />
-      </Section>
+      </AccountSection>
 
       <Separator className="mt-12 mb-6" />
       <div>
@@ -171,17 +171,11 @@ const WaysToSignIn = ({ hasGoogle }: { hasGoogle: boolean }) => {
   };
 
   return (
-    <Section title="Ways to sign in">
+    <AccountSection title="Ways to sign in">
       {passkeys?.length ? (
         <ul className="mb-1">
           {passkeys.map((passkey) => (
-            <li className="flex min-h-18 items-center gap-4" key={passkey.id}>
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border">
-                <FingerprintIcon className="size-5.5" />
-              </span>
-              <span className="min-w-0 flex-1 truncate font-semibold">
-                {passkey.name || "Passkey"}
-              </span>
+            <AccountRow icon={FingerprintIcon} key={passkey.id} title={passkey.name || "Passkey"}>
               <ConfirmButton
                 action="Remove"
                 aria-label={`Remove ${passkey.name || "passkey"}`}
@@ -197,7 +191,7 @@ const WaysToSignIn = ({ hasGoogle }: { hasGoogle: boolean }) => {
               >
                 <TrashIcon />
               </ConfirmButton>
-            </li>
+            </AccountRow>
           ))}
         </ul>
       ) : (
@@ -220,6 +214,6 @@ const WaysToSignIn = ({ hasGoogle }: { hasGoogle: boolean }) => {
       {google === "linked" ? (
         <p className="mt-3 text-sm text-muted-foreground">Google is connected.</p>
       ) : null}
-    </Section>
+    </AccountSection>
   );
 };

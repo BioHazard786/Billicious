@@ -1,8 +1,8 @@
 import handler from "@tanstack/react-start/server-entry";
-import { exports } from "cloudflare:workers";
 
 import { forgetOldUsage } from "@/api/ai";
 import { forgetUnusedApps } from "@/api/apps";
+import { SESSION_HEADER, hubOf } from "@/api/hub";
 import { addDueExpenses } from "@/api/recurring";
 import { auth } from "@/lib/auth";
 
@@ -16,7 +16,9 @@ const live = async (request: Request) => {
   if (origin && origin !== new URL(request.url).origin) return new Response(null, { status: 403 });
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return new Response(null, { status: 401 });
-  return exports.UserHub.getByName(session.user.id).fetch(request);
+  const known = new Request(request);
+  known.headers.set(SESSION_HEADER, session.session.id);
+  return hubOf(session.user.id).fetch(known);
 };
 
 export default {

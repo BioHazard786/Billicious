@@ -44,6 +44,15 @@ export const turnOffPush = async () => {
   await api("DELETE", "devices", { endpoint: subscription.endpoint }).catch(console.warn);
 };
 
+/**
+ * A push address belongs to the session that added it. Call this when someone signs in, so that
+ * `checkPush` adds it again under the new session.
+ */
+export const renewPush = () => {
+  const saved = localStorage.getItem(KEY);
+  if (saved) localStorage.setItem(KEY, `${saved.split(" ")[0]} `);
+};
+
 /** Browsers replace the address now and then, and someone else may have signed in here. */
 export const checkPush = async (userId: string) => {
   const saved = localStorage.getItem(KEY);

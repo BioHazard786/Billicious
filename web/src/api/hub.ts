@@ -29,6 +29,9 @@ export const forgetRequest = z.object({ endpoint });
 
 type Device = z.infer<typeof deviceRequest>;
 
+/** Tells the hub which session opened a connection. Only the server sets it. */
+export const SESSION_HEADER = "X-Session-Id";
+
 /**
  * One per person. Tells their open apps to sync, and sends a notification when none is on screen.
  * The only data it keeps is where to send those.
@@ -39,14 +42,18 @@ export class UserHub extends DurableObject {
     // Answered without waking the object, so idle connections cost nothing.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     ctx.storage.sql.exec(`
-      CREATE TABLE IF NOT EXISTS device (endpoint TEXT PRIMARY KEY, auth TEXT NOT NULL, p256dh TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS device (endpoint TEXT PRIMARY KEY, auth TEXT NOT NULL, p256dh TEXT NOT NULL, session TEXT);
       CREATE TABLE IF NOT EXISTS reminder (source TEXT PRIMARY KEY, day TEXT NOT NULL);
     `);
+    const columns = ctx.storage.sql.exec("PRAGMA table_info(device)").toArray();
+    if (!columns.some(({ name }) => name === "session")) {
+      ctx.storage.sql.exec("ALTER TABLE device ADD COLUMN session TEXT");
+    }
   }
 
-  override fetch() {
+  override fetch(request: Request) {
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [request.headers.get(SESSION_HEADER) ?? ""]);
     server.serializeAttachment(Date.now());
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -83,9 +90,15 @@ export class UserHub extends DurableObject {
     return "sent";
   }
 
-  addDevice({ endpoint: address, keys }: Device) {
+  addDevice({ endpoint: address, keys }: Device, sessionId: string) {
     const { sql } = this.ctx.storage;
-    sql.exec("INSERT OR REPLACE INTO device VALUES (?, ?, ?)", address, keys.auth, keys.p256dh);
+    sql.exec(
+      "INSERT OR REPLACE INTO device (endpoint, auth, p256dh, session) VALUES (?, ?, ?, ?)",
+      address,
+      keys.auth,
+      keys.p256dh,
+      sessionId,
+    );
     // Browsers that were wiped never say goodbye.
     sql.exec(
       "DELETE FROM device WHERE rowid NOT IN (SELECT rowid FROM device ORDER BY rowid DESC LIMIT ?)",
@@ -95,6 +108,19 @@ export class UserHub extends DurableObject {
 
   removeDevice(address: string) {
     this.ctx.storage.sql.exec("DELETE FROM device WHERE endpoint = ?", address);
+  }
+
+  /** Call it once the session is gone: the app syncs, is refused, and says that it was signed out. */
+  forgetSession(sessionId: string) {
+    this.ctx.storage.sql.exec("DELETE FROM device WHERE session = ?", sessionId);
+    for (const socket of this.ctx.getWebSockets(sessionId)) {
+      try {
+        socket.send("sync");
+        socket.close(1000, "Signed out");
+      } catch {
+        // Already closing.
+      }
+    }
   }
 
   private async push(notice: Notice) {

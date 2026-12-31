@@ -3,8 +3,8 @@ import { useState } from "react";
 import { renderSVG } from "uqr";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/money/format";
+import { copyText } from "@/lib/share";
 import type { Member } from "@/lib/store/store";
 import { upiLink } from "@/lib/upi";
 
@@ -27,15 +27,6 @@ export const UpiPay = ({
   if (!upiId) return null;
   const link = upiLink({ amount, id: upiId, name });
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(upiId);
-      toast.add({ title: "UPI ID copied", type: "success" });
-    } catch {
-      toast.add({ description: upiId, timeout: 0, title: "Copy this", type: "info" });
-    }
-  };
-
   return (
     <div className="flex flex-col items-center gap-3">
       {isPhone ? (
@@ -56,7 +47,12 @@ export const UpiPay = ({
           <p className="text-sm text-muted-foreground">Scan it with any UPI app to pay {name}.</p>
         </>
       )}
-      <Button className="max-w-full" onClick={copy} size="sm" variant="ghost">
+      <Button
+        className="max-w-full"
+        onClick={() => copyText(upiId, "UPI ID copied")}
+        size="sm"
+        variant="ghost"
+      >
         <CopyIcon data-icon="inline-start" weight="bold" />
         <span className="truncate">{upiId}</span>
       </Button>

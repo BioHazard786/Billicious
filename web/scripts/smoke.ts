@@ -15,20 +15,16 @@ const run = Date.now();
 
 const usernameOf = (name: string) => `${name}_${run.toString(36)}`.toLowerCase();
 
-const signUp = async (name: string) => {
-  const response = await fetch(`${BASE}/api/auth/sign-up/email`, {
-    body: JSON.stringify({
-      email: `${name}.${run}@example.com`,
-      name,
-      password: "correct horse 9",
-      username: usernameOf(name),
-    }),
-    headers: { "Content-Type": "application/json", Origin: BASE },
+/** A new session, as one more device would get. */
+const enter = async (how: "sign-in" | "sign-up", person: object, device = "") => {
+  const response = await fetch(`${BASE}/api/auth/${how}/email`, {
+    body: JSON.stringify({ password: "correct horse 9", ...person }),
+    headers: { "Content-Type": "application/json", Origin: BASE, "User-Agent": device },
     method: "POST",
   });
   // The bearer token is what the Android app will use.
   const token = response.headers.get("set-auth-token");
-  assert.ok(token, `sign-up failed: ${response.status} ${await response.text()}`);
+  assert.ok(token, `${how} failed: ${response.status} ${await response.text()}`);
   const headers = { Authorization: `Bearer ${token}` };
 
   const call = async (method: string, path: string, body?: unknown) => {
@@ -49,6 +45,10 @@ const signUp = async (name: string) => {
       (await call("POST", "sync", { cursors })).body,
   };
 };
+
+const emailOf = (name: string) => `${name}.${run}@example.com`;
+const signUp = (name: string) =>
+  enter("sign-up", { email: emailOf(name), name, username: usernameOf(name) });
 
 const check = async (name: string, test: () => Promise<void>) => {
   try {
@@ -726,7 +726,10 @@ const connect = async (clientId: string, who: typeof ali) => {
     method: "POST",
   });
   assert.ok(exchanged.ok, `${exchanged.status} ${await exchanged.clone().text()}`);
-  const { access_token: token } = (await exchanged.json()) as { access_token: string };
+  const { access_token: token, refresh_token: refresh } = (await exchanged.json()) as {
+    access_token: string;
+    refresh_token: string;
+  };
 
   const rpc = (method: string, params: unknown) =>
     fetch(`${BASE}/api/mcp`, {
@@ -749,7 +752,7 @@ const connect = async (clientId: string, who: typeof ali) => {
     const { text } = result.content[0];
     return { failed: Boolean(result.isError), value: result.isError ? text : JSON.parse(text) };
   };
-  return { read, rpc, token, use };
+  return { read, refresh, rpc, token, use };
 };
 
 await check("an AI assistant can read and add for the person who allowed it", async () => {
@@ -757,8 +760,8 @@ await check("an AI assistant can read and add for the person who allowed it", as
   const clientId = await register();
   assert.equal(await answer(clientId, ali, false), null);
 
-  const { bill, find, id, place } = await shared();
-  const { read, rpc, token: access, use } = await connect(clientId, ali);
+  const { find, id, place } = await shared();
+  const { read, refresh, rpc, token: access, use } = await connect(clientId, ali);
   const { result } = await read(await rpc("tools/list", {}));
   assert.equal(result.tools.length, 7);
   // Its token opens nothing else.
@@ -818,14 +821,74 @@ await check("an AI assistant can read and add for the person who allowed it", as
   assert.deepEqual((await stranger("find_expenses", { groupId: id })).value.expenses, []);
   assert.ok((await stranger("add_expense", add)).failed);
   assert.ok((await stranger("add_comment", { expenseId: first.value.id, text: "Hi" })).failed);
-  assert.equal(
-    (
-      await ali.ops(id, [
-        { base: null, data: bill("After"), id: crypto.randomUUID(), type: "expense.put" },
-      ])
-    ).status,
-    200,
+
+  // Disconnecting works at once, and only for the person who did it.
+  const appsOf = async (who: typeof ali) => (await who.call("GET", "access")).body.apps;
+  assert.deepEqual(
+    (await appsOf(ali)).map(({ since: _, ...app }: { since: number }) => app),
+    [{ clientId, name: "Smoke test", sendsTo: "127.0.0.1:9999" }],
   );
+  assert.equal((await ali.call("DELETE", `access/apps/${clientId}`)).status, 200);
+  assert.deepEqual(await appsOf(ali), []);
+  assert.equal((await rpc("tools/list", {})).status, 401);
+  const renewed = await fetch(`${BASE}/api/auth/oauth2/token`, {
+    body: new URLSearchParams({
+      client_id: clientId,
+      grant_type: "refresh_token",
+      refresh_token: refresh,
+    }),
+    headers: { Origin: BASE },
+    method: "POST",
+  });
+  assert.equal(renewed.status, 400);
+  assert.equal((await appsOf(outsider)).length, 1);
+  assert.equal((await stranger("list_groups")).failed, false);
 });
+
+await check(
+  "signing out another device ends its session, notifications and connection",
+  async () => {
+    const phone = await enter(
+      "sign-in",
+      { email: emailOf("Sara") },
+      "Mozilla/5.0 (Linux; Android 16) Chrome/143.0 Mobile Safari/537.36",
+    );
+    const { body } = await phone.call("GET", "access");
+    assert.equal(body.devices.length, 2);
+    const mine = body.devices.find(({ current }: { current: boolean }) => current);
+    assert.match(mine.userAgent, /Android/);
+    assert.ok(!JSON.stringify(body).includes("token"));
+
+    const heard: string[] = [];
+    const socket = new WebSocket(`${BASE.replace("http", "ws")}/api/v1/live`, {
+      headers: phone.headers,
+    } as never);
+    await new Promise((resolve) => (socket.onopen = resolve));
+    socket.onmessage = ({ data }) => heard.push(String(data));
+    const closed = new Promise((resolve) => (socket.onclose = resolve));
+
+    const { id, place } = await shared();
+    const remind = async () =>
+      (await ali.call("POST", `groups/${id}/remind`, { memberId: place })).body;
+    const { push } = (await sara.call("GET", "config")).body;
+    if (push) {
+      const endpoint = "https://fcm.googleapis.com/fcm/send/phone";
+      await phone.call("POST", "devices", { endpoint, keys: { auth: "auth", p256dh: "p256dh" } });
+      assert.deepEqual(await remind(), { sent: true });
+    }
+
+    // Someone else can neither see nor end it.
+    assert.equal((await outsider.call("DELETE", `access/sessions/${mine.id}`)).status, 200);
+    assert.equal((await phone.call("GET", "access")).status, 200);
+
+    heard.length = 0;
+    assert.equal((await sara.call("DELETE", `access/sessions/${mine.id}`)).status, 200);
+    assert.equal((await phone.call("GET", "access")).status, 401);
+    await closed;
+    assert.deepEqual(heard, ["sync"]);
+    assert.deepEqual(await remind(), { sent: false });
+    assert.equal((await sara.call("GET", "access")).body.devices.length, 1);
+  },
+);
 
 process.exit();

@@ -53,6 +53,7 @@ export interface SessionUser {
 interface Context<P> {
   params: P;
   request: Request;
+  sessionId: string;
   user: SessionUser;
 }
 
@@ -63,7 +64,12 @@ export const signedIn =
     try {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) throw new ApiError("signed_out");
-      const result = await run({ params, request, user: session.user });
+      const result = await run({
+        params,
+        request,
+        sessionId: session.session.id,
+        user: session.user,
+      });
       if (result instanceof Response) return result;
       return Response.json(result, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
