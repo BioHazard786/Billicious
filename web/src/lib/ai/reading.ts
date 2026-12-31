@@ -37,6 +37,7 @@ export const instructions = ({ currency, kind, people, today }: Omit<ReadRequest
   kind === "receipt"
     ? `You read receipts. The text comes from a scan, so it may hold small mistakes. ${COMMON}
 "title": the name of the shop. "items": each thing that was bought, with the price of the whole line. Leave out subtotals, tax, tip, discounts, payments and change.
+A screenshot of a payment app has no items: "title" is who was paid.
 "total": what had to be paid, with tax and tip. "payer" and "sharedBy": always null.`
     : `You turn a sentence about a shared expense into data. ${COMMON}
 Today is ${today}. Amounts without a currency are in ${currency}. The people are: ${JSON.stringify(people)}; the writer is "me".

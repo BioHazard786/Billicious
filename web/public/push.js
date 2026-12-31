@@ -27,3 +27,19 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
+
+// "Share" in another app, on Android. See `share_target` in the manifest and `src/lib/shared.ts`.
+self.addEventListener("fetch", (event) => {
+  const { method, url } = event.request;
+  if (method !== "POST" || new URL(url).pathname !== "/share") return;
+  event.respondWith(
+    (async () => {
+      const form = await event.request.formData();
+      const photo = form.get("photo");
+      const shared = photo?.size ? photo : form.get("text") || form.get("title") || "";
+      const cache = await caches.open("shared");
+      await cache.put("/shared", new Response(shared, { headers: { "x-shared-at": Date.now() } }));
+      return Response.redirect("/?open=add", 303);
+    })(),
+  );
+});

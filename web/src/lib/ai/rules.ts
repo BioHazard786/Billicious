@@ -2,7 +2,8 @@ import { addDays } from "@/lib/dates";
 
 import type { ReadRequest, Reading } from "./reading";
 
-const AMOUNT = String.raw`\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
+// The first one is Indian grouping, such as 1,00,000.
+const AMOUNT = String.raw`\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 /** The price a line ends with, and what stands before it. */
 const PRICED = new RegExp(
   String.raw`^(.*?)(-?)\s*(?:₹|€|£|\$|rs\.?|inr|rp\.?)?\s*(-?)(${AMOUNT})\s*(?:/-)?\s*[a-z]?$`,
@@ -29,7 +30,20 @@ const currencyIn = (text: string) =>
 
 const pad = (part: string | number) => String(part).padStart(2, "0");
 
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+/** "12 Dec 2026", "12-Dec-26", "12Dec26" and "Dec 12, 2026". */
+const NAMED_DATE = new RegExp(
+  String.raw`\b(\d{1,2})[\s-]*(${MONTHS})[a-z]*[\s,-]*(20\d\d|\d\d)\b|\b(${MONTHS})[a-z]*\s*(\d{1,2}),?\s*(20\d\d)\b`,
+  "i",
+);
+
 const dateIn = (text: string) => {
+  const named = NAMED_DATE.exec(text);
+  if (named) {
+    const month = MONTHS.split("|").indexOf((named[2] ?? named[4] ?? "").toLowerCase()) + 1;
+    const year = (named[3] ?? named[6] ?? "").slice(-2);
+    return `20${year}-${pad(month)}-${pad(named[1] ?? named[5] ?? "")}`;
+  }
   const iso = /\b(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})\b/.exec(text);
   if (iso) return `${iso[1]}-${pad(iso[2] ?? "")}-${pad(iso[3] ?? "")}`;
   const local = /\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d\d|\d\d)\b/.exec(text);
@@ -40,9 +54,41 @@ const dateIn = (text: string) => {
   return `20${(local[3] ?? "").slice(-2)}-${pad(month)}-${pad(day)}`;
 };
 
-const size = (amount: string) => Number(amount.replaceAll(/[.,](?=\d{3})/g, "").replace(",", "."));
+const size = (amount: string) =>
+  Number(amount.replaceAll(/[.,](?=\d{3}|\d\d,)/g, "").replace(",", "."));
 
 const letters = (text: string) => text.match(/\p{L}/gu)?.length ?? 0;
+
+/** What UPI apps and banks write about a payment. */
+const PAYMENT = /\b(debited|utr|upi|vpa|a\/c)\b|\bpaid to\s*$/im;
+const PAYEE = /\bto\b[\s:]*(?:vpa\s+)?(.+)|;\s*(.+?)\s+credited\b/gi;
+
+/** Reads a screenshot from a UPI app, or a bank's message. Null when it isn't clearly one. */
+const readPayment = (text: string): Reading | null => {
+  if (!PAYMENT.test(text)) return null;
+  const total =
+    new RegExp(String.raw`(?:₹|\brs\.?|\binr)\s*(${AMOUNT})`, "i").exec(text)?.[1] ??
+    new RegExp(String.raw`\bdebited (?:by|for|with)\s+(${AMOUNT})`, "i").exec(text)?.[1] ??
+    // Scans often lose the ₹ of the big amount, which stands on a line of its own.
+    new RegExp(String.raw`^\W*(?!\d{8})(${AMOUNT})\W*$`, "m").exec(text)?.[1];
+  const payee = [...text.matchAll(PAYEE)]
+    .map(([, to, credited]) =>
+      (to ?? credited ?? "")
+        .replace(/(?:[@₹;(]|\brs\b|\binr\b|\bon\b|\bvia\b|\bref|\bupi\b|\.\s|\d{3}).*/i, "")
+        .trim(),
+    )
+    .find((name) => letters(name) >= 2);
+  if (!total || !payee) return null;
+  return {
+    currency: "INR",
+    date: dateIn(text),
+    items: [],
+    payer: null,
+    sharedBy: null,
+    title: payee.charAt(0).toUpperCase() + payee.slice(1, 60),
+    total,
+  };
+};
 
 /** Finds the total and the lines with a price, for when there is no model to ask. */
 export const readReceiptByRules = ({ text }: ReadRequest): Reading => {
@@ -60,6 +106,8 @@ export const readReceiptByRules = ({ text }: ReadRequest): Reading => {
     if (!total || /grand|due|payable/i.test(line)) total = amount;
     end = Math.min(end, at);
   });
+  const payment = total ? null : readPayment(text);
+  if (payment) return payment;
   const subtotal = lines.findIndex((line) => /sub\s*-?\s*total/i.test(line));
   if (subtotal >= 0) end = Math.min(end, subtotal);
 
@@ -97,7 +145,14 @@ const escape = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.r
 
 /** Reads short sentences such as "Dinner 2400 paid by Sara, split with me and Kabir". */
 export const readSentenceByRules = ({ people, text, today }: ReadRequest): Reading => {
-  const amounts = [...text.matchAll(new RegExp(`(?<![\\d.,:])(?:${AMOUNT})(?![\\d:])`, "g"))];
+  const payment = readPayment(text);
+  if (payment) return payment;
+  // Without the date, or its year could be the biggest number.
+  const amounts = [
+    ...text
+      .replace(NAMED_DATE, " ")
+      .matchAll(new RegExp(`(?<![\\d.,:])(?:${AMOUNT})(?![\\d:])`, "g")),
+  ];
   const total = amounts.toSorted((a, b) => size(b[0]) - size(a[0]))[0]?.[0] ?? null;
 
   const names = [

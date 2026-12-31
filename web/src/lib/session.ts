@@ -4,6 +4,7 @@ import { clearAiSettings } from "./ai/settings";
 import { authClient } from "./auth-client";
 import { forgetWaiting } from "./photos";
 import { checkPush, turnOffPush } from "./push";
+import { forgetShared } from "./shared";
 import { openStore, type CachedUser, type Store } from "./store/store";
 
 const KEY = "billicious-user";
@@ -56,6 +57,7 @@ export const leaveApp = async (store: Store) => {
   // Gives other tabs a moment to let go of the files.
   await new Promise((resolve) => setTimeout(resolve, 300));
   await forgetWaiting();
+  await forgetShared();
   await store.erase().catch(console.error);
   location.assign("/login");
 };

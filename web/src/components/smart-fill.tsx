@@ -1,6 +1,6 @@
 import { CameraIcon, MicrophoneIcon, SparkleIcon, StopIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import Thinking from "@/components/cats/thinking";
 import { PhotoButton } from "@/components/photo-button";
@@ -13,12 +13,15 @@ import { fillFrom } from "@/lib/ai/reading";
 import { startListening, speechSupport } from "@/lib/ai/speech";
 import { today } from "@/lib/dates";
 import type { Draft } from "@/lib/draft";
+import { takeShared } from "@/lib/shared";
 import type { Member } from "@/lib/store/store";
 
 const WORKING: Record<Step, string> = {
   photo: "Reading the photo on this device. The first time takes longer.",
   thinking: "Working out the expense…",
 };
+
+const MAX_TEXT = 500;
 
 /** Fills in the form from a receipt or a sentence. Never saves anything by itself. */
 export const SmartFill = ({
@@ -104,6 +107,22 @@ export const SmartFill = ({
     setStop(() => end);
   };
 
+  const scan = (photo: File) => run(photo, () => readReceipt(photo, context, setStep));
+
+  // Opened by sharing something from another app.
+  const takeIn = useEffectEvent(async () => {
+    const shared = await takeShared();
+    if (shared instanceof File) {
+      await scan(shared);
+    } else if (shared) {
+      setIsDescribing(true);
+      setText(shared.slice(0, MAX_TEXT));
+    }
+  });
+  useEffect(() => {
+    takeIn().catch(console.warn);
+  }, []);
+
   const canFillIn = isDescribing && !step && text.trim() !== "" && stop === null;
   const fillIn = () => {
     setStep("thinking");
@@ -128,10 +147,7 @@ export const SmartFill = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3">
-        <PhotoButton
-          onPick={(file) => void run(file, () => readReceipt(file, context, setStep))}
-          size="lg"
-        >
+        <PhotoButton onPick={(file) => void scan(file)} size="lg">
           <CameraIcon data-icon="inline-start" weight="bold" />
           Scan receipt
         </PhotoButton>
@@ -155,7 +171,7 @@ export const SmartFill = ({
             aria-label="Describe the expense"
             autoFocus
             className="min-h-20 rounded-xl bg-background px-4 py-3 text-base"
-            maxLength={500}
+            maxLength={MAX_TEXT}
             onChange={(event) => setText(event.currentTarget.value)}
             ref={box}
             placeholder={`Dinner 2400 paid by ${members.find(({ id }) => id !== meId)?.name ?? "me"}, split with everyone`}

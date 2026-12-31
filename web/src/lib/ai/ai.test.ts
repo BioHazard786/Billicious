@@ -81,6 +81,47 @@ Change 185.00`;
   ]);
 });
 
+test("a payment in a UPI app, or a bank's message about it", () => {
+  const scans = [
+    // Google Pay
+    "To Swiggy\n₹1,450\nCompleted\n12 Dec 2026, 8:41 pm\nHDFC Bank 1234\nUPI transaction ID\n612345678901\nTo: SWIGGY\nswiggy@icici\nFrom: ZOYA (HDFC Bank)",
+    // Google Pay, when the scan loses the ₹
+    "To Swiggy\n1,450\nCompleted\nDec 12, 2026 8:41 pm\nUPI transaction ID\n612345678901",
+    // PhonePe
+    "Transaction Successful\n08:41 pm on 12 Dec 2026\nPaid to\nSwiggy ₹1,450\nswiggy@ybl\nTransaction ID\nT2612122041123456\nDebited from\nXXXXXX1234 ₹1,450\nUTR: 612345678901",
+    // Paytm
+    "Paid Successfully\n₹1,450\nRupees One Thousand Four Hundred Fifty Only\nTo: Swiggy\nUPI ID: swiggy@paytm\nFrom: Zoya\nUPI Ref. No: 612345678901\n12 Dec 2026, 08:41 PM",
+  ];
+  const messages = [
+    "Sent Rs.1450.00\nFrom HDFC Bank A/C *1234\nTo Swiggy\nOn 12/12/26\nRef 612345678901\nNot You? Call 18002586161",
+    "Dear UPI user A/C X1234 debited by 1450.0 on date 12Dec26 trf to Swiggy Refno 612345678901. If not u? call 1800111109. -SBI",
+    "ICICI Bank Acct XX123 debited for Rs 1,450.00 on 12-Dec-26; Swiggy credited. UPI:612345678901.",
+    "Rs.1450.00 debited from A/c XX1234 on 12-12-26 to VPA swiggy@icici (UPI Ref No 612345678901)",
+  ];
+  const read = [
+    ...scans.map((text) => readReceiptByRules(ask("receipt", text))),
+    ...messages.map((text) => readSentenceByRules(ask("sentence", text))),
+  ];
+  for (const reading of read) {
+    const { amount, date, items, title } = fillFrom(reading, context);
+    expect([title, Number(amount), date, items]).toEqual(["Swiggy", 1450, "2026-12-12", undefined]);
+  }
+});
+
+test("amounts with Indian grouping, and a date in words", () => {
+  expect(sentence("Rent 1,00,000 paid by Kabir")).toMatchObject({ amount: "100000", payer: "k" });
+  expect(sentence("Dinner 450 on 12 Dec 2026")).toMatchObject({
+    amount: "450",
+    date: "2026-12-12",
+    title: "Dinner",
+  });
+  const text = "HOME STORE\nSofa 12,50,300.50\nTotal 12,50,300.50\nPaid by UPI to Home Store";
+  expect(fillFrom(readReceiptByRules(ask("receipt", text)), context)).toMatchObject({
+    amount: "1250300.50",
+    splitMode: "items",
+  });
+});
+
 test("a model's answer is checked before it reaches the form", () => {
   const reading = parseReading(`\`\`\`json
 {"title":"Shop","total":null,"currency":"rupees","date":"2031-01-01","items":[{"name":"Tea","price":"₹ 1,020.50"},{"name":"Offer","price":"-20"},{"name":"Bag","price":"n/a"}],"payer":"Nobody","sharedBy":["me","Stranger"]}
