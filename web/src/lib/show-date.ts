@@ -7,6 +7,10 @@ const format = (date: string, options: Intl.DateTimeFormatOptions) =>
 export const showDate = (date: string) => format(date, { dateStyle: "medium" });
 export const showMonth = (date: string) => format(date, { month: "long", year: "numeric" });
 
+/** Under a chart, where a year of months only has room for a letter each. */
+export const showShortMonth = (month: string, count: number) =>
+  format(`${month}-01`, { month: count > 8 ? "narrow" : "short" });
+
 /** A day as a list heading. The year shows only when it isn't this one. */
 export const showDay = (date: string, now = today()) =>
   date === now

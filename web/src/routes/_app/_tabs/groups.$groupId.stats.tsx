@@ -1,15 +1,6 @@
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Rectangle,
-  XAxis,
-  YAxis,
-  type BarShapeProps,
-} from "recharts";
 
 import Sipping from "@/components/cats/sipping";
 import { BudgetBar } from "@/components/budget-bar";
@@ -19,38 +10,22 @@ import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
 import { useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
+import { MonthsChart } from "@/components/spending/months";
 import { buttonVariants } from "@/components/ui/button";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { lookOf, placeOf } from "@/lib/categories";
 import { today } from "@/lib/dates";
-import { currencyDigits, formatMoney } from "@/lib/money/format";
+import { formatMoney } from "@/lib/money/format";
 import { costOf } from "@/lib/money/split";
 import { showMonth } from "@/lib/show-date";
+import { costsOf, lastMonths } from "@/lib/spending";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/stats")({ component: Stats });
 
 /** From here a band is tall enough for its amount to go big. */
 const BIG_SHARE = 0.25;
-const FEWEST_MONTHS = 6;
-const MOST_MONTHS = 12;
-
-/** The latest months up to now, empty ones included, so gaps in spending show as gaps. */
-const lastMonths = (first: string) => {
-  const months: string[] = [];
-  let [year = 0, month = 0] = today().split("-").map(Number);
-  do {
-    months.unshift(`${year}-${String(month).padStart(2, "0")}`);
-    [year, month] = month === 1 ? [year - 1, 12] : [year, month - 1];
-  } while (
-    months.length < FEWEST_MONTHS ||
-    (months.length < MOST_MONTHS && (months[0] ?? "") > first)
-  );
-  return months;
-};
-
 const percent = new Intl.NumberFormat(undefined, { style: "percent" });
 
 function Stats() {
@@ -69,6 +44,7 @@ function Stats() {
       category: placeOf(expense, group.categories).category,
       month: expense.date.slice(0, 7),
     }));
+  const parts = costsOf(expenses, scope === "everyone" ? null : me.id, group.categories);
   const sum = (rows: typeof costs) => rows.reduce((all, row) => all + row.amount, 0);
 
   const months = lastMonths(costs.at(-1)?.month ?? today().slice(0, 7)).map((month) => ({
@@ -135,78 +111,14 @@ function Stats() {
             </NativeSelect>
           </div>
 
-          <ChartContainer
-            aria-hidden="true"
-            className="mt-8 aspect-auto h-52 w-full"
-            config={{ amount: { color: "var(--chart-1)", label: "Spent" } }}
-          >
-            <BarChart
-              accessibilityLayer={false}
-              className="cursor-pointer"
-              data={months}
-              margin={{ bottom: 0, left: 0, right: 0, top: 8 }}
-              onClick={({ activeLabel }) => {
-                const month = String(activeLabel ?? "");
-                if (month) setPicked(picked === month ? null : month);
-              }}
-            >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                axisLine={false}
-                dataKey="month"
-                interval={0}
-                tickFormatter={(month: string) =>
-                  new Intl.DateTimeFormat(undefined, {
-                    month: months.length > 8 ? "narrow" : "short",
-                    timeZone: "UTC",
-                  }).format(Date.parse(`${month}-01`))
-                }
-                tickLine={false}
-                tickMargin={8}
-              />
-              <YAxis
-                axisLine={false}
-                tickCount={4}
-                tickFormatter={(amount: number) =>
-                  new Intl.NumberFormat(undefined, {
-                    currency: group.currency,
-                    currencyDisplay: "narrowSymbol",
-                    maximumFractionDigits: 1,
-                    minimumFractionDigits: 0,
-                    notation: "compact",
-                    style: "currency",
-                  }).format(amount / 10 ** currencyDigits(group.currency))
-                }
-                tickLine={false}
-                width="auto"
-              />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(amount) => (
-                      <span className="font-medium tabular-nums">{money(Number(amount))}</span>
-                    )}
-                    labelFormatter={(_, [row]) => showMonth(`${row?.payload.month}-01`)}
-                  />
-                }
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="amount"
-                fill="var(--color-amount)"
-                isAnimationActive={false}
-                maxBarSize={28}
-                minPointSize={(amount) => (amount ? 3 : 0)}
-                radius={[4, 4, 0, 0]}
-                shape={(bar: BarShapeProps) => (
-                  <Rectangle
-                    {...bar}
-                    fillOpacity={picked && picked !== bar.payload.month ? 0.3 : 1}
-                  />
-                )}
-              />
-            </BarChart>
-          </ChartContainer>
+          <div className="mt-8">
+            <MonthsChart
+              costs={parts}
+              currency={group.currency}
+              onPick={setPicked}
+              picked={picked}
+            />
+          </div>
 
           <section className="mt-8">
             <h2 className="text-xl font-semibold tracking-tight">By category</h2>

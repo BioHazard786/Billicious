@@ -85,6 +85,7 @@
   --input: light-dark(#868c80, #7b8275);
   --ring: light-dark(#163300, #9fe870);
   --chart-1: light-dark(#163300, #9fe870);
+  --chart-other: light-dark(#b4baad, #6f766a);
   --sidebar: light-dark(#edefec, #1f221e);
   --sidebar-foreground: var(--muted-foreground);
   --sidebar-primary: var(--primary);
@@ -152,6 +153,26 @@
   background: color-mix(in srgb, var(--popover) 65%, transparent);
   backdrop-filter: blur(16px) saturate(1.8);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+/* What the chart library draws takes its text from here, and its tooltip looks like a menu. */
+@utility chart {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  --ts-chart-tooltip-background: var(--popover);
+  --ts-chart-tooltip-color: var(--popover-foreground);
+  --ts-chart-tooltip-border: 1px solid var(--border);
+  --ts-chart-tooltip-border-radius: 0.875rem;
+  --ts-chart-tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  --ts-chart-tooltip-padding: 0.625rem 0.75rem;
+  --ts-chart-tooltip-font: 500 0.8125rem / 1.5 var(--font-sans);
+  & svg:focus {
+    outline: none;
+  }
+  & svg:focus-visible {
+    border-radius: 0.5rem;
+    outline: 3px solid color-mix(in srgb, var(--ring) 60%, transparent);
+  }
 }
 
 /* The motion of `Loader`: a wave through a grid of dots. */
