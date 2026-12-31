@@ -8,12 +8,13 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { Link, linkOptions, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 
 import Logo from "@/components/cats/logo";
 import { CommandPalette, palette } from "@/components/command-palette";
 import { useGroupId } from "@/components/group-context";
+import { PlusButton, SidebarPlus } from "@/components/plus-button";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import { buttonVariants } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
@@ -41,8 +42,6 @@ const SIDEBAR = [
   ...TABS.slice(3),
 ];
 
-const ADD = linkOptions({ search: { open: "add" }, to: "." });
-
 /** On Home while someone waits for an answer. */
 const InviteDot = ({ className, to }: { className?: string; to: string }) => {
   const { length } = useInvites();
@@ -62,11 +61,7 @@ const AppSidebar = () => {
   return (
     <Sidebar className="sticky top-0 hidden h-svh gap-6 px-4 py-6 md:flex" collapsible="none">
       <Logo className="mx-2 h-11 shrink-0 self-start text-forest dark:text-lime" />
-      <Link {...ADD} aria-keyshortcuts={SHORTCUTS.add} className={buttonVariants({ size: "lg" })}>
-        <PlusIcon data-icon="inline-start" weight="bold" />
-        Add expense
-        <Shortcut className="bg-forest/10 text-current" name="add" />
-      </Link>
+      <SidebarPlus />
       <nav aria-label="Main">
         <SidebarMenu className="gap-1">
           {SIDEBAR.map(({ icon: Icon, label, to }) => (
@@ -135,16 +130,6 @@ const AppSidebar = () => {
   );
 };
 
-const AddButton = () => (
-  <Link
-    {...ADD}
-    aria-label="Add expense"
-    className={cn(buttonVariants({ size: "icon-lg" }), "size-15 shadow-lg shadow-black/10")}
-  >
-    <PlusIcon weight="bold" />
-  </Link>
-);
-
 const BottomBar = () => (
   <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 bg-linear-to-t from-background to-background/0 to-65% px-4 *:pointer-events-auto pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
     <nav aria-label="Main" className="grid flex-1 grid-cols-4 rounded-full frosted p-1">
@@ -167,7 +152,7 @@ const BottomBar = () => (
         </Link>
       ))}
     </nav>
-    <AddButton />
+    <PlusButton />
   </div>
 );
 
@@ -179,7 +164,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const groupId = useGroupId();
   const isForm = useLocation({ select: ({ pathname }) => FORMS.test(pathname) });
-  useHotkey(SHORTCUTS.add, () => void navigate(ADD), {
+  useHotkey(SHORTCUTS.add, () => void navigate({ search: { open: "add" }, to: "." }), {
     enabled: !isForm,
     meta: { name: "Add expense" },
   });

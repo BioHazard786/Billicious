@@ -1,23 +1,47 @@
-import { PlusIcon } from "@phosphor-icons/react";
 import { Link, Navigate } from "@tanstack/react-router";
 
+import { BalanceText } from "@/components/balance-text";
+import Party from "@/components/cats/party";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { NewGroup } from "@/components/new-group";
 import { OverlayBar } from "@/components/overlay";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { friendIn, groupTitle, useSummaries } from "@/lib/store/hooks";
 
-/** An expense always belongs to a group or friend, so choose that first. */
-export const GroupPicker = () => {
-  const summaries = useSummaries();
+/** Settling up outside a group: first, which one. Only where this person pays or gets something. */
+export const DebtPicker = () => {
+  const summaries = useSummaries().filter(({ debts, me }) =>
+    debts.some(({ from, to }) => from === me.id || to === me.id),
+  );
   const [only] = summaries;
-  if (!only) return <NewGroup isFriend={false} />;
+  if (!only) {
+    return (
+      <>
+        <OverlayBar title="Settle up" />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <Party className="h-40 text-forest dark:text-lime" />
+            </EmptyMedia>
+            <EmptyTitle>All settled</EmptyTitle>
+            <EmptyDescription>You owe nobody, and nobody owes you.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </>
+    );
+  }
   if (summaries.length === 1) {
-    return <Navigate params={{ groupId: only.group.id }} replace to="/groups/$groupId/add" />;
+    return <Navigate params={{ groupId: only.group.id }} replace to="/groups/$groupId/settle" />;
   }
   return (
     <>
-      <OverlayBar title="Who’s it with?" />
+      <OverlayBar title="Settle up with" />
       <ItemGroup className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {summaries.map((summary) => {
           const friend = summary.group.direct ? friendIn(summary) : undefined;
@@ -25,7 +49,11 @@ export const GroupPicker = () => {
             <li key={summary.group.id}>
               <Item
                 render={
-                  <Link params={{ groupId: summary.group.id }} replace to="/groups/$groupId/add" />
+                  <Link
+                    params={{ groupId: summary.group.id }}
+                    replace
+                    to="/groups/$groupId/settle"
+                  />
                 }
                 variant="muted"
               >
@@ -43,25 +71,14 @@ export const GroupPicker = () => {
                 <ItemContent>
                   <ItemTitle>{groupTitle(summary)}</ItemTitle>
                 </ItemContent>
+                <BalanceText
+                  amount={summary.balances[summary.me.id] ?? 0}
+                  currency={summary.group.currency}
+                />
               </Item>
             </li>
           );
         })}
-        <li>
-          <Item
-            render={<Link replace search={(now) => ({ ...now, open: "group" })} to="." />}
-            variant="outline"
-          >
-            <ItemMedia>
-              <span className="flex size-11 items-center justify-center rounded-[28%] bg-primary text-primary-foreground">
-                <PlusIcon className="size-5" weight="bold" />
-              </span>
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>New group</ItemTitle>
-            </ItemContent>
-          </Item>
-        </li>
       </ItemGroup>
     </>
   );

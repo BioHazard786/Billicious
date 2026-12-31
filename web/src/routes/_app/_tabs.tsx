@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AppShell } from "@/components/app-shell";
 import { DeletedExpenses } from "@/components/deleted-expenses";
 import { ExpenseDetail } from "@/components/expense-detail";
+import { DebtPicker } from "@/components/debt-picker";
 import { GroupGate } from "@/components/group-gate";
 import { useGroupId } from "@/components/group-context";
 import { InvitePeople } from "@/components/invite-people";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_app/_tabs")({
   validateSearch: z.object({
     expense: z.string().optional().catch(undefined),
     open: z
-      .enum(["add", "deleted", "friend", "group", "invite", "recap", "upi", "username"])
+      .enum(["add", "deleted", "friend", "group", "invite", "recap", "settle", "upi", "username"])
       .optional()
       .catch(undefined),
     /** With `open: "invite"`: whose place it is for. */
@@ -42,6 +43,8 @@ function Tabs() {
         <Overlay isSmall key={open} parent={{ search: {}, to: "." }}>
           {open === "add" ? (
             <QuickAdd />
+          ) : open === "settle" ? (
+            <DebtPicker />
           ) : open === "username" ? (
             <UsernameForm />
           ) : open === "upi" ? (
