@@ -57,9 +57,13 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 - **Shortcuts:** shown as a small key inside the button they belong to, only where there is a mouse or trackpad.
 - **Where the money went:** one block of bands in the category colors. A band is taller the more was spent, and never too low for its text, so it always says the percentage too.
 - **Charts:** one color, `chart-1`. Thin bars with rounded ends, amounts in text color, a tooltip on hover. The period picker does what tapping a column does, so the chart is never the only way.
-- **Poster:** Home and a group's page open with a flood of color from edge to edge, and the rest is a sheet with round corners pulled over it (`PosterPage`). It starts at the left: words, then the amount. Its buttons are a shade of its color (`roundButton`), and the browser's bar takes the color too. Only these two: a third would make it ordinary.
+- **Poster:** Home and a group's page open with a flood of color from edge to edge, and the rest is a sheet with round corners pulled over it (`PosterPage`). It starts at the left: words, then the amount. Its buttons are a shade of its color (`roundButton`), and the browser's bar takes the color too. Only these two, and the view-only page, which is a group's page for people without an account. Another one would make it ordinary.
 - **Home's poster:** lime when you're owed or settled, forest when you owe. Billi sits on the edge of the sheet and never touches the amount.
 - **Receipt:** one bill or one payment is on paper with a torn edge (`Receipt`), with dashed lines between its parts (`ReceiptLine`: what it is, then the answer). It is used to add, read, pay and import. Never for balances, lists of groups or settings.
+- **Refund:** the expense form with "Refund" chosen: "Money went to" instead of "Paid by". In lists it says who got how much back.
+- **Budget:** a lime bar in a card on Spending, with what was spent and what is left in words. The bar has no other color: the words say when it's over. One line on the group's poster.
+- **View-only page:** no buttons except "Get Billicious", on a lime card with a cat.
+- **Recap:** a tall picture (1080 × 1920) in the group's color: dates, name, one huge amount, three facts on a receipt, and a cat with a white coat at the bottom right. "Hide amounts" puts the number of expenses in its place.
 - **Welcome and success:** a lime page with Billi sitting on a receipt (`ReceiptWithCat`): signing in, being invited, a payment saved.
 - **Adding an expense:** the line above the button says what it does to you: "You lend ₹1,800".
 - **Other currencies:** never added to the big amount. A pill below it says what and where: "You also owe €50 in Berlin weekend".
@@ -76,6 +80,8 @@ Category circles are pastel with a `forest` icon in both themes. They are listed
 - **Below the bill:** the photo, the comments, then the history, each under a `ListHeading`.
 - **History:** what changed, in words: "Amount ₹500 → ₹650". Deleting an expense offers Undo in the toast, and group settings keep the deleted ones.
 - **Receipt photos:** the top part with rounded corners, and a tap shows all of it. Others are told when a photo hasn't been sent yet. "Keep the photo" is off until someone chooses it.
+- **Devices and connected apps:** on Account, as rows with an icon, a name, a muted second line, and one small button that ends it. "This device" has no button.
+- **Letting an app in:** a page of its own that says who asks, what it can and can't do, and where it sends you, with Allow and Don't allow.
 - **Avatars:** `EntityAvatar`. Beams for people, rounded marble tiles for groups, drawn from the ID. A real photo wins: your own first, then Google's. On color they have a thin edge like a sticker, so a face never melts into its group.
 
 ## Billi
@@ -92,12 +98,12 @@ Single-color line art in `web/src/components/cats/` that follows the text color:
 | `no-content` | nothing yet on Home and in Activity |
 | `waving` | no friends yet |
 | `sipping` | nothing spent yet |
-| `waving`, `cheering`, `peeking` | together on the New group card |
+| `waving`, `cheering`, `peeking` | together on the New group card; `waving` on the view-only page, `cheering` on a recap |
 | `cool`, `grimacing`, `resting` | on a group's card: you're owed, you owe, settled |
 | `thrilled`, `pleading` | on a payment: to you, by you |
 | `sleeping` | offline |
 | `crying` | something broke |
-| `stop` | no access, dead invite link |
+| `stop` | no access, dead invite or view-only link |
 | `404` | page not found |
 
 ## Words

@@ -9,8 +9,12 @@ Split expenses with friends, with or without a connection. Free, open source, an
 - Pay by UPI from the app, and settle one friend across all your groups at once
 - Comments on every expense, a history of what changed, and a way back for deleted expenses
 - Photos of receipts and people, kept in your own R2 or S3 bucket
-- Scan a receipt or describe an expense ("Dinner 2400 paid by Sara, split with me")
-- Any currency, repeating expenses, spending charts, fewest payments to settle up
+- Scan a receipt or describe an expense ("Dinner 2400 paid by Sara, split with me"). On Android, share a UPI screenshot or a bank message to the installed app
+- Connect Claude, ChatGPT or another AI assistant to look up and add expenses. It can never edit or delete
+- Any currency, refunds, repeating expenses, spending charts, fewest payments to settle up
+- A usual split and a budget for each group, and a switch to mute it
+- A view-only link for people without an account, and a picture that sums up the trip
+- See where you are signed in and which apps are connected, and end any of them
 - Import a Splitwise group, export to CSV
 
 The Android app isn't here yet. The old Next.js app is on the [`legacy`](../../tree/legacy) branch.

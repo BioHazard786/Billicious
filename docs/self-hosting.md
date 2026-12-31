@@ -113,6 +113,16 @@ If an update adds lines to step 3, add them to your file and deploy as in step 4
 - **Cloud AI** uses Workers AI's free daily share, and only for people who switch it on. The limits are at the top of `web/src/api/ai.ts`.
 - **Backups:** D1 keeps 7 days of history on the free plan. Photos are not part of it. For a copy of your own, use "Export CSV" in a group's settings.
 
+## Connect an AI assistant
+
+Billicious is an MCP server at `https://split.example.com/api/mcp`. The address is also under Account > Connected apps, with a copy button. It needs no extra setup, but Claude and ChatGPT connect from their own servers, so it only works with an address that is open to the internet, not `localhost`.
+
+- **Claude:** open Connectors, choose Add custom connector and paste the address. See [Claude's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+- **ChatGPT:** add a custom MCP server with the address and choose OAuth. See [ChatGPT's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+- **Claude Code:** `claude mcp add --transport http billicious https://split.example.com/api/mcp`, then `/mcp` to sign in. This one works with `localhost` too.
+
+Each person signs in and allows it for themselves. The assistant then sees only their groups. It can read, add expenses and payments, comment and send reminders, at most 100 additions a day. It can't edit or delete anything. Disconnect it under Account, which works at once.
+
 ## Use your own AI server
 
 Under Account, enter the address of anything with an OpenAI-style API, such as `http://localhost:11434/v1` for Ollama.

@@ -23,6 +23,9 @@ Offline-first expense splitting. The web app and its API live in `web/`. An Andr
 - Everything on screen comes from the local store in `web/src/lib/store/`. Change data through its `actions.ts`, never by calling the API from a screen.
 - `/api/v1/ops` and `/api/v1/sync` are the contract with the Android app. Add fields, never change or remove them.
 - Money is a whole number of minor units (paise, cents). Never a decimal.
+- A refund is saved with its sides swapped, so balances need no special case. Use `swapRefund` to show or edit one, and `costOf` to add up spending.
+- MCP tools (`web/src/api/mcp/`) write only through `applyOps`, so they follow the same rules as the app. They add, and never edit or delete.
+- `/api/v1/view/$token` is the only data that opens without an account. Never add IDs, usernames, photos, notes, comments or UPI IDs to it.
 - Three things are read from the API when opened, not from the store: an expense's history, a group's deleted expenses, and the devices and apps on Account. Keep it at those three, so phones stay light.
 - `UserHub` (`web/src/api/hub.ts`) is one Durable Object per person. Tell people about a change through `tellUsers`. It syncs their open apps, or sends a notification when none is on screen.
 - Photos go through `web/src/api/photos.ts`, which checks who may see them. Never hand out a bucket address. Only Google's photo host and our own may appear as someone's picture (`pictureOf`).
