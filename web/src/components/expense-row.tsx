@@ -1,8 +1,9 @@
-import { ChatCircleIcon, HandCoinsIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
+import { CategoryCircle } from "@/components/category-circle";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { lookOf, type OwnCategory } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import { swapRefund } from "@/lib/money/split";
 import { shareOf } from "@/lib/store/hooks";
@@ -21,42 +22,20 @@ export const payersOf = (expense: Pick<Expense, "paid">, members: People, meId: 
     : `${payers.length} people`;
 };
 
-export const CategoryCircle = ({
-  category,
-  className,
-  payment,
-}: {
-  category: string;
-  className?: string;
-  payment?: boolean;
-}) => {
-  const { color, icon } = CATEGORIES[category as Category] ?? CATEGORIES.general;
-  const Icon = payment ? HandCoinsIcon : icon;
-  return (
-    <span
-      className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-full text-forest [&_svg]:size-1/2",
-        payment && "bg-lime",
-        className,
-      )}
-      style={payment ? undefined : { backgroundColor: color }}
-    >
-      <Icon />
-    </span>
-  );
-};
-
 export const ExpenseRow = ({
   expense,
   groupCurrency,
   meId,
   members,
+  own,
   second,
 }: {
   expense: Expense;
   groupCurrency: string;
   meId: string;
   members: People;
+  /** The categories its group made. */
+  own: OwnCategory[];
   /** Replaces the usual second line. */
   second?: string;
 }) => {
@@ -77,7 +56,7 @@ export const ExpenseRow = ({
       size="sm"
     >
       <ItemMedia>
-        <CategoryCircle category={expense.category} payment={isPayment} />
+        <CategoryCircle look={lookOf(expense, own)} payment={isPayment} />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>

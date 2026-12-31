@@ -5,7 +5,7 @@ import type { View } from "@/api/view";
 import Waving from "@/components/cats/waving";
 import { DeadLink } from "@/components/dead-link";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { CategoryCircle } from "@/components/expense-row";
+import { CategoryCircle } from "@/components/category-circle";
 import { FitAmount } from "@/components/fit-amount";
 import { ListHeading, PosterPage } from "@/components/page";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -158,10 +158,7 @@ function ViewOnly() {
                     <li key={at}>
                       <Item className="px-0" size="sm">
                         <ItemMedia>
-                          <CategoryCircle
-                            category={row.category}
-                            payment={row.kind === "payment"}
-                          />
+                          <CategoryCircle look={row.look} payment={row.kind === "payment"} />
                         </ItemMedia>
                         <ItemContent>
                           <ItemTitle>

@@ -20,7 +20,7 @@ const shares = (amounts: Amounts) =>
 export const changesBetween = (
   old: Version,
   now: Version,
-  names: { category: (key: string) => string; person: (memberId: string) => string },
+  names: { category: (version: Version) => string; person: (memberId: string) => string },
 ): FieldChange[] => {
   const [before, after] = [swapRefund(old), swapRefund(now)];
   const changes: FieldChange[] = [];
@@ -41,7 +41,7 @@ export const changesBetween = (
   compare("Name", ({ title }) => title);
   const hasNewTotal = compare("Amount", ({ amount, currency }) => formatMoney(amount, currency));
   compare("Date", ({ date }) => showDate(date));
-  compare("Category", ({ category }) => names.category(category));
+  compare("Category", names.category);
   // A new total moves every share, so shares only count as changed when the total is the same.
   if (
     !compare(after.kind === "refund" ? "Money went to" : "Paid by", ({ paid }) => people(paid)) &&

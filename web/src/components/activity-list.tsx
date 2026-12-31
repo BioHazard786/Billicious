@@ -42,6 +42,7 @@ export const ActivityList = ({ limit }: { limit: number }) => {
                   groupCurrency={group.currency}
                   meId={me.id}
                   members={members}
+                  own={group.categories}
                   second={`${did} ${group.direct ? "with" : "in"} ${groupTitle(summary)}`}
                 />
               </li>

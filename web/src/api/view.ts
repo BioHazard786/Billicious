@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { expense, group, member } from "@/db/schema";
+import { lookOf } from "@/lib/categories";
 import { balancesOf, costOf, debtsOf, swapRefund } from "@/lib/money/split";
 import { tonesOf } from "@/lib/tones";
 
@@ -38,6 +39,7 @@ export const readView = async (token: string) => {
         kind: expense.kind,
         owed: expense.owed,
         paid: expense.paid,
+        sub: expense.sub,
         title: expense.title,
       })
       .from(expense)
@@ -60,13 +62,15 @@ export const readView = async (token: string) => {
     })),
     expenses: rows.slice(0, SHOWN).map((row) => {
       const { owed, paid } = swapRefund(row);
-      const { amount, category, currency, date, kind, title } = row;
+      const { amount, currency, date, kind, title } = row;
+      const { color, icon, label } = lookOf(row, found.categories);
       return {
         amount,
-        category,
         currency,
         date,
         kind,
+        // Not its key: that of the group's own category is an ID.
+        look: { color, icon, label },
         paidBy: those(paid),
         title,
         to: those(owed),

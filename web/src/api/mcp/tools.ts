@@ -4,8 +4,14 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { expense } from "@/db/schema";
-import { CATEGORIES, type Category } from "@/lib/categories";
-import { guessCategory } from "@/lib/csv";
+import {
+  allMains,
+  guessPlace,
+  lookOf,
+  subsOf,
+  type OwnCategory,
+  type Place,
+} from "@/lib/categories";
 import { crossRate, finishDraft, newDraft, paymentData, usualSplit } from "@/lib/draft";
 import { currencyDigits } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
@@ -31,7 +37,48 @@ const groupId = z.uuid().describe("The group's id, from list_groups.");
 const personId = z
   .union([z.literal("me"), z.uuid()])
   .describe("A person's id from list_groups, or “me” for the user.");
-const category = z.enum(Object.keys(CATEGORIES) as [Category, ...Category[]]);
+const category = z
+  .string()
+  .max(80)
+  .describe(
+    `One of ${allMains()
+      .map(({ key }) => key)
+      .join(", ")}, or the name of one the group made, see list_groups.`,
+  );
+const subcategory = z
+  .string()
+  .max(80)
+  .describe("A part of the category, by its name, such as “Swiggy” in food or “Rent” in bills.");
+
+const isNamed =
+  (name: string) =>
+  ({ key, label }: { key: string; label: string }) =>
+    key === name || label.toLowerCase() === name.trim().toLowerCase();
+
+/** Turns names into the keys that are stored, or says what there is to choose from. */
+const findPlace = (
+  { category, subcategory }: { category?: string; subcategory?: string },
+  own: OwnCategory[],
+): Place | null => {
+  if (!category) {
+    if (subcategory) throw new ApiError("invalid", "A subcategory needs its category too");
+    return null;
+  }
+  const mains = allMains(own);
+  const main = mains.find(isNamed(category));
+  if (!main) {
+    const known = mains.map(({ label }) => label).join(", ");
+    throw new ApiError("invalid", `There is no category “${category}”. Use one of: ${known}`);
+  }
+  if (!subcategory) return { category: main.key, sub: "" };
+  const subs = subsOf(main.key, own);
+  const sub = subs.find(isNamed(subcategory));
+  if (!sub) {
+    const known = subs.map(({ label }) => label).join(", ");
+    throw new ApiError("invalid", `${main.label} has no “${subcategory}”. Use one of: ${known}`);
+  }
+  return { category: main.key, sub: sub.key };
+};
 const amount = z.string().max(30).describe("Digits with a point for decimals, such as 1234.50.");
 
 /** Always with the currency, so that amounts in two currencies are never added up. */
@@ -153,6 +200,14 @@ export const TOOLS = [
                 isMe: person.id === me.id,
                 name: person.name,
               })),
+            ownCategories: group.categories
+              .filter(({ hidden }) => !hidden)
+              .map(({ name, parent }) => ({
+                name,
+                partOf: parent
+                  ? lookOf({ category: parent, sub: "" }, group.categories).label
+                  : undefined,
+              })),
             url: link(`/groups/${group.id}`),
           };
         }),
@@ -167,6 +222,9 @@ export const TOOLS = [
     description: `Search expenses, refunds and payments, newest first, ${PAGE} at a time. In a refund, paidBy is who got the money.`,
     input: z.object({
       category: category.optional(),
+      subcategory: subcategory
+        .optional()
+        .describe("Needs a category. Expenses from before subcategories have none."),
       from: day.optional().describe("The first day, as YYYY-MM-DD."),
       groupId: groupId.optional().describe("Leave out to search everywhere."),
       skip: z.int().min(0).default(0).describe("How many to pass over, for the next page."),
@@ -176,31 +234,34 @@ export const TOOLS = [
     name: "find_expenses",
     run: async (input, user) => {
       const pattern = `%${input.text?.replaceAll(/[\\%_]/g, String.raw`\$&`)}%`;
-      const [groups, rows] = await Promise.all([
-        loadGroups(user.id),
-        db
-          .select()
-          .from(expense)
-          .where(
-            and(
-              sql`${expense.groupId} IN ${groupsOf(user.id)}`,
-              isNull(expense.deletedAt),
-              input.groupId ? eq(expense.groupId, input.groupId) : undefined,
-              input.category ? eq(expense.category, input.category) : undefined,
-              input.from ? gte(expense.date, input.from) : undefined,
-              input.to ? lte(expense.date, input.to) : undefined,
-              input.text
-                ? or(
-                    sql`${like(expense.title, pattern)} ESCAPE '\\'`,
-                    sql`${like(expense.notes, pattern)} ESCAPE '\\'`,
-                  )
-                : undefined,
-            ),
-          )
-          .orderBy(desc(expense.date), desc(expense.createdAt), desc(expense.id))
-          .limit(PAGE + 1)
-          .offset(input.skip),
-      ]);
+      const groups = await loadGroups(user.id);
+      const own = groups
+        .filter(({ group }) => !input.groupId || group.id === input.groupId)
+        .flatMap(({ group }) => group.categories);
+      const wanted = findPlace(input, own);
+      const rows = await db
+        .select()
+        .from(expense)
+        .where(
+          and(
+            sql`${expense.groupId} IN ${groupsOf(user.id)}`,
+            isNull(expense.deletedAt),
+            input.groupId ? eq(expense.groupId, input.groupId) : undefined,
+            wanted ? eq(expense.category, wanted.category) : undefined,
+            wanted?.sub ? eq(expense.sub, wanted.sub) : undefined,
+            input.from ? gte(expense.date, input.from) : undefined,
+            input.to ? lte(expense.date, input.to) : undefined,
+            input.text
+              ? or(
+                  sql`${like(expense.title, pattern)} ESCAPE '\\'`,
+                  sql`${like(expense.notes, pattern)} ESCAPE '\\'`,
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(desc(expense.date), desc(expense.createdAt), desc(expense.id))
+        .limit(PAGE + 1)
+        .offset(input.skip);
       const byId = new Map(groups.map((one) => [one.group.id, one]));
       return {
         expenses: rows.slice(0, PAGE).flatMap((row) => {
@@ -209,6 +270,7 @@ export const TOOLS = [
           const nameOf = (id: string) =>
             id === one.me.id ? "me" : (one.members.get(id)?.name ?? "Someone");
           const { owed, paid } = swapRefund(row);
+          const look = lookOf(row, one.group.categories);
           const list = (amounts: Amounts) =>
             Object.entries(amounts)
               .filter(([, part]) => part > 0)
@@ -216,7 +278,7 @@ export const TOOLS = [
           return [
             {
               amount: money(row.amount, row.currency),
-              category: row.category,
+              category: look.main.label,
               comments: row.comments.map((comment) => ({
                 by:
                   comment.userId === user.id
@@ -232,6 +294,7 @@ export const TOOLS = [
               notes: row.notes || undefined,
               paidBy: list(paid),
               sharedBy: list(owed),
+              subcategory: look.label === look.main.label ? undefined : look.label,
               title: row.title,
               url: expenseLink(row.groupId, row.id),
             },
@@ -288,7 +351,8 @@ export const TOOLS = [
         const one = byId.get(row.groupId);
         if (!one) return [];
         const cost = costOf(row, input.whose === "mine" ? one.me.id : null);
-        return cost ? [{ ...row, cost, currency: one.group.currency }] : [];
+        const { label } = lookOf(row, one.group.categories).main;
+        return cost ? [{ ...row, category: label, cost, currency: one.group.currency }] : [];
       });
       const sums = (part: typeof costs, currency: string, key: "category" | "month") =>
         Object.fromEntries(
@@ -325,6 +389,7 @@ export const TOOLS = [
     input: z.object({
       amount,
       category: category.optional().describe("Guessed from the title when left out."),
+      subcategory: subcategory.optional().describe("Needs a category."),
       currency: z
         .string()
         .regex(/^[A-Z]{3}$/)
@@ -403,7 +468,7 @@ export const TOOLS = [
             payer: place(one, input.paidBy),
           }),
           amount: input.amount,
-          category: input.category ?? guessCategory(input.title),
+          ...(findPlace(input, group.categories) ?? guessPlace(input.title)),
           kind: input.refund ? "refund" : "expense",
           notes: input.notes,
           rate,

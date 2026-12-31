@@ -31,7 +31,7 @@ test("takes refunds off the total, the category and whoever got them", () => {
   ];
   expect(recapOf(rows)).toEqual({
     biggest: { amount: 9000, title: "Hotel" },
-    category: { amount: 4000, label: "Eating out" },
+    category: { amount: 4000, label: "Food & Drinks" },
     count: 2,
     from: "2026-12-20",
     payer: { amount: 4000, id: "b" },

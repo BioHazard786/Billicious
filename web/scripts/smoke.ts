@@ -254,7 +254,7 @@ await check("a long history arrives whole, over several pages", async () => {
 
 await check("the scheduled job adds a due expense once", async () => {
   const ruleId = crypto.randomUUID();
-  const { date: _, ...money } = dinner("Rent");
+  const { date: _, ...money } = dinner("Rent", { category: "bills", sub: "rent" });
   const data: RecurringData = {
     ...money,
     frequency: "monthly",
@@ -276,13 +276,17 @@ await check("the scheduled job adds a due expense once", async () => {
   }
   let cursors = {};
   const rents: string[] = [];
+  const places = new Set<string>();
   for (let more = true; more;) {
     const page = await ali.sync(cursors);
     ({ cursors, more } = page);
     rents.push(...page.expenses.filter((row) => row.title === "Rent").map((row) => row.date));
+    for (const row of page.expenses)
+      if (row.title === "Rent") places.add(`${row.category}/${row.sub}`);
     for (const rule of page.recurring) assert.ok(rule.nextDate > today());
   }
   assert.deepEqual(rents, [today()]);
+  assert.deepEqual([...places], ["bills/rent"]);
 
   const stuck = await sara.ops(groupId, [{ id: placeId, type: "member.remove" }]);
   assert.equal(stuck.status, 422);
@@ -811,8 +815,22 @@ await check("an AI assistant can read and add for the person who allowed it", as
     (await ali.ops(id, [{ base: saved.lastOpId, id: saved.id, type: "expense.delete" }])).status,
     200,
   );
+  const ride = { ...add, category: "Transport", subcategory: "Uber", title: "Home" };
+  const toDelete = await find((await use("add_expense", ride)).value.id);
+  assert.deepEqual([toDelete?.category, toDelete?.sub], ["transport", "uber"]);
+  const rides = { category: "transport", groupId: id, subcategory: "uber" };
+  const [taken] = (await use("find_expenses", rides)).value.expenses;
+  assert.deepEqual([taken.category, taken.subcategory], ["Transport", "Uber"]);
+  assert.equal(
+    (await ali.ops(id, [{ base: toDelete!.lastOpId, id: toDelete!.id, type: "expense.delete" }]))
+      .status,
+    200,
+  );
   for (const wrong of [
     { amount: "ten" },
+    { category: "nonsense" },
+    { category: "food", subcategory: "uber" },
+    { subcategory: "uber" },
     { groupId: crypto.randomUUID() },
     { paidBy: crypto.randomUUID() },
     { split: "exact" },
@@ -912,6 +930,24 @@ await check(
     assert.equal((await sara.call("GET", "access")).body.devices.length, 1);
   },
 );
+
+await check("an app that knows no subcategories doesn't lose them", async () => {
+  const { bill, find, id } = await shared();
+  const expenseId = crypto.randomUUID();
+  const put = async (change: Partial<ExpenseData>) => {
+    const base = (await find(expenseId))?.lastOpId ?? null;
+    const data = { ...bill("Dinner"), ...change };
+    const op: Op = { base, data, id: expenseId, type: "expense.put" };
+    assert.equal((await ali.ops(id, [op])).status, 200);
+    return (await find(expenseId))?.sub;
+  };
+  assert.equal(await put({}), null);
+  assert.equal(await put({ sub: "swiggy" }), "swiggy");
+  assert.equal(await put({ title: "Late dinner" }), "swiggy");
+  assert.equal(await put({ sub: "" }), "");
+  assert.equal(await put({ sub: "zomato" }), "zomato");
+  assert.equal(await put({ category: "travel" }), null);
+});
 
 await check("a usual split, a budget and muting, which nobody else can see", async () => {
   const { bill, id, place } = await shared();

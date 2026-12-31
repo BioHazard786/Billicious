@@ -70,6 +70,7 @@ export const createGroup = async (
   await store.change(id, ops, () => {
     store.groups.insert({
       budget: null,
+      categories: [],
       createdAt: Date.now(),
       currency,
       defaultSplit: null,
@@ -161,7 +162,16 @@ const putExpense = (
     const { createdAt: _, createdBy: __, ...touched } = stamp;
     store.expenses.update(id, (draft) => void Object.assign(draft, data, touched));
   } else {
-    store.expenses.insert({ ...data, ...stamp, comments: [], groupId, id, photo: null, seq: 0 });
+    store.expenses.insert({
+      ...data,
+      ...stamp,
+      comments: [],
+      groupId,
+      id,
+      photo: null,
+      seq: 0,
+      sub: data.sub ?? null,
+    });
   }
 };
 
@@ -175,7 +185,7 @@ const putRule = (
     const { createdAt: _, createdBy: __, ...touched } = stamp;
     store.recurring.update(id, (draft) => void Object.assign(draft, data, touched));
   } else {
-    store.recurring.insert({ ...data, ...stamp, groupId, id });
+    store.recurring.insert({ ...data, ...stamp, groupId, id, sub: data.sub ?? null });
   }
 };
 

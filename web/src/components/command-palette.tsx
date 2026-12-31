@@ -18,8 +18,8 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate, type NavigateOptions } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CategoryCircle } from "@/components/category-circle";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { CategoryCircle } from "@/components/expense-row";
 import { useGroupId } from "@/components/group-context";
 import { SHORTCUTS, Shortcut } from "@/components/shortcut";
 import {
@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/command";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { lookOf } from "@/lib/categories";
 import { toggleTheme } from "@/lib/display";
 import { formatMoney } from "@/lib/money/format";
 import { showDate } from "@/lib/show-date";
@@ -111,6 +112,7 @@ const Commands = () => {
   const go = (to: NavigateOptions) => run(() => navigate(to));
 
   const titles = new Map(summaries.map((summary) => [summary.group.id, groupTitle(summary)]));
+  const owns = new Map(summaries.map(({ group }) => [group.id, group.categories]));
   const found =
     search.trim().length < 2
       ? []
@@ -144,8 +146,8 @@ const Commands = () => {
                 value={expense.id}
               >
                 <CategoryCircle
-                  category={expense.category}
                   className="size-8"
+                  look={lookOf(expense, owns.get(expense.groupId))}
                   payment={expense.kind === "payment"}
                 />
                 <span className="min-w-0 flex-1">

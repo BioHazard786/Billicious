@@ -7,7 +7,7 @@ import { useCurrentGroup } from "@/components/group-context";
 import { ListHeading } from "@/components/page";
 import type { Version } from "@/db/schema";
 import { api } from "@/lib/api";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { placeName } from "@/lib/categories";
 import { changesBetween, type FieldChange } from "@/lib/changes";
 import { showTime } from "@/lib/show-date";
 import type { Expense } from "@/lib/store/store";
@@ -23,7 +23,7 @@ interface Entry {
  * different before stays on the server, so it is loaded only when someone looks.
  */
 export const ExpenseHistory = ({ expense }: { expense: Expense }) => {
-  const { me, members } = useCurrentGroup();
+  const { group, me, members } = useCurrentGroup();
   const [loaded, setLoaded] = useState<Version[]>([]);
   const { id, seq } = expense;
   const isTouched = expense.updatedAt !== expense.createdAt;
@@ -61,7 +61,7 @@ export const ExpenseHistory = ({ expense }: { expense: Expense }) => {
     const did = version.deletedAt ? "Deleted" : before.deletedAt ? "Restored" : "Changed";
     entries.push({
       changes: changesBetween(before, version, {
-        category: (key) => CATEGORIES[key as Category]?.label ?? "General",
+        category: (of) => placeName(of, group.categories),
         person: (memberId) => nameIn(members, memberId, me.id),
       }),
       text: `${did} by ${by(version.updatedBy)}`,

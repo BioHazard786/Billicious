@@ -5,7 +5,8 @@ import { AmountInput } from "@/components/amount-input";
 import { Segments } from "@/components/choices";
 import { CurrencySelect } from "@/components/currency-select";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { CategoryCircle } from "@/components/expense-row";
+import { CategoryCircle } from "@/components/category-circle";
+import { CategoryPicker } from "@/components/category-picker";
 import { useCurrentGroup } from "@/components/group-context";
 import { useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
@@ -21,8 +22,6 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldLegend,
-  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -31,9 +30,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { TO_KEEP, preparePhoto } from "@/lib/ai/photo";
 import { describeError } from "@/lib/api";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { lookOf, placeLike } from "@/lib/categories";
 import { useConfig } from "@/lib/config";
-import { guessCategory } from "@/lib/csv";
 import { nextOccurrence, today } from "@/lib/dates";
 import {
   crossRate,
@@ -65,7 +63,7 @@ const SEVERAL = "several";
 /** Adds an expense, or changes a saved one or a repeating rule. */
 export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recurring }) => {
   const store = useStore();
-  const { active, group, me, members } = useCurrentGroup();
+  const { active, expenses, group, me, members } = useCurrentGroup();
   const leave = useLeave({
     params: { groupId: group.id },
     to: rule ? "/groups/$groupId/settings" : "/groups/$groupId",
@@ -79,7 +77,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   );
   const [draft, setDraft] = useState<Draft>(() =>
     saved
-      ? draftOf(saved, group.currency)
+      ? draftOf(saved, group)
       : {
           ...newDraft({
             currency: group.currency,
@@ -109,7 +107,8 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
   const change = (part: Partial<Draft>) => setDraft((now) => ({ ...now, ...part }));
   const isRefund = draft.kind === "refund";
   const isForeign = draft.currency !== group.currency;
-  const { money, problem } = finishDraft(draft, group.currency, original);
+  const { money, problem } = finishDraft(draft, group.currency, original, group.categories);
+  const guess = (text: string) => placeLike(text, expenses, group.categories);
 
   const net = (money?.paid[me.id] ?? 0) - (money?.owed[me.id] ?? 0);
 
@@ -213,6 +212,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
           {original ? null : (
             <SmartFill
               currency={draft.currency}
+              guess={guess}
               meId={me.id}
               members={people}
               onFill={(part, photo) => {
@@ -306,7 +306,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
               </div>
             ) : null}
             <div className="flex items-center gap-3 border-t border-dashed border-input/60 py-3">
-              <CategoryCircle category={draft.category} />
+              <CategoryCircle look={lookOf(draft, group.categories)} />
               <Input
                 aria-label={question}
                 autoComplete="off"
@@ -314,7 +314,7 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
                 maxLength={120}
                 onChange={(event) => {
                   const title = event.currentTarget.value;
-                  change(isCategoryMine ? { title } : { category: guessCategory(title), title });
+                  change(isCategoryMine ? { title } : { ...guess(title), title });
                 }}
                 placeholder={question}
                 value={draft.title}
@@ -414,32 +414,13 @@ export const ExpenseEditor = ({ before, rule }: { before?: Expense; rule?: Recur
             )}
           </Receipt>
 
-          <FieldSet className="gap-3">
-            <FieldLegend className="mb-3" variant="label">
-              Category
-            </FieldLegend>
-            <div className="grid grid-cols-5 gap-x-1 gap-y-3 sm:grid-cols-9">
-              {Object.entries(CATEGORIES).map(([key, { label }]) => (
-                <label
-                  className="flex flex-col items-center gap-1.5 text-center text-xs text-muted-foreground has-checked:font-semibold has-checked:text-foreground [&:has(:checked)>span:first-of-type]:ring-2 [&:has(:checked)>span:first-of-type]:ring-foreground [&:has(:checked)>span:first-of-type]:ring-offset-2 [&:has(:checked)>span:first-of-type]:ring-offset-background [&:has(:focus-visible)>span:first-of-type]:outline-3 [&:has(:focus-visible)>span:first-of-type]:outline-ring/60"
-                  key={key}
-                >
-                  <input
-                    checked={draft.category === key}
-                    className="sr-only"
-                    name="category"
-                    onChange={() => {
-                      setIsCategoryMine(true);
-                      change({ category: key as Category });
-                    }}
-                    type="radio"
-                  />
-                  <CategoryCircle category={key} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </FieldSet>
+          <CategoryPicker
+            onChange={(place) => {
+              setIsCategoryMine(true);
+              change(place);
+            }}
+            value={draft}
+          />
 
           <section>
             <h2 className="mb-3 text-xl font-semibold tracking-tight">Split</h2>

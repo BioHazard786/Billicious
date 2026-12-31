@@ -223,6 +223,7 @@ const GroupHome = () => {
                         groupCurrency={group.currency}
                         meId={me.id}
                         members={members}
+                        own={group.categories}
                       />
                     </li>
                   ))}

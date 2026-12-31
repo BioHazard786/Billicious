@@ -44,6 +44,10 @@ export const newInviteToken = () =>
 
 const total = (amounts: Amounts) => Object.values(amounts).reduce((all, part) => all + part, 0);
 
+/** An app that doesn't know subcategories leaves them out, and must not lose what others picked. */
+const keepSub = (data: MoneyData, before?: ExpenseRow | RecurringRow) =>
+  data.sub ?? (before?.category === data.category ? before.sub : null);
+
 const people = (data: Pick<MoneyData, "items" | "owed" | "paid" | "weights">) => [
   ...Object.keys(data.paid),
   ...Object.keys(data.owed),
@@ -293,6 +297,7 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
         id: op.id,
         photo: before?.photo ?? null,
         seq: change.seq,
+        sub: keepSub(op.data, before),
       };
       state.expenses.set(op.id, row);
       state.news.push({ row, what: before ? "changed" : "added" });
@@ -310,7 +315,13 @@ const plan = async (state: State, op: Op, change: Change): Promise<Statement[]> 
       if (op.data.nextDate < addDays(today(), -62)) {
         throw new ApiError("invalid", "The next date is too far in the past");
       }
-      const row = { ...op.data, ...history(change, before), groupId, id: op.id };
+      const row = {
+        ...op.data,
+        ...history(change, before),
+        groupId,
+        id: op.id,
+        sub: keepSub(op.data, before),
+      };
       state.rules.set(op.id, row);
       return [
         before
@@ -445,6 +456,7 @@ const newGroup = (groupId: string, op: Op | undefined, { now, user }: Change) =>
   if (op?.type !== "group.create") throw new ApiError("not_found");
   const row: GroupRow = {
     budget: null,
+    categories: [],
     createdAt: now,
     currency: op.currency,
     defaultSplit: null,

@@ -36,7 +36,7 @@ export interface CachedUser {
 }
 
 /** Raise this whenever the saved rows change shape. Devices then load everything again. */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 const databaseName = (userId: string) => `billicious-${userId}.sqlite`;
 

@@ -8,14 +8,15 @@ import { EntityAvatar } from "@/components/entity-avatar";
 import { ExpenseComments } from "@/components/expense-comments";
 import { ExpenseHistory } from "@/components/expense-history";
 import { ExpensePhoto } from "@/components/expense-photo";
-import { CategoryCircle, nameIn } from "@/components/expense-row";
+import { CategoryCircle } from "@/components/category-circle";
+import { nameIn } from "@/components/expense-row";
 import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
 import { OverlayBar, useClose } from "@/components/overlay";
 import { ListHeading } from "@/components/page";
 import { Receipt } from "@/components/receipt";
 import { buttonVariants } from "@/components/ui/button";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { lookOf, placeName } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import { swapRefund, type Amounts } from "@/lib/money/split";
 import { showDay } from "@/lib/show-date";
@@ -101,7 +102,11 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
       <div className="px-5 pb-8">
         <Receipt>
           <header className="@container flex flex-col items-center pt-3 pb-7 text-center">
-            <CategoryCircle category={expense.category} className="size-16" payment={isPayment} />
+            <CategoryCircle
+              className="size-16"
+              look={lookOf(expense, group.categories)}
+              payment={isPayment}
+            />
             <h3 className="mt-4 max-w-full text-lg font-semibold tracking-tight break-words">
               {expense.title}
             </h3>
@@ -121,9 +126,7 @@ export const ExpenseDetail = ({ id }: { id: string }) => {
             )}
             <div className="mt-5 flex flex-wrap justify-center gap-2 text-sm font-medium *:rounded-full *:border *:border-input/50 *:px-3.5 *:py-1.5">
               <span>{showDay(expense.date)}</span>
-              {isPayment ? null : (
-                <span>{CATEGORIES[expense.category as Category]?.label ?? "General"}</span>
-              )}
+              {isPayment ? null : <span>{placeName(expense, group.categories)}</span>}
             </div>
           </header>
           {listPeople(isRefund ? "Money went to" : "Paid by", paid)}

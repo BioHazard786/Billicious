@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { guessCategory } from "@/lib/csv";
+import { guessPlace, type Place } from "@/lib/categories";
 import { newItem, type Draft } from "@/lib/draft";
 import { currencyDigits } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
@@ -91,9 +91,16 @@ export const findPerson = (name: string, people: Person[], meId: string) => {
 /** Turns a reading into what the form shows. Anything that makes no sense is left as it was. */
 export const fillFrom = (
   reading: Reading,
-  context: { currency: string; meId: string; people: Person[]; today: string },
+  context: {
+    currency: string;
+    /** Where a title belongs. */
+    guess?: (title: string) => Place;
+    meId: string;
+    people: Person[];
+    today: string;
+  },
 ): Partial<Draft> => {
-  const { meId, people, today } = context;
+  const { guess = guessPlace, meId, people, today } = context;
   const code = reading.currency?.trim().toUpperCase() ?? "";
   const currency = Intl.supportedValuesOf("currency").includes(code) ? code : context.currency;
   const digits = currencyDigits(currency);
@@ -107,8 +114,11 @@ export const fillFrom = (
   const total =
     (reading.total && read(reading.total)) || items.reduce((all, item) => all + item.units, 0);
   const title = reading.title.trim().slice(0, 120);
+  const place = guess(title);
   const draft: Partial<Draft> = {
-    category: guessCategory([title, ...items.map((item) => item.name)].join(" ")),
+    ...(place.category === "general" && !place.sub
+      ? guessPlace(items.map((item) => item.name).join(" "))
+      : place),
     currency,
     title,
   };

@@ -13,6 +13,7 @@ import {
 
 import Sipping from "@/components/cats/sipping";
 import { BudgetBar } from "@/components/budget-bar";
+import { CategoryIcon } from "@/components/category-circle";
 import { Segments } from "@/components/choices";
 import { FitAmount } from "@/components/fit-amount";
 import { useCurrentGroup } from "@/components/group-context";
@@ -22,7 +23,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { lookOf, placeOf } from "@/lib/categories";
 import { today } from "@/lib/dates";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { costOf } from "@/lib/money/split";
@@ -59,11 +60,13 @@ function Stats() {
   const [picked, setPicked] = useState<string | null>(null);
   const money = (amount: number) => formatMoney(amount, group.currency);
 
+  const lookOfMain = (category: string) => lookOf({ category, sub: "" }, group.categories);
+
   const costs = expenses
     .filter((expense) => expense.kind !== "payment")
     .map((expense) => ({
       amount: costOf(expense, scope === "everyone" ? null : me.id),
-      category: expense.category in CATEGORIES ? (expense.category as Category) : "general",
+      category: placeOf(expense, group.categories).category,
       month: expense.date.slice(0, 7),
     }));
   const sum = (rows: typeof costs) => rows.reduce((all, row) => all + row.amount, 0);
@@ -218,7 +221,7 @@ function Stats() {
                 }}
               >
                 {categories.map(({ amount, category }) => {
-                  const { color, icon: Icon, label } = CATEGORIES[category];
+                  const { color, icon = "", label } = lookOfMain(category);
                   const share = amount / spent;
                   const isBig = share > BIG_SHARE;
                   return (
@@ -231,7 +234,7 @@ function Stats() {
                       style={{ "--tone": color, flex: `${amount} 0 3.5rem` } as CSSProperties}
                     >
                       <span className="flex min-w-0 items-center gap-2.5 font-semibold">
-                        <Icon className="size-5 shrink-0" weight="bold" />
+                        <CategoryIcon className="size-5 shrink-0" name={icon} />
                         <span className="truncate">{label}</span>
                         <span className={cn("font-normal tabular-nums", isBig && "ml-auto")}>
                           {percent.format(share)}
@@ -253,7 +256,7 @@ function Stats() {
               <p className="mt-3 text-muted-foreground tabular-nums">
                 Got back:{" "}
                 {refunded
-                  .map(({ amount, category }) => `${CATEGORIES[category].label} ${money(-amount)}`)
+                  .map(({ amount, category }) => `${lookOfMain(category).label} ${money(-amount)}`)
                   .join(", ")}
               </p>
             ) : null}

@@ -1,4 +1,11 @@
-import { CATEGORIES, type Category } from "@/lib/categories";
+import {
+  guessPlace,
+  placeName,
+  placeNamed,
+  placeOf,
+  type OwnCategory,
+  type Place,
+} from "@/lib/categories";
 import { currencyDigits } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
 import { netOf, splitEqually, swapRefund, type Amounts } from "@/lib/money/split";
@@ -48,16 +55,18 @@ const KIND_LABELS = { payment: "Payment", refund: "Refund" };
 const FIXED = ["Date", "Description", "Category", "Cost", "Currency"];
 
 /** The layout Splitwise uses: one column per person, holding what they paid minus what they owe. */
-export const exportCsv = (expenses: ExpenseRow[], members: { id: string; name: string }[]) => {
+export const exportCsv = (
+  expenses: ExpenseRow[],
+  members: { id: string; name: string }[],
+  own?: OwnCategory[],
+) => {
   const lines = expenses
     .toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt))
     .map((expense) => {
       const digits = currencyDigits(expense.currency);
       const net = netOf({ ...expense, groupAmount: expense.amount });
       const category =
-        expense.kind !== "expense"
-          ? KIND_LABELS[expense.kind]
-          : (CATEGORIES[expense.category as Category]?.label ?? "General");
+        expense.kind !== "expense" ? KIND_LABELS[expense.kind] : safeText(placeName(expense, own));
       return [
         expense.date,
         safeText(expense.title),
@@ -72,9 +81,8 @@ export const exportCsv = (expenses: ExpenseRow[], members: { id: string; name: s
   );
 };
 
-export interface ImportedRow {
+export interface ImportedRow extends Place {
   amount: number;
-  category: Category;
   currency: string;
   date: string;
   kind: ExpenseData["kind"];
@@ -83,28 +91,17 @@ export interface ImportedRow {
   title: string;
 }
 
-const KEYWORDS: [RegExp, Category][] = [
-  [/\b(grocer|supermarket|vegetable|milk)/i, "groceries"],
-  [
-    /\b(food|dining|restaurant|liquor|eating|breakfast|lunch|dinner|coffee|cafe|pizza|snack|drinks)/i,
-    "food",
-  ],
-  [
-    /\b(taxi|cab|car|fuel|gas|petrol|diesel|parking|toll|bus|train|bicycle|transport|uber)\b/i,
-    "transport",
-  ],
-  [/\b(hotel|hostel|plane|flight|travel)/i, "travel"],
-  [/\b(rent|mortgage|household|furniture|maintenance|home|pets)\b/i, "home"],
-  [/\b(electric|heat|water|internet|wifi|phone|trash|utilit|bill|insurance|tax)/i, "bills"],
-  [/\b(movie|music|game|sport|entertainment|fun\b|concert)/i, "fun"],
-  [/\b(cloth|gift|electronics|shopping)/i, "shopping"],
-];
-
-export const guessCategory = (text: string): Category =>
-  KEYWORDS.find(([pattern]) => pattern.test(text))?.[1] ?? "general";
+/** The category column says where it belongs, and the title may tell which part of it. */
+const placeFor = (category: string, title: string, own?: OwnCategory[]): Place => {
+  const named = placeNamed(category, own);
+  if (named) return named;
+  const guess = guessPlace(category);
+  if (guess.category === "general") return guessPlace(title);
+  return guess.sub ? guess : placeOf({ category: guess.category, title });
+};
 
 /** Reads a Splitwise group export, or one of our own. `skipped` counts rows that made no sense. */
-export const readSplitwise = (text: string) => {
+export const readSplitwise = (text: string, own?: OwnCategory[]) => {
   const [header = [], ...lines] = parseCsv(text);
   const names = header.slice(FIXED.length).map((name) => name.trim());
   if (FIXED.some((title, at) => header[at]?.trim() !== title) || names.length === 0) return null;
@@ -144,7 +141,7 @@ export const readSplitwise = (text: string) => {
     }
     rows.push({
       amount,
-      category: guessCategory(`${category} ${title}`),
+      ...placeFor(category, title, own),
       currency,
       date,
       kind:
@@ -225,6 +222,7 @@ export const importedExpense = (
 ): ExpenseData => ({
   amount: row.amount,
   category: row.category,
+  sub: row.sub,
   currency: row.currency,
   date: row.date,
   groupAmount,

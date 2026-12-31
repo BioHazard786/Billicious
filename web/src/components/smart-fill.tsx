@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MoneyIn, readReceipt, readSentence, type Result, type Step } from "@/lib/ai";
 import { fillFrom } from "@/lib/ai/reading";
 import { startListening, speechSupport } from "@/lib/ai/speech";
+import type { Place } from "@/lib/categories";
 import { today } from "@/lib/dates";
 import type { Draft } from "@/lib/draft";
 import { takeShared } from "@/lib/shared";
@@ -26,11 +27,14 @@ const MAX_TEXT = 500;
 /** Fills in the form from a receipt or a sentence. Never saves anything by itself. */
 export const SmartFill = ({
   currency,
+  guess,
   meId,
   members,
   onFill,
 }: {
   currency: string;
+  /** Where a title belongs in this group. */
+  guess: (title: string) => Place;
   meId: string;
   members: Member[];
   /** With the photo it came from, if any. */
@@ -60,7 +64,7 @@ export const SmartFill = ({
     try {
       const { note, reading } = await read();
       if (!isOpen.current) return;
-      const part = fillFrom(reading, { currency, meId, people: members, today: today() });
+      const part = fillFrom(reading, { currency, guess, meId, people: members, today: today() });
       if (!part.amount) {
         setMessage({
           isBad: true,

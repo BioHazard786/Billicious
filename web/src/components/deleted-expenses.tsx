@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 import type { Deleted } from "@/api/history";
 import Sleeping from "@/components/cats/sleeping";
-import { CategoryCircle, nameIn, payersOf } from "@/components/expense-row";
+import { CategoryCircle } from "@/components/category-circle";
+import { nameIn, payersOf } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { OverlayBar } from "@/components/overlay";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/comp
 import { Loader } from "@/components/ui/loader";
 import { toast } from "@/components/ui/toast";
 import { api, describeError } from "@/lib/api";
+import { lookOf } from "@/lib/categories";
 import { formatMoney } from "@/lib/money/format";
 import { showTime } from "@/lib/show-date";
 import { restoreExpense } from "@/lib/store/actions";
@@ -95,7 +97,7 @@ export const DeletedExpenses = () => {
                 <li key={row.id}>
                   <Item className="px-0" size="sm">
                     <ItemMedia>
-                      <CategoryCircle category={row.category} payment={isPayment} />
+                      <CategoryCircle look={lookOf(row, group.categories)} payment={isPayment} />
                     </ItemMedia>
                     <ItemContent>
                       <ItemTitle>

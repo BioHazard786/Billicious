@@ -143,7 +143,7 @@ export const Recap = () => {
   const [picture, setPicture] = useState<{ file: File; url: string }>();
   const [failed, setFailed] = useState(false);
 
-  const recap = recapOf(expenses);
+  const recap = recapOf(expenses, group.categories);
   const everyone = [...members.values()];
   const name = group.direct ? everyone.map((member) => member.name).join(" & ") : group.name;
 

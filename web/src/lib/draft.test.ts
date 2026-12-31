@@ -104,7 +104,7 @@ test("another currency is converted once, and editing something else keeps it", 
   expect(money?.amount).toBe(1000);
   expect(money?.groupAmount).toBe(88_123);
   const row = { ...money, date: "2026-12-29" } as ExpenseRow;
-  const again = draftOf(row, "INR");
+  const again = draftOf(row, { categories: [], currency: "INR" });
   again.title = "Lunch";
   expect(finishDraft(again, "INR", row).money?.groupAmount).toBe(88_123);
   expect(finishDraft(base({ currency: "USD" }), "INR").problem?.field).toBe("rate");
@@ -127,7 +127,9 @@ test("a saved expense opens in the form unchanged", () => {
   for (const draft of drafts) {
     const { money } = finishDraft(draft, "INR");
     const row = { ...money, date: "2026-12-29" } as ExpenseRow;
-    expect(finishDraft(draftOf(row, "INR"), "INR", row).money).toEqual(money);
+    expect(
+      finishDraft(draftOf(row, { categories: [], currency: "INR" }), "INR", row).money,
+    ).toEqual(money);
   }
 });
 
@@ -147,7 +149,10 @@ test("a refund cancels its expense exactly, and opens in the form as it was type
     for (const id of ["a", "b", "c", null]) {
       expect(costOf(expense, id) + costOf(refund, id)).toBe(0);
     }
-    const opened = draftOf({ ...refund, date: "2026-12-29" } as ExpenseRow, "INR");
+    const opened = draftOf({ ...refund, date: "2026-12-29" } as ExpenseRow, {
+      categories: [],
+      currency: "INR",
+    });
     expect(opened.kind).toBe("refund");
     expect(finishDraft(opened, "INR", refund).money).toEqual(refund);
   }

@@ -1,6 +1,6 @@
-import type { DefaultSplit, ExpenseRow, RecurringRow } from "@/db/schema";
+import type { DefaultSplit, ExpenseRow, GroupRow, RecurringRow } from "@/db/schema";
 
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { lookOf, placeOf, type OwnCategory } from "@/lib/categories";
 import type { Frequency } from "@/lib/dates";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
@@ -29,7 +29,7 @@ export interface DraftItem {
 /** The expense form, exactly as typed. `finishDraft` turns it into money. */
 export interface Draft {
   amount: string;
-  category: Category;
+  category: string;
   currency: string;
   date: string;
   exact: Typed;
@@ -48,6 +48,8 @@ export interface Draft {
   repeat: Frequency | "never";
   shares: Typed;
   splitMode: SplitMode;
+  /** Empty when only the main category is picked. */
+  sub: string;
   title: string;
 }
 
@@ -73,6 +75,7 @@ export const newDraft = (options: {
   repeat: "never",
   shares: Object.fromEntries(options.members.map((id) => [id, "1"])),
   splitMode: "equal",
+  sub: "",
   title: "",
 });
 
@@ -118,8 +121,6 @@ export const newItem = (item: Partial<Omit<DraftItem, "key">> = {}): DraftItem =
   ...item,
 });
 
-const isCategory = (key: string): key is Category => key in CATEGORIES;
-
 const plainRate = (rate: number) => rate.toFixed(10).replace(/\.?0+$/, "");
 
 /** The rate an expense was saved with, worked back from its two totals. */
@@ -145,14 +146,17 @@ export const crossRate = (rates: Record<string, number>, from: string, to: strin
   return a && b ? plainRate(Number((b / a).toPrecision(7))) : null;
 };
 
-export const draftOf = (saved: ExpenseRow | RecurringRow, groupCurrency: string): Draft => {
+export const draftOf = (
+  saved: ExpenseRow | RecurringRow,
+  { categories, currency: groupCurrency }: Pick<GroupRow, "categories" | "currency">,
+): Draft => {
   const row = swapRefund(saved);
   const digits = currencyDigits(row.currency);
   const payers = Object.keys(row.paid).filter((id) => row.paid[id]);
   const mode = row.splitMode;
   return {
     amount: unitsToText(row.amount, digits),
-    category: isCategory(row.category) ? row.category : "general",
+    ...placeOf(row, categories),
     currency: row.currency,
     date: "date" in row ? row.date : row.nextDate,
     exact: mode === "exact" ? typed(row.owed, digits) : {},
@@ -209,6 +213,7 @@ export const finishDraft = (
   draft: Draft,
   groupCurrency: string,
   original?: Pick<MoneyData, "amount" | "currency" | "groupAmount">,
+  own?: OwnCategory[],
 ): { money: MoneyData; problem: null } | { money: null; problem: Problem } => {
   const digits = currencyDigits(draft.currency);
   const show = (part: number) => formatMoney(part, draft.currency);
@@ -295,7 +300,8 @@ export const finishDraft = (
       owed,
       paid,
       splitMode: draft.splitMode,
-      title: draft.title.trim() || (isRefund ? "Refund" : CATEGORIES[draft.category].label),
+      sub: draft.sub,
+      title: draft.title.trim() || (isRefund ? "Refund" : lookOf(draft, own).label),
       weights,
     }),
     problem: null,

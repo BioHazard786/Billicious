@@ -16,7 +16,7 @@ const before = {
   title: "Dinner",
 } as Partial<Version> as Version;
 const names = {
-  category: (key: string) => key.toUpperCase(),
+  category: ({ category }: Version) => category.toUpperCase(),
   person: (id: string) => ({ a: "Ali", o: "Omar", s: "Sara" })[id] ?? id,
 };
 const changes = (after: Partial<Version>) => changesBetween(before, { ...before, ...after }, names);

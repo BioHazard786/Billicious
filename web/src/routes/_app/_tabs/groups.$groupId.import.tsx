@@ -48,7 +48,7 @@ function Import() {
     setFailure("");
     setFile(undefined);
     if (!picked) return;
-    const read = readSplitwise(await picked.text());
+    const read = readSplitwise(await picked.text(), group.categories);
     if (!read) {
       setFailure(
         "That isn’t a Splitwise group export. On Splitwise, open the group and pick “Export as spreadsheet”.",

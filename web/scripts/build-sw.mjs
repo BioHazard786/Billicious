@@ -17,7 +17,7 @@ const { count, size, warnings } = await generateSW({
     // The browser keeps it with the service worker.
     "push.js",
   ],
-  globPatterns: ["**/*.{html,js,css,woff2,png,wasm,webmanifest}"],
+  globPatterns: ["**/*.{html,js,css,woff2,png,svg,wasm,webmanifest}"],
   importScripts: ["/push.js"],
   inlineWorkboxRuntime: true,
   navigateFallback: "/index.html",

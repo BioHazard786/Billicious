@@ -57,6 +57,14 @@ test("our own export can be imported again", () => {
   const members = ["a", "b", "c"].map((id) => ({ id, name: id }));
   const again = readSplitwise(exportCsv(saved, members));
   expect(again?.rows.map((row) => row.net)).toEqual(rows.map((row) => row.net));
+  expect(again?.rows.map(({ category, sub }) => [category, sub])).toEqual(
+    rows.map(({ category, sub }) => [category, sub]),
+  );
+  // From before there were subcategories.
+  const older = readSplitwise(
+    exportCsv(saved, members).replace("Food & Drinks › Dinner", "Eating out"),
+  );
+  expect(older?.rows[0]).toMatchObject({ category: "food", sub: "eating-out" });
   const [first] = saved;
   expect(exportCsv([{ ...first, title: "=1+1" } as ExpenseRow], members)).toContain("'=1+1");
 });

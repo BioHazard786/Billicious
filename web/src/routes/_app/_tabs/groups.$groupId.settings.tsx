@@ -17,7 +17,7 @@ import { useState, type ReactNode } from "react";
 import { ActionRow, actionRow } from "@/components/action-row";
 import { ConfirmButton } from "@/components/confirm-button";
 import { EntityAvatar } from "@/components/entity-avatar";
-import { CategoryCircle } from "@/components/expense-row";
+import { CategoryCircle } from "@/components/category-circle";
 import { useCurrentGroup } from "@/components/group-context";
 import { AddPeople, placeStatus } from "@/components/invite-people";
 import { useLeave } from "@/components/overlay";
@@ -30,6 +30,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
+import { lookOf } from "@/lib/categories";
 import { describeError } from "@/lib/api";
 import type { Budget } from "@/lib/budget";
 import { useConfig } from "@/lib/config";
@@ -180,7 +181,9 @@ function Settings() {
 
   const download = () =>
     saveFile(
-      new Blob([`\uFEFF${exportCsv(expenses, [...members.values()])}`], { type: "text/csv" }),
+      new Blob([`\uFEFF${exportCsv(expenses, [...members.values()], group.categories)}`], {
+        type: "text/csv",
+      }),
       `${group.name.replaceAll(/[^\p{L}\p{N}]+/gu, "-")}.csv`,
     );
 
@@ -442,7 +445,7 @@ function Settings() {
                   params={{ groupId: group.id, ruleId: rule.id }}
                   to="/groups/$groupId/repeating/$ruleId"
                 >
-                  <CategoryCircle category={rule.category} />
+                  <CategoryCircle look={lookOf(rule, group.categories)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{rule.title}</span>
                     <span className="block text-sm text-muted-foreground">

@@ -8,6 +8,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 import type { Budget } from "@/lib/budget";
+import type { OwnCategory } from "@/lib/categories";
 import type { Amounts, Item } from "@/lib/money/split";
 import { user } from "@/db/auth-schema";
 
@@ -36,6 +37,8 @@ export const group = sqliteTable("group", {
   viewToken: text("view_token").unique(),
   defaultSplit: text("default_split", { mode: "json" }).$type<DefaultSplit>(),
   budget: text("budget", { mode: "json" }).$type<Budget>(),
+  /** The ones this group made. Removing one hides it, because expenses still name it. */
+  categories: text("categories", { mode: "json" }).$type<OwnCategory[]>().notNull().default([]),
   /** Goes up by one with every write to the group. NOT NULL is what makes `lockGroup` work. */
   seq: integer("seq").notNull(),
   createdAt: integer("created_at").notNull(),
@@ -80,6 +83,8 @@ const moneyColumns = {
   kind: text("kind", { enum: ["expense", "payment", "refund"] }).notNull(),
   title: text("title").notNull(),
   category: text("category").notNull(),
+  /** The second level. Empty when only the main one was picked, null from before there were two. */
+  sub: text("sub"),
   notes: text("notes").notNull(),
   currency: text("currency").notNull(),
   /** Whole minor units of `currency`. */

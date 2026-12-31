@@ -35,24 +35,21 @@ export const useLeave = (parent: NavigateOptions) => {
 const EASY_TO_DO = new Set(["escape-key", "outside-press", "swipe"]);
 
 /**
- * A screen with an address of its own that lies over the page it was opened from. On phones it is a
- * drawer. Wider screens get a sheet at the side, or a dialog for something small.
- *
- * It takes one step in the history, so links from one to the next need `replace`.
+ * Lies over the page. On phones it is a drawer. Wider screens get a sheet at the side, or a dialog
+ * for something small. It is open for as long as it is rendered.
  */
-export const Overlay = ({
+export const OverlayFrame = ({
   children,
   isSmall,
-  parent,
+  onClosed,
 }: {
   children: ReactNode;
   isSmall?: boolean;
-  /** Where closing leads when it was opened by its address. */
-  parent: NavigateOptions;
+  /** Called once it has slid away. */
+  onClosed: () => void;
 }) => {
   // Keeps single-key shortcuts of the page from working behind it.
   const scope = useId();
-  const leave = useLeave(parent);
   // Read once: turning a phone on its side must not empty a half-filled form.
   const [isPhone] = useState(() => matchMedia("(max-width: 767px)").matches);
   const [open, setOpen] = useState(false);
@@ -67,7 +64,7 @@ export const Overlay = ({
       else setOpen(next);
     },
     onOpenChangeComplete: (isOpen: boolean) => {
-      if (!isOpen) leave();
+      if (!isOpen) onClosed();
     },
     open,
   };
@@ -122,16 +119,31 @@ export const Overlay = ({
   );
 };
 
+/**
+ * A screen with an address of its own that lies over the page it was opened from. It takes one step
+ * in the history, so links from one to the next need `replace`.
+ */
+export const Overlay = ({
+  parent,
+  ...frame
+}: Omit<React.ComponentProps<typeof OverlayFrame>, "onClosed"> & {
+  /** Where closing leads when it was opened by its address. */
+  parent: NavigateOptions;
+}) => <OverlayFrame {...frame} onClosed={useLeave(parent)} />;
+
 /** The top of an overlay. It stays in view while the rest scrolls. */
 export const OverlayBar = ({
   back,
   children,
+  onBack,
   title,
 }: {
   /** The overlay this one was opened from. */
   back?: Pick<LinkProps, "params" | "search" | "to">;
   /** Shown next to the cross. */
   children?: ReactNode;
+  /** Goes back a step inside this overlay. */
+  onBack?: () => void;
   title: string;
 }) => (
   <div className="sticky top-0 z-20 flex items-center gap-2 bg-background px-5 pt-4 pb-3">
@@ -139,6 +151,11 @@ export const OverlayBar = ({
       <Link {...back} aria-label="Back" className={roundButton} replace>
         <ArrowLeftIcon weight="bold" />
       </Link>
+    ) : null}
+    {onBack ? (
+      <button aria-label="Back" className={roundButton} onClick={onBack} type="button">
+        <ArrowLeftIcon weight="bold" />
+      </button>
     ) : null}
     <DialogTitle className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">
       {title}

@@ -34,6 +34,8 @@ const money = z.object({
   owed: amounts,
   paid: amounts,
   splitMode: z.enum(SPLIT_MODES),
+  /** The subcategory, or empty for none. Left out by versions that don't know them. */
+  sub: z.string().max(30).nullish(),
   title: z.string().trim().min(1).max(120),
   weights: amounts.nullable(),
 });
