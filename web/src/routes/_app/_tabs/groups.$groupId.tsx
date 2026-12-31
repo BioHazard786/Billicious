@@ -10,7 +10,7 @@ import { Link, Outlet, createFileRoute, useChildMatches } from "@tanstack/react-
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import Split from "@/components/cats/split";
-import { useBudget } from "@/components/budget-bar";
+import { useBudget } from "@/hooks/use-budget";
 import { Segments } from "@/components/choices";
 import { DebtList } from "@/components/debt-list";
 import { ExpenseRow } from "@/components/expense-row";

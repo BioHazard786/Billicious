@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   OTHER,
   byPerson,
+  calendarMonth,
   calendarOf,
   comparison,
   costsOf,
@@ -126,6 +127,15 @@ test("a calendar has every day, and a cheap one is still seen next to rent", () 
   );
   expect(days).toHaveLength(31);
   expect(days.slice(0, 4).map(({ level }) => level)).toEqual([4, 1, 0, 0]);
+});
+
+test("the calendar takes the picked month, the only one, or this one", () => {
+  const trip = costs(...[1, 2, 3, 4, 5].map((day) => row(`2026-08-0${day}`, 100)));
+  expect(calendarMonth(trip, null, now)).toBe("2026-08");
+  expect(calendarMonth(trip.slice(1), null, now)).toBeNull();
+  const both = [...trip, ...costs(row("2026-12-01", 100))];
+  expect(calendarMonth(both, null, now)).toBeNull();
+  expect(calendarMonth(both, "2026-08", now)).toBe("2026-08");
 });
 
 test("paid and share add up to the same, also with a refund", () => {

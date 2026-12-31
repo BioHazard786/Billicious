@@ -1,5 +1,4 @@
 import { useCurrentGroup } from "@/components/group-context";
-import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { budgetSpent, spentByMonth, type Budget } from "@/lib/budget";
 import { today } from "@/lib/dates";
 import { formatMoney } from "@/lib/money/format";
@@ -17,19 +16,4 @@ export const useBudget = () => {
     spent,
     text: `${money(spent)} of ${money(amount)}${period === "month" ? " this month" : ""}`,
   };
-};
-
-export const BudgetBar = () => {
-  const budget = useBudget();
-  if (!budget) return null;
-  return (
-    <Progress
-      className="mb-6 gap-y-2 rounded-3xl bg-card p-5 [&>[data-slot=progress-track]]:mt-1 [&>[data-slot=progress-track]]:h-3 [&>[data-slot=progress-track]]:bg-background"
-      max={budget.amount}
-      value={Math.min(budget.spent, budget.amount)}
-    >
-      <ProgressLabel className="text-base font-semibold tabular-nums">{budget.text}</ProgressLabel>
-      <span className="text-muted-foreground tabular-nums">{budget.left}</span>
-    </Progress>
-  );
 };

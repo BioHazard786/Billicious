@@ -1,70 +1,69 @@
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 
 import Sipping from "@/components/cats/sipping";
-import { BudgetBar } from "@/components/budget-bar";
-import { CategoryIcon } from "@/components/category-circle";
 import { Segments } from "@/components/choices";
-import { FitAmount } from "@/components/fit-amount";
+import { ExpenseRow } from "@/components/expense-row";
 import { useCurrentGroup } from "@/components/group-context";
 import { useLeave } from "@/components/overlay";
 import { BackBar, Page } from "@/components/page";
+import { CategoryBands } from "@/components/spending/bands";
+import { BudgetRing } from "@/components/spending/budget-ring";
+import { DaysCalendar } from "@/components/spending/calendar";
+import { CostList } from "@/components/spending/cost-list";
+import { FlowsChart } from "@/components/spending/flows";
+import { Headline, firstPeriod } from "@/components/spending/headline";
 import { MonthsChart } from "@/components/spending/months";
+import { PaceChart } from "@/components/spending/pace";
+import { PeopleBars } from "@/components/spending/people";
+import { Section } from "@/components/spending/section";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { lookOf, placeOf } from "@/lib/categories";
-import { today } from "@/lib/dates";
-import { formatMoney } from "@/lib/money/format";
-import { costOf } from "@/lib/money/split";
-import { showMonth } from "@/lib/show-date";
-import { costsOf, lastMonths } from "@/lib/spending";
-import { cn } from "@/lib/utils";
+import { showMonthName } from "@/lib/show-date";
+import { byPerson, calendarMonth, costsOf, flowsOf, paceOf, type Cost } from "@/lib/spending";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/stats")({ component: Stats });
 
-/** From here a band is tall enough for its amount to go big. */
-const BIG_SHARE = 0.25;
-const percent = new Intl.NumberFormat(undefined, { style: "percent" });
-
 function Stats() {
-  const { expenses, group, me } = useCurrentGroup();
+  const { expenses, group, me, members } = useCurrentGroup();
   const leave = useLeave({ params: { groupId: group.id }, to: "/groups/$groupId" });
+  const { categories: own, currency } = group;
   const [scope, setScope] = useState<"everyone" | "mine">("mine");
-  const [picked, setPicked] = useState<string | null>(null);
-  const money = (amount: number) => formatMoney(amount, group.currency);
+  const costs = costsOf(expenses, scope === "everyone" ? null : me.id, own);
+  const [chosen, setPicked] = useState<string | null>();
+  const picked = chosen === undefined ? firstPeriod(costs) : chosen;
 
-  const lookOfMain = (category: string) => lookOf({ category, sub: "" }, group.categories);
+  const isIn = ({ date }: { date: string }) => !picked || date.startsWith(picked);
+  const shown = costs.filter(isIn);
+  const rows = expenses.filter(isIn);
+  const pace = paceOf(costs);
+  const days = calendarMonth(costs, picked);
+  const people = byPerson(rows);
+  const { flows, series } = flowsOf(rows, own);
+  const hasFlows =
+    people.length > 2 && new Set(flows.map(({ from }) => from)).size > 1 && series.length > 1;
 
-  const costs = expenses
-    .filter((expense) => expense.kind !== "payment")
-    .map((expense) => ({
-      amount: costOf(expense, scope === "everyone" ? null : me.id),
-      category: placeOf(expense, group.categories).category,
-      month: expense.date.slice(0, 7),
-    }));
-  const parts = costsOf(expenses, scope === "everyone" ? null : me.id, group.categories);
-  const sum = (rows: typeof costs) => rows.reduce((all, row) => all + row.amount, 0);
-
-  const months = lastMonths(costs.at(-1)?.month ?? today().slice(0, 7)).map((month) => ({
-    amount: sum(costs.filter((row) => row.month === month)),
-    month,
-  }));
-  const shown = picked ? costs.filter((row) => row.month === picked) : costs;
-  const all = [...Map.groupBy(shown, (row) => row.category)]
-    .map(([category, rows]) => ({ amount: sum(rows), category }))
-    .toSorted((a, b) => b.amount - a.amount);
-  const categories = all.filter(({ amount }) => amount > 0);
-  const spent = categories.reduce((total, { amount }) => total + amount, 0);
-  // More came back than was spent, for example for something bought in an earlier month.
-  const refunded = all.filter(({ amount }) => amount < 0);
+  const byId = new Map(expenses.map((expense) => [expense.id, expense]));
+  const showCosts = (list: Cost[]) => (
+    <CostList
+      costs={list}
+      showCost={({ id }) => (
+        <ExpenseRow
+          expense={byId.get(id)!}
+          groupCurrency={currency}
+          meId={me.id}
+          members={members}
+          own={own}
+        />
+      )}
+    />
+  );
 
   return (
     <Page narrow>
       <BackBar leave={leave} title="Spending" />
-      <BudgetBar />
-      {costs.length === 0 ? (
+      {expenses.every(({ kind }) => kind === "payment") ? (
         <Empty className="py-16">
           <EmptyHeader>
             <EmptyMedia>
@@ -86,96 +85,59 @@ function Stats() {
               value={scope}
             />
           </div>
-
-          <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-            <p className="@container min-w-60 flex-1">
-              <FitAmount size={3.5}>{money(sum(shown))}</FitAmount>
-            </p>
-            {/* The chart is mouse and touch only, so this is also its keyboard and screen reader version. */}
-            <NativeSelect
-              aria-label="Period"
-              className="w-auto shrink-0"
-              onChange={(event) => setPicked(event.currentTarget.value || null)}
-              value={picked ?? ""}
-            >
-              <NativeSelectOption value="">All time</NativeSelectOption>
-              {months.toReversed().map(({ amount, month }) => (
-                <NativeSelectOption
-                  aria-label={`${showMonth(`${month}-01`)}, ${money(amount)}`}
-                  key={month}
-                  value={month}
-                >
-                  {showMonth(`${month}-01`)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div className="mt-8">
-            <MonthsChart
-              costs={parts}
-              currency={group.currency}
-              onPick={setPicked}
-              picked={picked}
-            />
-          </div>
-
-          <section className="mt-8">
-            <h2 className="text-xl font-semibold tracking-tight">By category</h2>
-            {categories.length === 0 ? (
-              <p className="py-4 text-muted-foreground">Nothing spent this month.</p>
-            ) : (
-              <ul
-                className="mt-4 flex flex-col overflow-hidden rounded-[2rem]"
-                // Each band has room for its text, and 16rem are shared out by what was spent.
-                style={{
-                  minHeight: `${categories.length * 3.5 + Math.min(categories.length * 4, 16)}rem`,
-                }}
-              >
-                {categories.map(({ amount, category }) => {
-                  const { color, icon = "", label } = lookOfMain(category);
-                  const share = amount / spent;
-                  const isBig = share > BIG_SHARE;
-                  return (
-                    <li
-                      className={cn(
-                        "flex justify-between gap-x-3 px-5 tone",
-                        isBig ? "flex-col py-4" : "items-center",
-                      )}
-                      key={category}
-                      style={{ "--tone": color, flex: `${amount} 0 3.5rem` } as CSSProperties}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5 font-semibold">
-                        <CategoryIcon className="size-5 shrink-0" name={icon} />
-                        <span className="truncate">{label}</span>
-                        <span className={cn("font-normal tabular-nums", isBig && "ml-auto")}>
-                          {percent.format(share)}
-                        </span>
-                      </span>
-                      {isBig ? (
-                        <span className="@container">
-                          <FitAmount size={3.5}>{money(amount)}</FitAmount>
-                        </span>
-                      ) : (
-                        <span className="type-display text-xl tabular-nums">{money(amount)}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {refunded.length > 0 ? (
-              <p className="mt-3 text-muted-foreground tabular-nums">
-                Got back:{" "}
-                {refunded
-                  .map(({ amount, category }) => `${lookOfMain(category).label} ${money(-amount)}`)
-                  .join(", ")}
-              </p>
-            ) : null}
-          </section>
+          <Headline costs={costs} currency={currency} onPick={setPicked} picked={picked} />
+          <BudgetRing />
+          {new Set(costs.map(({ month }) => month)).size > 1 ? (
+            <Section title="Months">
+              <MonthsChart costs={costs} currency={currency} onPick={setPicked} picked={picked} />
+            </Section>
+          ) : null}
+          {pace && (!picked || picked === pace.month) ? (
+            <Section hint="What was spent up to each day." title="Pace">
+              <PaceChart
+                budget={
+                  scope === "everyone" && group.budget?.period === "month"
+                    ? group.budget.amount
+                    : undefined
+                }
+                currency={currency}
+                pace={pace}
+              />
+            </Section>
+          ) : null}
+          {days ? (
+            <Section title={`Days of ${showMonthName(days)}`}>
+              <DaysCalendar
+                costs={costs}
+                currency={currency}
+                key={days}
+                month={days}
+                showCosts={showCosts}
+              />
+            </Section>
+          ) : null}
+          <Section title="Categories">
+            <CategoryBands costs={shown} currency={currency} showCosts={showCosts} />
+          </Section>
+          {people.length > 1 ? (
+            <Section hint="What everyone in the group spent." title="People">
+              <PeopleBars currency={currency} meId={me.id} members={members} people={people} />
+            </Section>
+          ) : null}
+          {hasFlows ? (
+            <Section title="Who paid for what">
+              <FlowsChart
+                currency={currency}
+                flows={flows}
+                meId={me.id}
+                members={members}
+                series={series}
+              />
+            </Section>
+          ) : null}
           <Link
             className={buttonVariants({
-              className: "mt-8 w-full",
+              className: "mt-10 w-full",
               size: "lg",
               variant: "secondary",
             })}

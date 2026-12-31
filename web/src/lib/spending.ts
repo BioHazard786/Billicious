@@ -216,6 +216,19 @@ export const calendarOf = (costs: Cost[], month: string) => {
   }));
 };
 
+/** Fewer expenses are easier to read as a list than as a calendar. */
+const FEWEST_IN_CALENDAR = 5;
+
+/**
+ * The month whose days are worth showing, or null. Without a picked one that is the only month there
+ * is, or else this one.
+ */
+export const calendarMonth = (costs: Cost[], picked: string | null, now = today()) => {
+  const months = new Set(costs.map(({ month }) => month));
+  const month = picked ?? (months.size === 1 ? [...months][0]! : now.slice(0, 7));
+  return costs.filter((cost) => cost.month === month).length < FEWEST_IN_CALENDAR ? null : month;
+};
+
 /** With the sides swapped, someone's cost is what they paid. A refund they got comes off. */
 const paidBy = (row: Row, id: string) => costOf({ ...row, owed: row.paid, paid: row.owed }, id);
 

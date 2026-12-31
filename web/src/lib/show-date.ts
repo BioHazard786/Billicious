@@ -11,6 +11,18 @@ export const showMonth = (date: string) => format(date, { month: "long", year: "
 export const showShortMonth = (month: string, count: number) =>
   format(`${month}-01`, { month: count > 8 ? "narrow" : "short" });
 
+/** "December", or "December 2025" when that isn't this year. */
+export const showMonthName = (month: string, now = today()) =>
+  month.slice(0, 4) === now.slice(0, 4)
+    ? format(`${month}-01`, { month: "long" })
+    : showMonth(`${month}-01`);
+
+/** The seven days, Monday first. */
+export const WEEKDAYS = Array.from({ length: 7 }, (_, at) => ({
+  long: format(`2024-01-0${at + 1}`, { weekday: "long" }),
+  short: format(`2024-01-0${at + 1}`, { weekday: "narrow" }),
+}));
+
 /** A day as a list heading. The year shows only when it isn't this one. */
 export const showDay = (date: string, now = today()) =>
   date === now
