@@ -1,7 +1,8 @@
+import { mcp } from "@better-auth/mcp";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { bearer, username } from "better-auth/plugins";
+import { bearer, jwt, username } from "better-auth/plugins";
 import { z } from "zod";
 
 // Relative, because the auth CLI cannot resolve "@/".
@@ -12,6 +13,7 @@ import { isUpiId } from "./upi";
 import { USERNAME_MAX } from "./username";
 import { googleUserInfo } from "./google-photo";
 import { hashPassword, verifyPassword } from "./password-hash";
+import { allowRedirectUri } from "./redirect-uri";
 
 interface AuthConfig {
   baseURL: string;
@@ -23,13 +25,21 @@ interface AuthConfig {
 
 const DAY = 60 * 60 * 24;
 
+/** The address AI assistants connect to. Their access tokens are only valid for it. */
+export const mcpUrl = (baseURL: string) => `${baseURL}/api/mcp`;
+
 export const createAuth = (config: AuthConfig) =>
   betterAuth({
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     baseURL: config.baseURL,
     database: drizzleAdapter(config.db, { provider: "sqlite", schema: authSchema }),
-    // Usernames are for being found, not for signing in.
-    disabledPaths: ["/sign-in/username", "/is-username-available"],
+    disabledPaths: [
+      // Usernames are for being found, not for signing in.
+      "/sign-in/username",
+      "/is-username-available",
+      // Would hand out session tokens signed with the same key as the assistants' access tokens.
+      "/token",
+    ],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -45,6 +55,19 @@ export const createAuth = (config: AuthConfig) =>
       // The Android app sends its session as a bearer token instead of a cookie.
       bearer(),
       username({ displayUsername: false, maxUsernameLength: USERNAME_MAX }),
+      jwt({ disableSettingJwtHeader: true }),
+      // Lets Claude, ChatGPT and others register themselves. They get nothing until someone signs in
+      // and approves them on the consent page, and then only what that person can see.
+      mcp({
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        consentPage: "/consent",
+        loginPage: "/login",
+        resource: mcpUrl(config.baseURL),
+        scopes: ["expenses", "offline_access"],
+        validateRedirectUri: allowRedirectUri,
+      }),
       ...(config.extraPlugins ?? []),
     ],
     // Off by default on Workers, which never set NODE_ENV. Without it, passwords can be guessed freely.

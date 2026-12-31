@@ -49,7 +49,7 @@ export const sendPhoto = async (url: string, photo: Blob) =>
 /** This tab cannot keep a change safe until there is a connection, because another one owns the queue. */
 export class SecondTabOffline extends Error {}
 
-const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
+export const MESSAGES: Partial<Record<ApiFailure["code"], string>> = {
   busy: "Too many people are changing this group right now. Try again.",
   conflict: "Someone else changed this first.",
   declined: "They said no to this group. Share the link if they change their mind.",

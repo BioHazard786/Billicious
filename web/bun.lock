@@ -6,11 +6,14 @@
       "name": "billicious",
       "dependencies": {
         "@base-ui/react": "^1.10.0",
+        "@better-auth/mcp": "^1.7.32",
+        "@better-auth/oauth-provider": "^1.7.32",
         "@better-auth/passkey": "^1.7.32",
         "@block65/webcrypto-web-push": "^2.0.0",
         "@fontsource-variable/archivo": "^6.0.1",
         "@fontsource-variable/inter": "^6.0.1",
         "@journeyapps/wa-sqlite": "1.7.2",
+        "@modelcontextprotocol/server": "^2.6.0",
         "@phosphor-icons/react": "^2.1.10",
         "@tailwindcss/vite": "^4.1.18",
         "@tanstack/browser-db-sqlite-persistence": "1.0.0-rc.1.10",
@@ -270,9 +273,13 @@
 
     "@better-auth/kysely-adapter": ["@better-auth/kysely-adapter@1.7.32", "", { "peerDependencies": { "@better-auth/core": "^1.7.32", "@better-auth/utils": "^0.4.2 || ^0.5.0", "kysely": "^0.28.17 || ^0.29.0" }, "optionalPeers": ["kysely"] }, "sha512-TJSFIn8XjJMEGHjkt5/N3J5O0ecvPZgc7u/5tWUe24ocRVEke/6Bcb5l+2XHczNhmaNo+XXIrNMMA6uEfvz7yA=="],
 
+    "@better-auth/mcp": ["@better-auth/mcp@1.7.32", "", { "dependencies": { "@better-auth/oauth-provider": "^1.7.32", "jose": "^6.1.3" }, "peerDependencies": { "@better-auth/core": "^1.7.32", "better-auth": "^1.7.32", "better-call": "~1.4.5" } }, "sha512-cfoAgYPeHBF1Ijg8sycAMF7b/68/bhrvjsguh93FSp5ESQEj8iCQhymzQbmYus7MvAY69SFBuUNFRtwOdzKPig=="],
+
     "@better-auth/memory-adapter": ["@better-auth/memory-adapter@1.7.32", "", { "peerDependencies": { "@better-auth/core": "^1.7.32", "@better-auth/utils": "^0.4.2 || ^0.5.0" } }, "sha512-pYJ7r5xkwH27cukjw+k7QXha4P4c/kJyQF/3v6xqrl/0tjtZBHFrLY1XuY+vxdVJVozt3tPeSpn1aytbB9pang=="],
 
     "@better-auth/mongo-adapter": ["@better-auth/mongo-adapter@1.7.32", "", { "peerDependencies": { "@better-auth/core": "^1.7.32", "@better-auth/utils": "^0.4.2 || ^0.5.0", "mongodb": "^6.0.0 || ^7.0.0" }, "optionalPeers": ["mongodb"] }, "sha512-eBPNJbN/ymgYJLixUKy28C79FohWMdtxhDuGsOswZ+2Y/FI9SyI49oEN1HHjnLWzebr83j6gKgoJhw4olaR+rQ=="],
+
+    "@better-auth/oauth-provider": ["@better-auth/oauth-provider@1.7.32", "", { "dependencies": { "jose": "^6.2.3", "zod": "^4.6.6" }, "peerDependencies": { "@better-auth/core": "^1.7.32", "@better-auth/utils": "^0.4.2 || ^0.5.0", "@better-fetch/fetch": "1.3.3", "better-auth": "^1.7.32", "better-call": "~1.4.5" } }, "sha512-yQb1yLo4MYTqqK1AxKA/yvs7HOBsZdjWCJs/u3W02DYcwA81iC0p01/iDeUz9suKaCBrDbiwAmMg2Tnz+0P73g=="],
 
     "@better-auth/passkey": ["@better-auth/passkey@1.7.32", "", { "dependencies": { "@simplewebauthn/browser": "^13.3.0", "@simplewebauthn/server": "^13.3.2", "zod": "^4.6.6" }, "peerDependencies": { "@better-auth/core": "^1.7.32", "@better-auth/utils": "^0.4.2 || ^0.5.0", "@better-fetch/fetch": "1.3.3", "better-auth": "^1.7.32", "better-call": "~1.4.5", "nanostores": "^1.0.1" } }, "sha512-GFLEt1rphFqyCnYbmKLsl1WrM4QiouXgH0Ht+Mz6xKRPVD4ZbwKVIHureTk4w1PrvXjVCrPtVufXZAtKVwq1fg=="],
 

@@ -137,3 +137,14 @@ export const directDebts = (moves: MoneyMove[]): Debt[] => {
     )
     .toSorted((a, b) => b.amount - a.amount || byId(a.from, b.from) || byId(a.to, b.to));
 };
+
+/** Who pays whom: with the fewest payments, or exactly as the expenses were shared. */
+export const debtsOf = (
+  group: { simplify: boolean },
+  balances: Amounts,
+  moves: MoneyMove[],
+): Debt[] => (group.simplify ? simplify(balances) : directDebts(moves));
+
+/** What an expense cost everyone, or one person, in the group's currency. */
+export const costOf = ({ groupAmount, owed }: MoneyMove, memberId: string | null) =>
+  memberId === null ? groupAmount : (allocate(groupAmount, owed)[memberId] ?? 0);

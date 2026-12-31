@@ -12,7 +12,7 @@ import {
   type Amounts,
   type Item,
 } from "./money/split";
-import type { MoneyData } from "./ops";
+import type { ExpenseData, MoneyData } from "./ops";
 
 export type SplitMode = MoneyData["splitMode"];
 type Typed = Record<string, string>;
@@ -262,4 +262,30 @@ export const finishDraft = (
     },
     problem: null,
   };
+};
+
+/** Money handed over from one person to another. */
+export const paymentData = (payment: {
+  amount: number;
+  currency: string;
+  date: string;
+  from: string;
+  notes?: string;
+  to: string;
+}): ExpenseData => {
+  const money: MoneyData = {
+    amount: payment.amount,
+    category: "general",
+    currency: payment.currency,
+    groupAmount: payment.amount,
+    items: null,
+    kind: "payment",
+    notes: payment.notes ?? "",
+    owed: { [payment.to]: payment.amount },
+    paid: { [payment.from]: payment.amount },
+    splitMode: "exact",
+    title: "Payment",
+    weights: null,
+  };
+  return { ...money, date: payment.date };
 };

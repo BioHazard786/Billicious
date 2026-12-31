@@ -11,9 +11,9 @@ export default defineConfig({
     entrypoint,
     assets: {
       notFoundHandling: "single-page-application",
-      runWorkerFirst: ["/api/*", "/_serverFn/*"],
+      runWorkerFirst: ["/api/*", "/_serverFn/*", "/.well-known/*"],
     },
-    // Invite links carry secret tokens, which do not belong in logs.
+    // Invite tokens and signed requests from apps do not belong in logs.
     observability: { enabled: true, redactQueryString: true },
     exports: { UserHub: exports.durableObject({ storage: "sqlite" }) },
     // Adds repeating expenses. Hourly, so one free run never has too many to add.

@@ -1,18 +1,13 @@
 import { eq, useLiveQuery } from "@tanstack/react-db";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
-import {
-  balancesOf,
-  directDebts,
-  netOf,
-  simplify,
-  type Amounts,
-  type MoneyMove,
-} from "@/lib/money/split";
+import { balancesOf, debtsOf, netOf, type Amounts } from "@/lib/money/split";
 
 import { tonesOf } from "@/lib/tones";
 
 import type { Expense, Group, Member, Store } from "./store";
+
+export { friendIn, groupTitle } from "./friends";
 
 export const StoreContext = createContext<Store | null>(null);
 
@@ -44,9 +39,6 @@ export const useRejected = () => {
   const { rejected } = useStore();
   return useSyncExternalStore(rejected.subscribe, rejected.get);
 };
-
-export const debtsOf = (group: Group, balances: Amounts, moves: MoneyMove[]) =>
-  group.simplify ? simplify(balances) : directDebts(moves);
 
 const newestFirst = (a: Expense, b: Expense) =>
   a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1;
@@ -155,13 +147,5 @@ export const isWaiting = (place: Member) =>
   place.invitedUserId !== null &&
   place.declinedAt === null &&
   (place.leftAt === null || place.userId === place.invitedUserId);
-
-/** The other person in a two-person group. */
-export const friendIn = ({ me, members }: Pick<GroupSummary, "me" | "members">) =>
-  [...members.values()].find((member) => member.id !== me.id);
-
-/** A friend's group goes by the friend's name, whatever each of them called it. */
-export const groupTitle = (summary: Pick<GroupSummary, "group" | "me" | "members">) =>
-  (summary.group.direct ? friendIn(summary)?.name : undefined) ?? summary.group.name;
 
 export const shareOf = (expense: Expense, memberId: string) => netOf(expense)[memberId] ?? 0;

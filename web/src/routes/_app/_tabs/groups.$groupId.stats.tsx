@@ -22,9 +22,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { CATEGORIES, type Category } from "@/lib/categories";
 import { today } from "@/lib/dates";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
-import { allocate } from "@/lib/money/split";
+import { costOf } from "@/lib/money/split";
 import { showMonth } from "@/lib/show-date";
-import type { Expense } from "@/lib/store/store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/stats")({ component: Stats });
@@ -57,14 +56,10 @@ function Stats() {
   const [picked, setPicked] = useState<string | null>(null);
   const money = (amount: number) => formatMoney(amount, group.currency);
 
-  const costOf = (expense: Expense) =>
-    scope === "everyone"
-      ? expense.groupAmount
-      : (allocate(expense.groupAmount, expense.owed)[me.id] ?? 0);
   const costs = expenses
     .filter((expense) => expense.kind === "expense")
     .map((expense) => ({
-      amount: costOf(expense),
+      amount: costOf(expense, scope === "everyone" ? null : me.id),
       category: expense.category in CATEGORIES ? (expense.category as Category) : "general",
       month: expense.date.slice(0, 7),
     }));

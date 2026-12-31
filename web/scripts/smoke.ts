@@ -654,4 +654,178 @@ await check("cloud AI refuses bad requests and stops at the daily limit", async 
   assert.equal(answers.filter(({ status }) => status === 429).length, 1);
 });
 
+const redirect = "http://127.0.0.1:9999/callback";
+const json = { "Content-Type": "application/json", Origin: BASE };
+
+/** An app registers itself once, whoever uses it. */
+const register = async () => {
+  const response = await fetch(`${BASE}/api/auth/oauth2/register`, {
+    body: JSON.stringify({
+      client_name: "Smoke test",
+      grant_types: ["authorization_code", "refresh_token"],
+      redirect_uris: [redirect],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+    headers: json,
+    method: "POST",
+  });
+  assert.ok(response.ok, `${response.status} ${await response.clone().text()}`);
+  return ((await response.json()) as { client_id: string }).client_id;
+};
+
+const verifier = "v".repeat(64);
+
+/** An app asks for access and someone signed in answers. Gives the app's code, if it got one. */
+const answer = async (clientId: string, who: typeof ali, accept: boolean) => {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const challenge = Buffer.from(hash).toString("base64url");
+  const query = new URLSearchParams({
+    client_id: clientId,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    redirect_uri: redirect,
+    response_type: "code",
+    scope: "expenses offline_access",
+    state: "s",
+  });
+  const asked = await fetch(`${BASE}/api/auth/oauth2/authorize?${query}`, {
+    headers: who.headers,
+    redirect: "manual",
+  });
+  const page = new URL(asked.headers.get("location") ?? "", BASE);
+  assert.equal(page.pathname, "/consent");
+  const shown = await who.call("POST", "consent", { query: page.search });
+  assert.deepEqual(shown.body, { name: "Smoke test", sendsTo: "127.0.0.1:9999" });
+  const faked = page.search.replace("9999", "9998");
+  assert.equal((await who.call("POST", "consent", { query: faked })).status, 404);
+
+  const answered = await fetch(`${BASE}/api/auth/oauth2/consent`, {
+    body: JSON.stringify({ accept, oauth_query: page.search.slice(1) }),
+    // A browser says this by itself, and gets the address to go to instead of being sent there.
+    headers: { ...json, ...who.headers, "Sec-Fetch-Mode": "cors" },
+    method: "POST",
+  });
+  const { url } = (await answered.json()) as { url: string };
+  return new URL(url).searchParams.get("code");
+};
+
+/** Connects an app the way Claude does. */
+const connect = async (clientId: string, who: typeof ali) => {
+  const code = await answer(clientId, who, true);
+  const exchanged = await fetch(`${BASE}/api/auth/oauth2/token`, {
+    body: new URLSearchParams({
+      client_id: clientId,
+      code: code ?? "",
+      code_verifier: verifier,
+      grant_type: "authorization_code",
+      redirect_uri: redirect,
+      resource: `${BASE}/api/mcp`,
+    }),
+    headers: { Origin: BASE },
+    method: "POST",
+  });
+  assert.ok(exchanged.ok, `${exchanged.status} ${await exchanged.clone().text()}`);
+  const { access_token: token } = (await exchanged.json()) as { access_token: string };
+
+  const rpc = (method: string, params: unknown) =>
+    fetch(`${BASE}/api/mcp`, {
+      body: JSON.stringify({ id: 1, jsonrpc: "2.0", method, params }),
+      headers: {
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "MCP-Protocol-Version": "2025-11-25",
+      },
+      method: "POST",
+    });
+  const read = async (response: Response) => {
+    const text = await response.text();
+    // The older protocol answers with an event stream of one message.
+    return JSON.parse(/^data: (.+)$/m.exec(text)?.[1] ?? text);
+  };
+  const use = async (name: string, input: unknown = {}) => {
+    const { result } = await read(await rpc("tools/call", { arguments: input, name }));
+    const { text } = result.content[0];
+    return { failed: Boolean(result.isError), value: result.isError ? text : JSON.parse(text) };
+  };
+  return { read, rpc, token, use };
+};
+
+await check("an AI assistant can read and add for the person who allowed it", async () => {
+  assert.equal((await fetch(`${BASE}/api/mcp`, { method: "POST" })).status, 401);
+  const clientId = await register();
+  assert.equal(await answer(clientId, ali, false), null);
+
+  const { bill, find, id, place } = await shared();
+  const { read, rpc, token: access, use } = await connect(clientId, ali);
+  const { result } = await read(await rpc("tools/list", {}));
+  assert.equal(result.tools.length, 7);
+  // Its token opens nothing else.
+  const elsewhere = await fetch(`${BASE}/api/v1/sync`, {
+    body: JSON.stringify({ cursors: {} }),
+    headers: { Authorization: `Bearer ${access}` },
+    method: "POST",
+  });
+  assert.equal(elsewhere.status, 401);
+
+  const add = { amount: "1000.02", date: today(), groupId: id, title: "Boat 50%" };
+  const first = await use("add_expense", add);
+  assert.equal(first.value.added, true, JSON.stringify(first));
+  assert.equal((await find(first.value.id))?.amount, 100_002);
+  const again = await use("add_expense", add);
+  assert.deepEqual([again.value.added, again.value.id], [false, first.value.id]);
+  const uneven = await use("add_expense", {
+    ...add,
+    amount: "1000",
+    sharedBy: [
+      { person: "me", value: "70" },
+      { person: place, value: "30" },
+    ],
+    split: "percent",
+    title: "Hotel",
+  });
+  assert.equal((await find(uneven.value.id))?.owed[place], 30_000);
+  for (const wrong of [
+    { amount: "ten" },
+    { groupId: crypto.randomUUID() },
+    { paidBy: crypto.randomUUID() },
+    { split: "exact" },
+    { sharedBy: [{ person: "me", value: "20" }], split: "percent" },
+  ]) {
+    assert.ok((await use("add_expense", { ...add, ...wrong })).failed, JSON.stringify(wrong));
+  }
+
+  const [listed] = (await use("list_groups", { groupId: id })).value.groups;
+  assert.deepEqual(listed.payments, [{ amount: "800.01 INR", from: "Sara", to: "me" }]);
+  const found = await use("find_expenses", { groupId: id, text: "50%" });
+  assert.deepEqual(
+    found.value.expenses.map((row: { title: string }) => row.title),
+    ["Boat 50%"],
+  );
+  const { spending } = (await use("get_spending", { groupId: id, whose: "everyone" })).value;
+  assert.equal(spending[0].total, "2000.02 INR");
+
+  assert.ok((await use("add_comment", { expenseId: first.value.id, text: "Fun" })).value.added);
+  assert.equal((await find(first.value.id))?.comments[0]?.text, "Fun");
+  const pay = { amount: "800.01", date: today(), from: place, groupId: id, to: "me" };
+  assert.ok((await use("add_payment", pay)).value.added);
+  assert.ok((await use("send_reminder", { groupId: id, person: place })).failed);
+
+  // Someone else's assistant sees nothing of it, and each person has to allow the app themselves.
+  const stranger = (await connect(clientId, outsider)).use;
+  assert.deepEqual((await stranger("list_groups", { groupId: id })).value.groups, []);
+  assert.deepEqual((await stranger("find_expenses", { groupId: id })).value.expenses, []);
+  assert.ok((await stranger("add_expense", add)).failed);
+  assert.ok((await stranger("add_comment", { expenseId: first.value.id, text: "Hi" })).failed);
+  assert.equal(
+    (
+      await ali.ops(id, [
+        { base: null, data: bill("After"), id: crypto.randomUUID(), type: "expense.put" },
+      ])
+    ).status,
+    200,
+  );
+});
+
 process.exit();

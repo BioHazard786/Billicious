@@ -1,7 +1,8 @@
-import type { ExpenseData, MoneyData, Op, RecurringData } from "@/lib/ops";
+import type { ExpenseData, Op, RecurringData } from "@/lib/ops";
 
 import type { Rejected } from "./rejected";
 import { api } from "@/lib/api";
+import { paymentData } from "@/lib/draft";
 import { keepUntilSent } from "@/lib/photos";
 
 import { paymentsFor, type FriendTotal } from "./friends";
@@ -272,32 +273,6 @@ export const deleteRule = (store: Store, { groupId, id, lastOpId }: Recurring) =
   store.change(groupId, [{ base: lastOpId, id, type: "recurring.delete" }], () =>
     store.recurring.delete(id),
   );
-
-/** Money handed over from one person to another. */
-export const paymentData = (payment: {
-  amount: number;
-  currency: string;
-  date: string;
-  from: string;
-  notes?: string;
-  to: string;
-}): ExpenseData => {
-  const money: MoneyData = {
-    amount: payment.amount,
-    category: "general",
-    currency: payment.currency,
-    groupAmount: payment.amount,
-    items: null,
-    kind: "payment",
-    notes: payment.notes ?? "",
-    owed: { [payment.to]: payment.amount },
-    paid: { [payment.from]: payment.amount },
-    splitMode: "exact",
-    title: "Payment",
-    weights: null,
-  };
-  return { ...money, date: payment.date };
-};
 
 /** Evens out every group you share with someone, all in one currency. */
 export const settleFriend = async (store: Store, total: FriendTotal, date: string) => {

@@ -15,7 +15,8 @@ const PER_PERSON = 25;
 /** Holds everyone's count, next to the counts by user id. */
 const EVERYONE = "*";
 
-const count = (userId: string) =>
+/** Counts one more use today and says how many that makes. */
+export const countUse = (userId: string) =>
   db
     .insert(aiUsage)
     .values({ count: 1, day: today(), userId })
@@ -27,9 +28,9 @@ const count = (userId: string) =>
 
 /** Turns text into an expense with Workers AI. Photos are never accepted here. */
 export const readWithCloud = async (userId: string, request: ReadRequest) => {
-  const [mine] = await count(userId);
+  const [mine] = await countUse(userId);
   if (!mine || mine.count > PER_PERSON) throw new ApiError("limit");
-  const [all] = await count(EVERYONE);
+  const [all] = await countUse(EVERYONE);
   if (!all || all.count > PER_DAY) throw new ApiError("limit");
   try {
     const answer = await env.AI.run(MODEL, {

@@ -20,6 +20,9 @@ const readUser = (): CachedUser | null => {
 export const rememberUser = ({ email, id, image, name }: CachedUser) =>
   localStorage.setItem(KEY, JSON.stringify({ email, id, image, name }));
 
+/** Whoever opens the app next is looked up again. */
+export const forgetUser = () => localStorage.removeItem(KEY);
+
 let opening: Promise<Store> | undefined;
 
 /** Opens this person's data, or sends them to sign in and back to `path` afterwards. */
@@ -48,7 +51,7 @@ export const leaveApp = async (store: Store) => {
   await turnOffPush().catch(console.warn);
   const { error } = await authClient.signOut();
   if (error) throw new Error(error.message);
-  localStorage.removeItem(KEY);
+  forgetUser();
   clearAiSettings();
   // Gives other tabs a moment to let go of the files.
   await new Promise((resolve) => setTimeout(resolve, 300));

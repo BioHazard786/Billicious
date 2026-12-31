@@ -1,0 +1,503 @@
+import { and, desc, eq, gt, gte, isNull, like, lte, or, sql } from "drizzle-orm";
+import { env } from "cloudflare:workers";
+import { z } from "zod";
+
+import { db } from "@/db";
+import { expense } from "@/db/schema";
+import { CATEGORIES, type Category } from "@/lib/categories";
+import { guessCategory } from "@/lib/csv";
+import { crossRate, finishDraft, newDraft, paymentData } from "@/lib/draft";
+import { currencyDigits } from "@/lib/money/format";
+import { parseUnits, unitsToText } from "@/lib/money/parse";
+import { costOf, type Amounts } from "@/lib/money/split";
+import { MAX_COMMENT, opsRequest, type ExpenseData, type Op } from "@/lib/ops";
+import { groupTitle } from "@/lib/store/friends";
+
+import { countUse } from "../ai";
+import { ApiError, type SessionUser } from "../http";
+import { applyOps } from "../ops";
+import { ratesFor } from "../rates";
+import { remind } from "../remind";
+import { groupsOf, loadBalances, loadGroup, loadGroups, type OneGroup } from "./data";
+
+/** An assistant that runs wild would send friends one notification after another. */
+const ADDITIONS_PER_DAY = 100;
+/** Assistants try again when an answer is slow, and that must not add an expense twice. */
+const SAME_WITHIN_MS = 2 * 60 * 1000;
+const PAGE = 50;
+
+const day = z.iso.date();
+const groupId = z.uuid().describe("The group's id, from list_groups.");
+const personId = z
+  .union([z.literal("me"), z.uuid()])
+  .describe("A person's id from list_groups, or “me” for the user.");
+const category = z.enum(Object.keys(CATEGORIES) as [Category, ...Category[]]);
+const amount = z.string().max(30).describe("Digits with a point for decimals, such as 1234.50.");
+
+/** Always with the currency, so that amounts in two currencies are never added up. */
+const money = (units: number, currency: string) =>
+  `${units < 0 ? "-" : ""}${unitsToText(Math.abs(units), currencyDigits(currency))} ${currency}`;
+
+const link = (path: string) => `${env.BETTER_AUTH_URL}${path}`;
+const expenseLink = (group: string, id: string) => link(`/groups/${group}/expenses/${id}`);
+
+const readAmount = (text: string, currency: string) => {
+  const units = parseUnits(text, currencyDigits(currency));
+  if (!units) throw new ApiError("invalid", `“${text}” is not an amount in ${currency}`);
+  return units;
+};
+
+/** Someone who is in the group now. Never a guess by name: two people can share one. */
+const place = ({ me, members }: OneGroup, id: string) => {
+  const found = id === "me" ? me : members.get(id);
+  if (!found || found.leftAt !== null) {
+    throw new ApiError("invalid", `Nobody in this group has the id ${id}. See list_groups.`);
+  }
+  return found.id;
+};
+
+const countAddition = async (user: SessionUser) => {
+  const [use] = await countUse(`mcp:${user.id}`);
+  if (!use || use.count > ADDITIONS_PER_DAY) {
+    throw new ApiError(
+      "limit",
+      "That’s the limit for assistants today. Add it in the app instead.",
+    );
+  }
+};
+
+/** The same checks as a request from the app: its shape first, and the rest in `applyOps`. */
+const save = async (user: SessionUser, group: string, ops: Op[]) => {
+  const request = opsRequest.safeParse({ groupId: group, key: crypto.randomUUID(), ops });
+  if (!request.success) throw new ApiError("invalid", z.prettifyError(request.error));
+  await countAddition(user);
+  await applyOps(request.data, user);
+};
+
+/** Adds it, unless the same one was added a moment ago. */
+const addMoney = async (user: SessionUser, { group }: OneGroup, data: ExpenseData) => {
+  const [same] = await db
+    .select({ id: expense.id })
+    .from(expense)
+    .where(
+      and(
+        eq(expense.groupId, group.id),
+        eq(expense.createdBy, user.id),
+        gt(expense.createdAt, Date.now() - SAME_WITHIN_MS),
+        isNull(expense.deletedAt),
+        eq(expense.title, data.title),
+        eq(expense.amount, data.amount),
+        eq(expense.currency, data.currency),
+        eq(expense.date, data.date),
+        eq(expense.paid, data.paid),
+        eq(expense.owed, data.owed),
+      ),
+    )
+    .limit(1);
+  if (same) {
+    return {
+      added: false,
+      id: same.id,
+      reason: "The same one was added less than two minutes ago. If there really were two, wait.",
+      url: expenseLink(group.id, same.id),
+    };
+  }
+  const id = crypto.randomUUID();
+  await save(user, group.id, [{ base: null, data, id, type: "expense.put" }]);
+  return { added: true, id, url: expenseLink(group.id, id) };
+};
+
+interface Tool<I extends z.ZodType> {
+  description: string;
+  input: I;
+  name: string;
+  run: (input: z.infer<I>, user: SessionUser) => Promise<unknown>;
+  title: string;
+  /** Whether it adds something others can see. */
+  writes: boolean;
+}
+
+/** Lets each tool's `run` know its own input, and the list hold all of them. */
+const tool = <I extends z.ZodType>(one: Tool<I>) => one as unknown as Tool<z.ZodType>;
+
+export const TOOLS = [
+  tool({
+    description:
+      "The user's groups and friends: who is in them, each person's balance and who should pay whom. Start here, because the other tools need these ids.",
+    input: z.object({ groupId: groupId.optional().describe("Leave out for all of them.") }),
+    name: "list_groups",
+    run: async (input, user) => {
+      const all = await loadBalances(user.id, input.groupId);
+      return {
+        groups: all.map((one) => {
+          const { balances, debts, group, me, members } = one;
+          const show = (units: number) => money(units, group.currency);
+          const nameOf = (id: string) =>
+            id === me.id ? "me" : (members.get(id)?.name ?? "Someone");
+          return {
+            currency: group.currency,
+            id: group.id,
+            kind: group.direct ? "tab with one friend" : "group",
+            name: groupTitle(one),
+            payments: debts.map((debt) => ({
+              amount: show(debt.amount),
+              from: nameOf(debt.from),
+              to: nameOf(debt.to),
+            })),
+            people: [...members.values()]
+              .filter((person) => person.leftAt === null)
+              .map((person) => ({
+                balance: show(balances[person.id] ?? 0),
+                id: person.id,
+                isMe: person.id === me.id,
+                name: person.name,
+              })),
+            url: link(`/groups/${group.id}`),
+          };
+        }),
+        note: "A balance above zero is owed to that person. One below zero is what they owe.",
+      };
+    },
+    title: "List groups and balances",
+    writes: false,
+  }),
+
+  tool({
+    description: `Search expenses and payments, newest first, ${PAGE} at a time.`,
+    input: z.object({
+      category: category.optional(),
+      from: day.optional().describe("The first day, as YYYY-MM-DD."),
+      groupId: groupId.optional().describe("Leave out to search everywhere."),
+      skip: z.int().min(0).default(0).describe("How many to pass over, for the next page."),
+      text: z.string().max(100).optional().describe("Part of the title or the notes."),
+      to: day.optional().describe("The last day, as YYYY-MM-DD."),
+    }),
+    name: "find_expenses",
+    run: async (input, user) => {
+      const pattern = `%${input.text?.replaceAll(/[\\%_]/g, String.raw`\$&`)}%`;
+      const [groups, rows] = await Promise.all([
+        loadGroups(user.id),
+        db
+          .select()
+          .from(expense)
+          .where(
+            and(
+              sql`${expense.groupId} IN ${groupsOf(user.id)}`,
+              isNull(expense.deletedAt),
+              input.groupId ? eq(expense.groupId, input.groupId) : undefined,
+              input.category ? eq(expense.category, input.category) : undefined,
+              input.from ? gte(expense.date, input.from) : undefined,
+              input.to ? lte(expense.date, input.to) : undefined,
+              input.text
+                ? or(
+                    sql`${like(expense.title, pattern)} ESCAPE '\\'`,
+                    sql`${like(expense.notes, pattern)} ESCAPE '\\'`,
+                  )
+                : undefined,
+            ),
+          )
+          .orderBy(desc(expense.date), desc(expense.createdAt), desc(expense.id))
+          .limit(PAGE + 1)
+          .offset(input.skip),
+      ]);
+      const byId = new Map(groups.map((one) => [one.group.id, one]));
+      return {
+        expenses: rows.slice(0, PAGE).flatMap((row) => {
+          const one = byId.get(row.groupId);
+          if (!one) return [];
+          const nameOf = (id: string) =>
+            id === one.me.id ? "me" : (one.members.get(id)?.name ?? "Someone");
+          const list = (amounts: Amounts) =>
+            Object.entries(amounts)
+              .filter(([, part]) => part > 0)
+              .map(([id, part]) => ({ amount: money(part, row.currency), name: nameOf(id) }));
+          return [
+            {
+              amount: money(row.amount, row.currency),
+              category: row.category,
+              comments: row.comments.map((comment) => ({
+                by:
+                  comment.userId === user.id
+                    ? "me"
+                    : ([...one.members.values()].find((person) => person.userId === comment.userId)
+                        ?.name ?? "Someone"),
+                text: comment.text,
+              })),
+              date: row.date,
+              group: groupTitle(one),
+              id: row.id,
+              kind: row.kind,
+              notes: row.notes || undefined,
+              paidBy: list(row.paid),
+              sharedBy: list(row.owed),
+              title: row.title,
+              url: expenseLink(row.groupId, row.id),
+            },
+          ];
+        }),
+        nextSkip: rows.length > PAGE ? input.skip + PAGE : undefined,
+      };
+    },
+    title: "Find expenses",
+    writes: false,
+  }),
+
+  tool({
+    description:
+      "How much was spent, by category and by month, without payments between people. Currencies are kept apart.",
+    input: z.object({
+      from: day.optional().describe("The first day, as YYYY-MM-DD."),
+      groupId: groupId.optional().describe("Leave out for all groups together."),
+      to: day.optional().describe("The last day, as YYYY-MM-DD."),
+      whose: z
+        .enum(["mine", "everyone"])
+        .default("mine")
+        .describe("The user's own share, or what whole groups spent."),
+    }),
+    name: "get_spending",
+    run: async (input, user) => {
+      const [groups, rows] = await Promise.all([
+        loadGroups(user.id),
+        db
+          .select({
+            amount: expense.amount,
+            category: expense.category,
+            groupAmount: expense.groupAmount,
+            groupId: expense.groupId,
+            month: sql<string>`substr(${expense.date}, 1, 7)`,
+            owed: expense.owed,
+            paid: expense.paid,
+          })
+          .from(expense)
+          .where(
+            and(
+              sql`${expense.groupId} IN ${groupsOf(user.id)}`,
+              isNull(expense.deletedAt),
+              eq(expense.kind, "expense"),
+              input.groupId ? eq(expense.groupId, input.groupId) : undefined,
+              input.from ? gte(expense.date, input.from) : undefined,
+              input.to ? lte(expense.date, input.to) : undefined,
+            ),
+          ),
+      ]);
+      const byId = new Map(groups.map((one) => [one.group.id, one]));
+      const costs = rows.flatMap((row) => {
+        const one = byId.get(row.groupId);
+        if (!one) return [];
+        const cost = costOf(row, input.whose === "mine" ? one.me.id : null);
+        return cost ? [{ ...row, cost, currency: one.group.currency }] : [];
+      });
+      const sums = (part: typeof costs, currency: string, key: "category" | "month") =>
+        Object.fromEntries(
+          [...Map.groupBy(part, (row) => row[key])]
+            .toSorted(([a], [b]) => (a < b ? -1 : 1))
+            .map(([name, own]) => [
+              name,
+              money(
+                own.reduce((all, row) => all + row.cost, 0),
+                currency,
+              ),
+            ]),
+        );
+      return {
+        spending: [...Map.groupBy(costs, (row) => row.currency)].map(([currency, part]) => ({
+          byCategory: sums(part, currency, "category"),
+          byMonth: sums(part, currency, "month"),
+          currency,
+          total: money(
+            part.reduce((all, row) => all + row.cost, 0),
+            currency,
+          ),
+        })),
+        whose: input.whose,
+      };
+    },
+    title: "Add up spending",
+    writes: false,
+  }),
+
+  tool({
+    description:
+      "Add one shared expense. Everyone in it is told. It can only be changed or deleted in the app, so ask the user when the amount, the group or who shares it isn't clear.",
+    input: z.object({
+      amount,
+      category: category.optional().describe("Guessed from the title when left out."),
+      currency: z
+        .string()
+        .regex(/^[A-Z]{3}$/)
+        .optional()
+        .describe("A three-letter code. The group's own currency when left out."),
+      date: day.describe("The day it happened in the user's calendar, as YYYY-MM-DD."),
+      groupId,
+      notes: z.string().max(1000).default(""),
+      paidBy: personId.default("me"),
+      split: z
+        .enum(["equal", "exact", "percent", "shares"])
+        .default("equal")
+        .describe("Every way but equal needs a value for each person in sharedBy."),
+      sharedBy: z
+        .array(
+          z.object({
+            person: personId,
+            value: z
+              .string()
+              .max(30)
+              .optional()
+              .describe("Their amount, their percentage or their number of shares."),
+          }),
+        )
+        .max(50)
+        .optional()
+        .describe("Everyone in the group when left out, which only works for an equal split."),
+      title: z.string().trim().min(1).max(120).describe("Short, such as “Dinner”."),
+    }),
+    name: "add_expense",
+    run: async (input, user) => {
+      const one = await loadGroup(user.id, input.groupId);
+      const { group, me, members } = one;
+      const currency = input.currency ?? group.currency;
+      if (!Intl.supportedValuesOf("currency").includes(currency)) {
+        throw new ApiError("invalid", `${currency} is not a currency`);
+      }
+      const people = input.sharedBy?.map(({ person, value }) => ({
+        id: place(one, person),
+        value,
+      }));
+      if (input.split !== "equal" && !people?.every(({ value }) => value !== undefined)) {
+        throw new ApiError("invalid", `Give each person in sharedBy a value for “${input.split}”`);
+      }
+      if (people && new Set(people.map(({ id }) => id)).size < people.length) {
+        throw new ApiError("invalid", "Someone is in sharedBy twice");
+      }
+      const active = [...members.values()].filter((person) => person.leftAt === null);
+      const values = Object.fromEntries((people ?? []).map(({ id, value }) => [id, value ?? ""]));
+      const rate =
+        currency === group.currency
+          ? ""
+          : crossRate((await ratesFor(input.date)).rates, currency, group.currency);
+      if (rate === null) {
+        throw new ApiError("unavailable", `No exchange rate from ${currency} to ${group.currency}`);
+      }
+      const { money: data, problem } = finishDraft(
+        {
+          ...newDraft({
+            currency,
+            date: input.date,
+            members: people?.map(({ id }) => id) ?? active.map(({ id }) => id),
+            payer: place(one, input.paidBy),
+          }),
+          amount: input.amount,
+          category: input.category ?? guessCategory(input.title),
+          notes: input.notes,
+          rate,
+          splitMode: input.split,
+          title: input.title,
+          ...(input.split === "equal" ? {} : { [input.split]: values }),
+        },
+        group.currency,
+      );
+      if (!data) throw new ApiError("invalid", problem.message);
+      const nameOf = (id: string) => (id === me.id ? "me" : (members.get(id)?.name ?? "Someone"));
+      return {
+        ...(await addMoney(user, one, { ...data, date: input.date })),
+        amount: money(data.amount, currency),
+        countedAs:
+          currency === group.currency ? undefined : money(data.groupAmount, group.currency),
+        group: groupTitle(one),
+        sharedBy: Object.entries(data.owed).map(([id, part]) => ({
+          amount: money(part, currency),
+          name: nameOf(id),
+        })),
+      };
+    },
+    title: "Add an expense",
+    writes: true,
+  }),
+
+  tool({
+    description:
+      "Record money that one person already gave another, in the group's currency. It moves no money by itself.",
+    input: z.object({
+      amount,
+      date: day.describe("The day it was paid in the user's calendar, as YYYY-MM-DD."),
+      from: personId,
+      groupId,
+      notes: z.string().max(1000).default(""),
+      to: personId,
+    }),
+    name: "add_payment",
+    run: async (input, user) => {
+      const one = await loadGroup(user.id, input.groupId);
+      const { currency } = one.group;
+      const [from, to] = [place(one, input.from), place(one, input.to)];
+      if (from === to) throw new ApiError("invalid", "Nobody can pay themselves");
+      const units = readAmount(input.amount, currency);
+      const { date, notes } = input;
+      return {
+        ...(await addMoney(
+          user,
+          one,
+          paymentData({ amount: units, currency, date, from, notes, to }),
+        )),
+        amount: money(units, currency),
+        group: groupTitle(one),
+      };
+    },
+    title: "Record a payment",
+    writes: true,
+  }),
+
+  tool({
+    description: "Write a comment below an expense, in the user's name. Everyone in it is told.",
+    input: z.object({
+      expenseId: z.string().max(80).describe("The expense's id, from find_expenses."),
+      text: z.string().trim().min(1).max(MAX_COMMENT),
+    }),
+    name: "add_comment",
+    run: async ({ expenseId, text }, user) => {
+      const [row] = await db
+        .select({ comments: expense.comments, groupId: expense.groupId })
+        .from(expense)
+        .where(
+          and(
+            eq(expense.id, expenseId),
+            isNull(expense.deletedAt),
+            sql`${expense.groupId} IN ${groupsOf(user.id)}`,
+          ),
+        );
+      if (!row) throw new ApiError("not_found", "No expense of theirs has that id");
+      const last = row.comments.findLast((comment) => comment.userId === user.id);
+      const isAgain = last?.text === text && last.at > Date.now() - SAME_WITHIN_MS;
+      if (!isAgain) {
+        await save(user, row.groupId, [
+          { expenseId, id: crypto.randomUUID(), text, type: "comment.add" },
+        ]);
+      }
+      return { added: !isAgain, url: expenseLink(row.groupId, expenseId) };
+    },
+    title: "Add a comment",
+    writes: true,
+  }),
+
+  tool({
+    description:
+      "Send a notification to someone who owes the user money, asking them to settle up. Once a day for each person and group.",
+    input: z.object({ groupId, person: z.uuid().describe("Their id, from list_groups.") }),
+    name: "send_reminder",
+    run: async (input, user) => {
+      const [one] = await loadBalances(user.id, input.groupId);
+      if (!one) throw new ApiError("not_found", "No group of theirs has that id");
+      const to = place(one, input.person);
+      if (!one.debts.some((debt) => debt.from === to && debt.to === one.me.id)) {
+        throw new ApiError("invalid", "This person doesn’t owe the user anything here");
+      }
+      await countAddition(user);
+      const { sent } = await remind(input.groupId, to, user);
+      return sent
+        ? { sent }
+        : { reason: "They have notifications off. The user can write to them instead.", sent };
+    },
+    title: "Remind someone",
+    writes: true,
+  }),
+];

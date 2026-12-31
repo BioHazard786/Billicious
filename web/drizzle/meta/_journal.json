@@ -43,6 +43,13 @@
       "when": 1798572912738,
       "tag": "0005_careful_sandman",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798703420821,
+      "tag": "0006_massive_lilith",
+      "breakpoints": true
     }
   ]
 }

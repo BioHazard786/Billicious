@@ -26,7 +26,7 @@ import { UsernameBox } from "@/components/username-box";
 import { authClient } from "@/lib/auth-client";
 import { useConfig } from "@/lib/config";
 import { safePath } from "@/lib/safe-path";
-import { rememberUser } from "@/lib/session";
+import { forgetUser, rememberUser } from "@/lib/session";
 
 export const Route = createFileRoute("/login")({
   component: Login,
@@ -35,6 +35,12 @@ export const Route = createFileRoute("/login")({
     redirect: z.string().optional().catch(undefined),
   }),
 });
+
+/** An app sent them here to sign in first. Better Auth then goes on to the app's request by itself. */
+const isForApp = () => {
+  const search = new URLSearchParams(location.search);
+  return search.has("client_id") && search.has("sig");
+};
 
 type Result = { error: { message?: string } | null };
 
@@ -57,7 +63,7 @@ function Login() {
 
   // A full load, because the target may be a server address or need fresh data.
   useEffect(() => {
-    if (!session) return;
+    if (!session || isForApp()) return;
     rememberUser(session.user);
     location.replace(target);
   }, [session, target]);
@@ -68,6 +74,8 @@ function Login() {
     try {
       const { error } = await action();
       if (error) setFailure(error.message || "That didn’t work. Try again.");
+      // Someone else may have been signed in here before, and this page is about to go away.
+      else if (isForApp()) forgetUser();
     } catch {
       setFailure("Couldn’t reach the server. Check your connection and try again.");
     } finally {

@@ -22,10 +22,11 @@ import { UpiPay } from "@/components/upi-pay";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { describeError } from "@/lib/api";
 import { today } from "@/lib/dates";
+import { paymentData } from "@/lib/draft";
 import { currencyDigits, formatMoney } from "@/lib/money/format";
 import { parseUnits, unitsToText } from "@/lib/money/parse";
 import { showDate } from "@/lib/show-date";
-import { paymentData, saveExpense } from "@/lib/store/actions";
+import { saveExpense } from "@/lib/store/actions";
 import { useStore } from "@/lib/store/hooks";
 
 export const Route = createFileRoute("/_app/_tabs/groups/$groupId/settle")({

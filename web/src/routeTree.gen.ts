@@ -10,8 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppTabsRouteImport } from './routes/_app/_tabs'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
 import { Route as AppTabsAccountRouteImport } from './routes/_app/_tabs/account'
 import { Route as AppTabsActivityRouteImport } from './routes/_app/_tabs/activity'
@@ -19,6 +22,7 @@ import { Route as AppTabsFriendsRouteImport } from './routes/_app/_tabs/friends'
 import { Route as AppJoinTokenRouteImport } from './routes/_app/join.$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ConfigRouteImport } from './routes/api/v1/config'
+import { Route as ApiV1ConsentRouteImport } from './routes/api/v1/consent'
 import { Route as ApiV1DevicesRouteImport } from './routes/api/v1/devices'
 import { Route as ApiV1OpsRouteImport } from './routes/api/v1/ops'
 import { Route as ApiV1SyncRouteImport } from './routes/api/v1/sync'
@@ -48,14 +52,29 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConsentRoute = ConsentRouteImport.update({
+  id: '/consent',
+  path: '/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
+  id: '/.well-known/$',
+  path: '/.well-known/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppTabsRoute = AppTabsRouteImport.update({
   id: '/_tabs',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppTabsIndexRoute = AppTabsIndexRouteImport.update({
   id: '/',
@@ -90,6 +109,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 const ApiV1ConfigRoute = ApiV1ConfigRouteImport.update({
   id: '/api/v1/config',
   path: '/api/v1/config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ConsentRoute = ApiV1ConsentRouteImport.update({
+  id: '/api/v1/consent',
+  path: '/api/v1/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1DevicesRoute = ApiV1DevicesRouteImport.update({
@@ -228,13 +252,17 @@ const AppTabsGroupsGroupIdExpensesExpenseIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppTabsIndexRoute
+  '/consent': typeof ConsentRoute
   '/login': typeof LoginRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/consent': typeof ApiV1ConsentRoute
   '/api/v1/devices': typeof ApiV1DevicesRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
@@ -262,13 +290,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppTabsIndexRoute
+  '/consent': typeof ConsentRoute
   '/login': typeof LoginRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/account': typeof AppTabsAccountRoute
   '/activity': typeof AppTabsActivityRoute
   '/friends': typeof AppTabsFriendsRoute
   '/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/consent': typeof ApiV1ConsentRoute
   '/api/v1/devices': typeof ApiV1DevicesRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
@@ -297,14 +329,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/consent': typeof ConsentRoute
   '/login': typeof LoginRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/_tabs': typeof AppTabsRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/_app/_tabs/account': typeof AppTabsAccountRoute
   '/_app/_tabs/activity': typeof AppTabsActivityRoute
   '/_app/_tabs/friends': typeof AppTabsFriendsRoute
   '/_app/join/$token': typeof AppJoinTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/config': typeof ApiV1ConfigRoute
+  '/api/v1/consent': typeof ApiV1ConsentRoute
   '/api/v1/devices': typeof ApiV1DevicesRoute
   '/api/v1/ops': typeof ApiV1OpsRoute
   '/api/v1/sync': typeof ApiV1SyncRoute
@@ -335,13 +371,17 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/consent'
     | '/login'
+    | '/.well-known/$'
+    | '/api/mcp'
     | '/account'
     | '/activity'
     | '/friends'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
+    | '/api/v1/consent'
     | '/api/v1/devices'
     | '/api/v1/ops'
     | '/api/v1/sync'
@@ -369,13 +409,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/consent'
     | '/login'
+    | '/.well-known/$'
+    | '/api/mcp'
     | '/account'
     | '/activity'
     | '/friends'
     | '/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
+    | '/api/v1/consent'
     | '/api/v1/devices'
     | '/api/v1/ops'
     | '/api/v1/sync'
@@ -403,14 +447,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/consent'
     | '/login'
+    | '/.well-known/$'
     | '/_app/_tabs'
+    | '/api/mcp'
     | '/_app/_tabs/account'
     | '/_app/_tabs/activity'
     | '/_app/_tabs/friends'
     | '/_app/join/$token'
     | '/api/auth/$'
     | '/api/v1/config'
+    | '/api/v1/consent'
     | '/api/v1/devices'
     | '/api/v1/ops'
     | '/api/v1/sync'
@@ -440,9 +488,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ConsentRoute: typeof ConsentRoute
   LoginRoute: typeof LoginRoute
+  DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ConfigRoute: typeof ApiV1ConfigRoute
+  ApiV1ConsentRoute: typeof ApiV1ConsentRoute
   ApiV1DevicesRoute: typeof ApiV1DevicesRoute
   ApiV1OpsRoute: typeof ApiV1OpsRoute
   ApiV1SyncRoute: typeof ApiV1SyncRoute
@@ -468,11 +520,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/consent': {
+      id: '/consent'
+      path: '/consent'
+      fullPath: '/consent'
+      preLoaderRoute: typeof ConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/$': {
+      id: '/.well-known/$'
+      path: '/.well-known/$'
+      fullPath: '/.well-known/$'
+      preLoaderRoute: typeof DotwellKnownSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs': {
@@ -481,6 +547,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppTabsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/_tabs/': {
       id: '/_app/_tabs/'
@@ -529,6 +602,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/config'
       fullPath: '/api/v1/config'
       preLoaderRoute: typeof ApiV1ConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/consent': {
+      id: '/api/v1/consent'
+      path: '/api/v1/consent'
+      fullPath: '/api/v1/consent'
+      preLoaderRoute: typeof ApiV1ConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/devices': {
@@ -765,9 +845,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ConsentRoute: ConsentRoute,
   LoginRoute: LoginRoute,
+  DotwellKnownSplatRoute: DotwellKnownSplatRoute,
+  ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ConfigRoute: ApiV1ConfigRoute,
+  ApiV1ConsentRoute: ApiV1ConsentRoute,
   ApiV1DevicesRoute: ApiV1DevicesRoute,
   ApiV1OpsRoute: ApiV1OpsRoute,
   ApiV1SyncRoute: ApiV1SyncRoute,

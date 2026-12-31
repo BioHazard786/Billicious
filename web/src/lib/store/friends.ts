@@ -1,6 +1,27 @@
 import type { GroupSummary } from "./hooks";
 import type { Member } from "./store";
 
+interface Place {
+  id: string;
+  name: string;
+}
+
+/** The other person in a two-person group. */
+export const friendIn = <T extends Place>({
+  me,
+  members,
+}: {
+  me: Place;
+  members: Map<string, T>;
+}) => [...members.values()].find((member) => member.id !== me.id);
+
+/** A friend's group goes by the friend's name, whatever each of them called it. */
+export const groupTitle = (summary: {
+  group: { direct: boolean; name: string };
+  me: Place;
+  members: Map<string, Place>;
+}) => (summary.group.direct ? friendIn(summary)?.name : undefined) ?? summary.group.name;
+
 export interface Friend {
   /** The account, or the place in the group for someone without one. */
   id: string;
